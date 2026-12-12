@@ -172,12 +172,13 @@ def test_no_private_key_is_committed_in_the_v3_fixtures(regenerated_v3):
         assert b"PRIVATE KEY" not in data, name
 
 
-# --- shared-VM mode: the v4 session and member fixtures ---------------
+# --- shared-VM mode: the v4 session and member fixtures, and the run spec v6/v7 vectors ---
 
 V4_FILES = (
     "sandbox_session_v4.json",
     "sandbox_member_v1.json",
     "sandbox_start_v4.json",
+    "sandbox_run_spec_vectors_v1.json",
 )
 
 

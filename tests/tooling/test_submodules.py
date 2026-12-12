@@ -71,6 +71,7 @@ SANDBOX_RUNTIME_LINKS = (
     "tests/fixtures/sandbox_pin_set_v2.provenance.sev-snp.json",
     "tests/fixtures/sandbox_pin_set_v2.provenance.tdx.json",
     "tests/fixtures/sandbox_podman_create_v1.json",
+    "tests/fixtures/sandbox_run_spec_vectors_v1.json",
     "tests/fixtures/sandbox_runner_corpus.py",
     "tests/fixtures/sandbox_runner_goldens.py",
     "tests/fixtures/sandbox_runner_scenarios.py",
