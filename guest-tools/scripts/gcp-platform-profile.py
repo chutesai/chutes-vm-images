@@ -345,6 +345,33 @@ def check_acpi_variant(base: dict[str, Any], variant: dict[str, Any]) -> None:
         )
 
 
+def check_acpi_sibling(source: dict[str, Any], variant: dict[str, Any]) -> None:
+    """Two ACPI variants of one layout that has no base profile (a data-volume row's template and
+    another host generation's profile of it) differ in their ACPI tables only: the same machine
+    type, topology, TD HOB, boot options and era, another ``acpi_variant`` and other
+    ``acpi_digests``."""
+    if (
+        ACPI_VARIANT_KEY not in source
+        or ACPI_VARIANT_KEY not in variant
+        or variant[ACPI_VARIANT_KEY] == source[ACPI_VARIANT_KEY]
+    ):
+        raise ProfileError(
+            f"{variant['profile_id']} is no other ACPI variant of {source['profile_id']}'s layout"
+        )
+    ignored = {"profile_id", "acpi_digests", ACPI_VARIANT_KEY}
+    if {k: v for k, v in variant.items() if k not in ignored} != {
+        k: v for k, v in source.items() if k not in ignored
+    }:
+        raise ProfileError(
+            f"ACPI variant {variant['profile_id']} differs from {source['profile_id']} beyond "
+            "its ACPI tables"
+        )
+    if variant["acpi_digests"] == source["acpi_digests"]:
+        raise ProfileError(
+            f"ACPI variant {variant['profile_id']} carries {source['profile_id']}'s ACPI tables"
+        )
+
+
 def check_boot_order_variant(source: dict[str, Any], variant: dict[str, Any]) -> None:
     """A boot-order variant differs from its create-time profile in ``BootOrder`` only: ``variant``'s
     topology is one of ``source``'s boot-order variants, and the machine type, ACPI variant, TD HOB, ACPI

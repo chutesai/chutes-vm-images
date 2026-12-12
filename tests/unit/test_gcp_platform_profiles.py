@@ -273,6 +273,52 @@ ACPI_VARIANT_SOURCES = {
         }.items()
     },
 }
+# The owner-VM data-volume layouts on the acpi4 hosts (Google's build 0ab78da0...): stock boots of
+# 2026-12-12 (ubuntu-2404-noble-amd64-v20260918, Secure Boot off) with boot + owner-os + one data disk
+# at create (pd2), the data disk detached and another attached again (pd2 once more: the lowest free
+# number), and with the data disk attached after a first boot without it (pd2-attached). Within one
+# layout every boot re-derives one profile; the pd2 boots logged two CCELs (created, re-attached), the
+# pd2-attached boots one, so each distinct log is committed (each boot is an observation).
+ACPI4_LAYOUT_LOGS = {
+    "pd2acpi4-tdx4.ccel": "3118a7cc4d082211c14d7c444a8d3e98d96eda01d47251fd327e11f564d39f66",
+    "pd2acpi4-tdx4-reattached.ccel": "282c0b86e94e1162b064154b6c5b64d55f366280f7e32dd1648ad73c7ce2bad1",
+    "pd2acpi4-tdx4-attached.ccel": "7af6573d9b928595caf04dc21e2e1912ecc40033417da42d526bac88dc28ad1e",
+    "pd2acpi4-tdx8.ccel": "6bc1337b8f84bdac0656ed7514df0e8cc92065fd7644d5be93486ed8d5c887a3",
+    "pd2acpi4-tdx8-reattached.ccel": "4d9a3bee80eccd06ac34f1f1a186c35326607edb305502443dd0a9a7d729e0b5",
+    "pd2acpi4-tdx8-attached.ccel": "32b6e62c6a3a1a64a27f8b5e37569ed853122ca4b0edf9a8d821d083bc0cb05d",
+}
+# acpi4 layout profile -> (its logs, machine type, layout, the acpi3 profile of the same layout, its
+# stock boots per VM zone (zone, boots), sorted by zone)
+ACPI4_LAYOUT_SOURCES = {
+    "tdx-c3-standard-4-acpi4-pd2": (
+        ("pd2acpi4-tdx4.ccel", "pd2acpi4-tdx4-reattached.ccel"),
+        "c3-standard-4",
+        "pd2",
+        "tdx-c3-standard-4-acpi3-pd2",
+        [("us-central1-c", 4), ("us-east1-c", 4)],
+    ),
+    "tdx-c3-standard-4-acpi4-pd2-attached": (
+        ("pd2acpi4-tdx4-attached.ccel",),
+        "c3-standard-4",
+        "pd2-attached",
+        "tdx-c3-standard-4-acpi3-pd2-attached",
+        [("us-central1-c", 1), ("us-east1-c", 2)],
+    ),
+    "tdx-c3-standard-8-acpi4-pd2": (
+        ("pd2acpi4-tdx8.ccel", "pd2acpi4-tdx8-reattached.ccel"),
+        "c3-standard-8",
+        "pd2",
+        "tdx-c3-standard-8-acpi3-pd2",
+        [("us-central1-a", 2), ("us-central1-c", 4), ("us-east1-c", 4)],
+    ),
+    "tdx-c3-standard-8-acpi4-pd2-attached": (
+        ("pd2acpi4-tdx8-attached.ccel",),
+        "c3-standard-8",
+        "pd2-attached",
+        "tdx-c3-standard-8-acpi3-pd2-attached",
+        [("us-central1-c", 1), ("us-east1-c", 2)],
+    ),
+}
 # The derived statuses: the stock captures (two zones each) qualify c3-standard-4,
 # c3-standard-8 and both halves of the era; c3-standard-22 has only its raw log; the one-data-disk
 # captures (two zones each) qualify the two pd1 profiles.
@@ -297,6 +343,8 @@ STATUSES = {
     },
     # acpi3-pd2: us-central1-a and us-central1-c, the same CCEL
     **{profile_id: "stock-qualified" for profile_id in PD2_PROFILE_SOURCES},
+    # acpi4's data-volume layouts: boots in two or three zones each
+    **{profile_id: "stock-qualified" for profile_id in ACPI4_LAYOUT_SOURCES},
     # The boot-order variants: us-central1-a and -c, the same CCEL per layout
     **{profile_id: "stock-qualified" for profile_id in BOOT_ORDER_VARIANT_SOURCES},
     "gce-2026-10": "stock-qualified",
@@ -383,6 +431,7 @@ def test_the_fixture_logs_match_their_recorded_digests():
         **ACPI4_LOGS,
         **PD2_STOCK_LOGS,
         **BOOT_ORDER_VARIANT_LOGS,
+        **ACPI4_LAYOUT_LOGS,
     }
     assert len(lines) == len(recorded)
     assert {path.name for path in FIXTURES.iterdir()} == {"SHA256SUMS", *recorded}
@@ -398,6 +447,7 @@ def test_the_fixture_logs_match_their_recorded_digests():
         **ACPI4_LOGS,
         **PD2_STOCK_LOGS,
         **BOOT_ORDER_VARIANT_LOGS,
+        **ACPI4_LAYOUT_LOGS,
     }.items():
         data = _log(name)
         assert hashlib.sha256(data).hexdigest() == digest
@@ -414,6 +464,7 @@ def test_verify_rederives_every_committed_profile_and_the_era_from_the_raw_logs(
         *ACPI_VARIANT_SOURCES,
         *PD2_PROFILE_SOURCES,
         *BOOT_ORDER_VARIANT_SOURCES,
+        *ACPI4_LAYOUT_SOURCES,
         ERA,
     }
     # the three recorded raw logs are not stock captures; the stock captures from two zones qualify
@@ -792,6 +843,93 @@ def test_an_acpi_variant_differs_from_its_base_in_the_acpi_tables_only():
         gpp.validate_profile({**base, "acpi_variant": None})
 
 
+@pytest.mark.parametrize(
+    "profile_id, log_name",
+    [
+        (profile_id, log_name)
+        for profile_id, source in sorted(ACPI4_LAYOUT_SOURCES.items())
+        for log_name in source[0]
+    ],
+)
+def test_capture_reproduces_each_acpi4_layout_profile_byte_for_byte(
+    profile_id, log_name, tmp_path, capsys
+):
+    """Each committed log of an acpi4 data-volume layout re-derives its profile (the pd2 profile from the
+    created and the re-attached boots alike), on Google's build 0ab78da0."""
+    _logs, machine_type, layout, _acpi3, _zones = ACPI4_LAYOUT_SOURCES[profile_id]
+    out = tmp_path / "profile.json"
+    arguments = ["capture", "profile", "--log", str(FIXTURES / log_name)]
+    arguments += ["--machine-type", machine_type, "--era", ERA, "--topology", layout]
+    arguments += ["--acpi-variant", "acpi4", "--out", str(out)]
+    assert gpp.main(arguments) == 0
+    assert (
+        out.read_bytes()
+        == (PROFILES_ROOT / "profiles" / f"{profile_id}.json").read_bytes()
+    )
+    assert f"observed_uefi_sha384 {ACPI_VARIANT_FIRMWARE['acpi4']}" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("profile_id", sorted(ACPI4_LAYOUT_SOURCES))
+def test_an_acpi4_layout_is_its_acpi3_layout_with_the_acpi4_tables(profile_id):
+    """An acpi4 data-volume layout differs from the acpi3 profile of the same layout in its ACPI tables
+    only (check_acpi_sibling: neither has a base profile), those tables are the acpi4 pd1 profile's (a
+    host serves one generation's tables with any disks), and pd2-attached is acpi4-pd2's boot-order
+    variant."""
+    _logs, machine_type, layout, acpi3_id, _zones = ACPI4_LAYOUT_SOURCES[profile_id]
+    profile = gpp.load_profile(PROFILES_ROOT, profile_id)
+    acpi3 = gpp.load_profile(PROFILES_ROOT, acpi3_id)
+    assert profile["profile_id"] == gpp.profile_id_for(machine_type, layout, "acpi4")
+    gpp.check_acpi_sibling(acpi3, profile)
+    gpp.check_acpi_sibling(profile, acpi3)
+    assert {key for key in profile if profile[key] != acpi3[key]} == {
+        "profile_id",
+        "acpi_variant",
+        "acpi_digests",
+    }
+    pd1 = gpp.load_profile(PROFILES_ROOT, f"tdx-{machine_type}-acpi4-pd1")
+    assert profile["acpi_digests"] == pd1["acpi_digests"]
+    if layout == "pd2-attached":
+        source = gpp.load_profile(PROFILES_ROOT, f"tdx-{machine_type}-acpi4-pd2")
+        gpp.check_boot_order_variant(source, profile)
+    # the pd2 layouts' ACPI variants, in variant order (the first is a pd2 row's template)
+    assert gpp.acpi_variant_ids(PROFILES_ROOT, machine_type, layout) == [
+        acpi3_id,
+        profile_id,
+    ]
+
+
+def test_an_acpi_sibling_differs_from_its_layouts_other_variant_in_the_acpi_tables_only():
+    acpi3 = gpp.load_profile(PROFILES_ROOT, "tdx-c3-standard-4-acpi3-pd2")
+    acpi4 = gpp.load_profile(PROFILES_ROOT, "tdx-c3-standard-4-acpi4-pd2")
+    gpp.check_acpi_sibling(acpi3, acpi4)
+    with pytest.raises(gpp.ProfileError, match="beyond its ACPI tables"):
+        gpp.check_acpi_sibling(acpi3, {**acpi4, "td_hob_digest": "0" * 96})
+    with pytest.raises(gpp.ProfileError, match="beyond its ACPI tables"):
+        gpp.check_acpi_sibling(acpi3, {**acpi4, "boot0003": acpi4["boot0002"]})
+    with pytest.raises(gpp.ProfileError, match="beyond its ACPI tables"):
+        gpp.check_acpi_sibling(
+            acpi3, gpp.load_profile(PROFILES_ROOT, "tdx-c3-standard-8-acpi4-pd2")
+        )
+    with pytest.raises(gpp.ProfileError, match="beyond its ACPI tables"):
+        gpp.check_acpi_sibling(
+            acpi3,
+            gpp.load_profile(PROFILES_ROOT, "tdx-c3-standard-4-acpi4-pd2-attached"),
+        )
+    with pytest.raises(gpp.ProfileError, match="carries .* ACPI tables"):
+        gpp.check_acpi_sibling(
+            acpi3,
+            {**acpi4, "acpi_digests": list(acpi3["acpi_digests"])},
+        )
+    # the same generation, or a base profile on either side, is no sibling
+    with pytest.raises(gpp.ProfileError, match="no other ACPI variant"):
+        gpp.check_acpi_sibling(acpi4, acpi4)
+    base = {k: v for k, v in acpi3.items() if k != "acpi_variant"}
+    with pytest.raises(gpp.ProfileError, match="no other ACPI variant"):
+        gpp.check_acpi_sibling(base, acpi4)
+    with pytest.raises(gpp.ProfileError, match="no other ACPI variant"):
+        gpp.check_acpi_sibling(acpi4, base)
+
+
 def test_the_era_is_rederived_from_a_log_of_an_image_without_an_initial_state(tmp_path):
     out = tmp_path / "era.json"
     log = str(FIXTURES / "gcpred-tdx-var-s22.ccel")
@@ -982,6 +1120,7 @@ def test_no_hashed_file_carries_a_qualification_evidence_or_observation_key():
         + len(ACPI_VARIANT_SOURCES)
         + len(PD2_PROFILE_SOURCES)
         + len(BOOT_ORDER_VARIANT_SOURCES)
+        + len(ACPI4_LAYOUT_SOURCES)
     )
     for path in hashed:
         assert not forbidden & set(_keys(json.loads(path.read_text()))), path.name
@@ -1385,6 +1524,7 @@ def test_the_schema_documents_name_the_tool_key_sets():
 
 def test_the_stock_records_name_each_log_with_its_kind_and_date():
     seen, stock, pd1, pd2, variants, boot_order = set(), set(), set(), set(), {}, {}
+    acpi4_layouts = {}
     for path in (PROFILES_ROOT / "qualifications").glob("*.stock.json"):
         record = gpp.validate_stock_record(
             json.loads(path.read_text()), where=path.name
@@ -1395,6 +1535,10 @@ def test_the_stock_records_name_each_log_with_its_kind_and_date():
             if observation["kind"] == "study-raw-log":
                 assert observation["date"] == "2026-10-03"
                 seen.add(observation["log_sha256"])
+            elif record["subject"] in ACPI4_LAYOUT_SOURCES:
+                # acpi4's data-volume layouts: the stock boots of 2026-12-12, checked below
+                assert observation["kind"] == "stock-capture"
+                acpi4_layouts.setdefault(record["subject"], []).append(observation)
             elif record["subject"] in BOOT_ORDER_VARIANT_SOURCES:
                 # the boot-order variants' stock boots: acpi3's of 2026-11-01 in zones a and c, acpi4's of
                 # 2026-12-12 in us-central1-c and us-east1-c
@@ -1474,3 +1618,21 @@ def test_the_stock_records_name_each_log_with_its_kind_and_date():
         *ACPI3_LOGS.values(),
         *ACPI4_LOGS.values(),
     } & (seen | stock | pd1)
+    # acpi4's data-volume layouts: each profile's boots zone by zone, all of 2026-12-12 on Google's
+    # build 0ab78da0, each boot's log one of the profile's committed logs, every committed log observed
+    assert set(acpi4_layouts) == set(ACPI4_LAYOUT_SOURCES)
+    for subject, observations in acpi4_layouts.items():
+        log_names, _machine, _layout, _acpi3, zones = ACPI4_LAYOUT_SOURCES[subject]
+        assert sorted((item["zone"], item["date"]) for item in observations) == [
+            (zone, "2026-12-12") for zone, boots in zones for _ in range(boots)
+        ]
+        assert {item["log_sha256"] for item in observations} == {
+            ACPI4_LAYOUT_LOGS[name] for name in log_names
+        }
+        assert {item["observed_uefi_sha384"][:16] for item in observations} == {
+            ACPI_VARIANT_FIRMWARE["acpi4"]
+        }
+        assert {item["stock_image"] for item in observations} == {
+            "ubuntu-2404-noble-amd64-v20260918"
+        }
+    assert not set(ACPI4_LAYOUT_LOGS.values()) & (seen | stock | pd1 | pd2)

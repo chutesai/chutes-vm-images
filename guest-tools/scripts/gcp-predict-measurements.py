@@ -385,13 +385,15 @@ def normalize_rows(
     )
 
 
-def data_volume_profile(
+def data_volume_profiles(
     tool, root: Path, machine_type: str, topology: str, posture: Mapping[str, Any]
-) -> str:
-    """The one profile a data-volume row (pd2 and beyond) is predicted over: the machine type's
-    ACPI-variant profile of that topology, so the row carries no alternatives and other host
-    generations fail closed with a volume. A production posture admits only a stock-qualified
-    profile; a size without exactly one fails the build.
+) -> list[str]:
+    """The profiles a data-volume row (pd2 and beyond) is predicted over: the machine type's
+    ACPI-variant profiles of that topology, in variant order. No base profile exists for these
+    layouts, so the first is the row's template and each other one an RTMR0 alternative (an ACPI
+    host variant of the same layout); a host generation without a profile fails closed with a
+    volume. A production posture admits only stock-qualified profiles; a size without one fails
+    the build.
     """
     found = tool.acpi_variant_ids(root, machine_type, topology)
     production = posture["posture"] == "production"
@@ -401,13 +403,12 @@ def data_volume_profile(
             for profile_id in found
             if tool.qualification(root, profile_id)["status"] == "stock-qualified"
         ]
-    if len(found) != 1:
+    if not found:
         _fail(
-            f"a {topology} row of {machine_type} is predicted over exactly one "
-            f"{'stock-qualified ' if production else ''}ACPI-variant profile "
-            f"(found {', '.join(found) or 'none'})"
+            f"a {topology} row of {machine_type} is predicted over at least one "
+            f"{'stock-qualified ' if production else ''}ACPI-variant profile (found none)"
         )
-    return found[0]
+    return found
 
 
 def require_distinct_templates(rows: list[dict[str, Any]]) -> None:
@@ -497,15 +498,19 @@ def predict(
         for vcpus, machine_type, topology in ordered:
             if not machine_type:
                 _fail(f"TDX row {vcpus} names no machine type (VCPUS=MACHINE_TYPE)")
-            # pd2 and beyond: one ACPI-variant profile and no alternatives (data_volume_profile).
+            # pd2 and beyond: over the size's ACPI-variant profiles of the layout, the first one the
+            # template and the others its ACPI alternatives (data_volume_profiles); otherwise over
+            # the base profile, with its ACPI variants as alternatives.
             variant_only = model.data_disks(topology) > 1
-            profile_id = (
-                data_volume_profile(
+            if variant_only:
+                profile_id, *variant_ids = data_volume_profiles(
                     tool, profiles_root, machine_type, topology, posture
                 )
-                if variant_only
-                else tool.profile_id_for(machine_type, topology)
-            )
+            else:
+                profile_id = tool.profile_id_for(machine_type, topology)
+                variant_ids = tool.acpi_variant_ids(
+                    profiles_root, machine_type, topology
+                )
             profile = tool.load_profile(profiles_root, profile_id)
             if profile.get("topology") != topology:
                 _fail(
@@ -542,8 +547,9 @@ def predict(
             if topology is not None:
                 tdx_row["topology"] = topology
             alternatives = []
-            # A boot-order variant exists only of an ACPI-variant profile: a pd2 row's template or a
-            # pd1 row's admitted ACPI alternatives, never a base profile.
+            # A boot-order variant exists only of an ACPI-variant profile: a pd2 row's template and
+            # its admitted ACPI alternatives, or a pd1 row's admitted ACPI alternatives, never a base
+            # profile.
             sources = [profile] if tool.ACPI_VARIANT_KEY in profile else []
 
             def admit(alternative_id: str, alternative: dict[str, Any]) -> bool:
@@ -574,14 +580,14 @@ def predict(
                 )
                 return True
 
-            # ACPI host variants: the same platform with another host generation's ACPI tables.
-            for variant_id in (
-                []
-                if variant_only
-                else tool.acpi_variant_ids(profiles_root, machine_type, topology)
-            ):
+            # ACPI host variants: the same platform with another host generation's ACPI tables (of a
+            # data-volume row: the layout's ACPI variants other than its template).
+            for variant_id in variant_ids:
                 variant = tool.load_profile(profiles_root, variant_id)
-                tool.check_acpi_variant(profile, variant)
+                if variant_only:
+                    tool.check_acpi_sibling(profile, variant)
+                else:
+                    tool.check_acpi_variant(profile, variant)
                 if admit(variant_id, variant):
                     sources.append(variant)
             # Boot-order variants (owner VM stage 0 only), each from its own profile, which must equal
@@ -784,7 +790,7 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         help=(
             "VCPUS[=MACHINE_TYPE[:TOPOLOGY]]; TOPOLOGY pdN = N data disks attached at create "
-            "(pd2 and beyond: over the one ACPI-variant profile, no alternatives)"
+            "(pd2 and beyond: over the size's ACPI-variant profiles of that layout)"
         ),
     )
     prediction.add_argument(

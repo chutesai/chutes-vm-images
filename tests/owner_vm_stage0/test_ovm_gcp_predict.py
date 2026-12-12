@@ -6,6 +6,7 @@ bound into the posture, while the managed predictor and its documents stay byte-
 import hashlib
 import importlib.util
 import json
+import re
 import shutil
 import sys
 
@@ -113,9 +114,9 @@ def _anchor_root(directory, backends, *, deny_list=True):
 
 # The managed predictor's three files, pinned: any change to them fails this test.
 PREDICTOR_SHA256 = {
-    "gcp-predict-measurements.py": "227d6e3a8f781084527bc4f0042c11188f95977dbad96657d31c5807c78f9ef0",
+    "gcp-predict-measurements.py": "1a8ebad8b9331bd3a72827a3ee3fd46e1ff80892bf3ae23271225e13b59db0cd",
     "gcp_prediction.py": "59451e261b7b7e33fea38ddf858c5eecf33a5daa8874e2115b057b90d0730de9",
-    "gcp-platform-profile.py": "90240b4f248f9268fd8587aacc450cc6ba4bcb5b613c393019d70815c9ba1e5b",
+    "gcp-platform-profile.py": "f56bf07f20277c587b569373e512aacc133750e573aa7d217ba318be08de75df",
 }
 # The pd1 ACPI variant a production build leaves out: one zone (provisional).
 PROVISIONAL_PD1_VARIANTS = {"tdx-c3-standard-4-acpi2-pd1"}
@@ -141,9 +142,9 @@ def _without_acpi4(rows):
 
 # The GCP provenance prediction fixtures, pinned the same way.
 FIXTURE_SHA256 = {
-    "gcp_predicted_provenance_tdx_v1.json": "a4397cf6cfcda52e379ddbef96a07d170b029c35e0ab2bd5c04c8053a25805d9",
-    "gcp_predicted_provenance_snp_v1.json": "4608f3c8c160f238fd6d6e7e07c2e46baddd9dd885038e9bf5332b5a34e192a1",
-    "gcp_predicted_provenance_tdx_pd1_v1.json": "eacada219cbb09905e96a6d2a9adf4342d33b29900dabfcc1d1ed1b8e9e5479f",
+    "gcp_predicted_provenance_tdx_v1.json": "0ae0fe190fe2eb0b6176cbf63f0dab5bd6c6cae538ad44d95a0406fcd7f9814e",
+    "gcp_predicted_provenance_snp_v1.json": "f585823a69d6d234c9fa70b53d877dad4c91a7102347a1d629d062f899c03124",
+    "gcp_predicted_provenance_tdx_pd1_v1.json": "9fb97305c64387542cb0e46d96e19ab6b5da189e712fcbe4dbf31902c066dba6",
 }
 
 
@@ -776,7 +777,8 @@ def test_the_pd2_fixtures_are_the_sealed_stage0_inputs():
 def test_pd2_predicts_the_measured_stage0_rtmr0_at_624ac419():
     """The pd2 rows predict exactly the RTMR0 read from booted stage-0 VMs with a data disk at index 2
     (c3-standard-4 5640299A..., c3-standard-8 D51C28D9...), over the acpi3-pd2 profiles derived from
-    stock CCELs, with no alternatives; RTMR1-3 are the pd1 rows' (a data disk moves RTMR0 only)."""
+    stock CCELs, with the acpi4-pd2 template (another host generation's ACPI tables, nothing else) as
+    their one alternative; RTMR1-3 are the pd1 rows' (a data disk moves RTMR0 only)."""
     prediction = _pd2_predict(OWNER_ROWS)
     rows = {(row["vcpus"], row["topology"]): row for row in prediction["rows"]}
     assert list(rows) == [(4, "pd1"), (8, "pd1"), (4, "pd2"), (8, "pd2")]
@@ -786,7 +788,16 @@ def test_pd2_predicts_the_measured_stage0_rtmr0_at_624ac419():
         assert (
             pd2["rtmr0_template"]["profile_id"] == f"tdx-c3-standard-{vcpus}-acpi3-pd2"
         )
-        assert "rtmr0_alternatives" not in pd2
+        assert _ids(pd2) == [f"tdx-c3-standard-{vcpus}-acpi4-pd2"]
+        acpi4 = pd2["rtmr0_alternatives"][0]["rtmr0_template"]
+        assert acpi4["before_cfv"] == pd2["rtmr0_template"]["before_cfv"]
+        assert [
+            index
+            for index, (a, b) in enumerate(
+                zip(acpi4["after_cfv"], pd2["rtmr0_template"]["after_cfv"], strict=True)
+            )
+            if a != b
+        ] == [6, 7, 8]
         assert (pd2["rtmr1"], pd2["rtmr2"], pd2["rtmr3"]) == (
             pd1["rtmr1"],
             pd1["rtmr2"],
@@ -806,9 +817,8 @@ def test_pd2_predicts_the_measured_stage0_rtmr0_at_624ac419():
     assert prediction["rows"][0]["rtmr2"].startswith("5ACED434")
     assert prediction["rows"][0]["rtmr3"].startswith("D39F925A")
     # stock boots in two zones
-    assert prediction["qualification"]["profiles"]["tdx-c3-standard-4-acpi3-pd2"] == (
-        "stock-qualified"
-    )
+    for profile_id in ("tdx-c3-standard-4-acpi3-pd2", "tdx-c3-standard-4-acpi4-pd2"):
+        assert prediction["qualification"]["profiles"][profile_id] == "stock-qualified"
 
 
 def test_every_pd1_row_is_the_unchanged_predictors():
@@ -842,19 +852,24 @@ def test_every_pd1_row_is_the_unchanged_predictors():
 
 
 def test_a_production_build_needs_stock_qualified_pd2_profiles(tmp_path):
-    """A production build predicts a pd2 row only over its stock-qualified ACPI-variant profile (two
-    zones), with no alternatives; with one zone it fails, and a development build still records it.
+    """A production build predicts a pd2 row over its stock-qualified ACPI-variant profiles (two zones):
+    the first is the template, the others its alternatives. A profile with one zone is left out (its
+    hosts fail closed with a volume), and a size with none fails; a development build records them.
     """
     production = _pd2_predict(OWNER_ROWS, posture="production")
     pd2 = [row for row in production["rows"] if row["topology"] == "pd2"]
     assert [(row["vcpus"], row["rtmr0_reference"]) for row in pd2] == sorted(
         PD2_RTMR0.items()
     )
-    assert all("rtmr0_alternatives" not in row for row in pd2)
+    assert [_ids(row) for row in pd2] == [
+        ["tdx-c3-standard-4-acpi4-pd2"],
+        ["tdx-c3-standard-8-acpi4-pd2"],
+    ]
     for vcpus in (4, 8):
-        assert production["qualification"]["profiles"][
-            f"tdx-c3-standard-{vcpus}-acpi3-pd2"
-        ] == ("stock-qualified")
+        for variant in ("acpi3", "acpi4"):
+            assert production["qualification"]["profiles"][
+                f"tdx-c3-standard-{vcpus}-{variant}-pd2"
+            ] == ("stock-qualified")
     # the pd1 rows in production: acpi2-pd1 (provisional) is left out
     assert [
         [alt["rtmr0_template"]["profile_id"] for alt in row["rtmr0_alternatives"]]
@@ -864,32 +879,51 @@ def test_a_production_build_needs_stock_qualified_pd2_profiles(tmp_path):
         ["tdx-c3-standard-4-acpi3-pd1", "tdx-c3-standard-4-acpi4-pd1"],
         ["tdx-c3-standard-8-acpi3-pd1", "tdx-c3-standard-8-acpi4-pd1"],
     ]
-    # one zone each (provisional): production refuses, development records provisional
+    # acpi3-pd2 with one zone (provisional): production predicts the row over acpi4-pd2 alone,
+    # development keeps acpi3-pd2 the template and records it provisional
     root = tmp_path / "profiles"
     shutil.copytree(managed.PROFILES_ROOT, root)
-    for vcpus in (4, 8):
-        path = root / "qualifications" / f"tdx-c3-standard-{vcpus}-acpi3-pd2.stock.json"
+
+    def one_zone(subject, zone):
+        path = root / "qualifications" / f"{subject}.stock.json"
         record = json.loads(path.read_text())
-        assert sorted(item["zone"] for item in record["observations"]) == [
-            "us-central1-a",
-            "us-central1-c",
-        ]
+        assert zone in {item["zone"] for item in record["observations"]}
         record["observations"] = [
-            item for item in record["observations"] if item["zone"] == "us-central1-a"
+            item for item in record["observations"] if item["zone"] == zone
         ]
         path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
-    with pytest.raises(ValueError, match="exactly one stock-qualified ACPI-variant"):
-        _pd2_predict(OWNER_ROWS, posture="production", root=root)
+
+    for vcpus in (4, 8):
+        one_zone(f"tdx-c3-standard-{vcpus}-acpi3-pd2", "us-central1-a")
+    production = _pd2_predict(OWNER_ROWS, posture="production", root=root)
+    pd2 = [row for row in production["rows"] if row["topology"] == "pd2"]
+    assert [row["rtmr0_template"]["profile_id"] for row in pd2] == [
+        "tdx-c3-standard-4-acpi4-pd2",
+        "tdx-c3-standard-8-acpi4-pd2",
+    ]
+    assert all("rtmr0_alternatives" not in row for row in pd2)
+    assert "tdx-c3-standard-4-acpi3-pd2" not in production["inputs"]["profiles"]
+    assert [row["rtmr0_reference"] for row in pd2] != [PD2_RTMR0[4], PD2_RTMR0[8]]
     development = _pd2_predict(OWNER_ROWS, root=root)
     assert development["qualification"]["profiles"]["tdx-c3-standard-8-acpi3-pd2"] == (
         "provisional"
     )
     assert [
-        row["rtmr0_reference"]
+        (row["rtmr0_reference"], _ids(row))
         for row in development["rows"]
         if row["topology"] == "pd2"
-    ] == [PD2_RTMR0[4], PD2_RTMR0[8]]
-    # a second ACPI-variant pd2 profile of one size is refused (one template per size, no alternatives)
+    ] == [
+        (PD2_RTMR0[4], ["tdx-c3-standard-4-acpi4-pd2"]),
+        (PD2_RTMR0[8], ["tdx-c3-standard-8-acpi4-pd2"]),
+    ]
+    # neither generation stock-qualified: a production build refuses the row
+    one_zone("tdx-c3-standard-4-acpi4-pd2", "us-central1-c")
+    with pytest.raises(
+        ValueError, match="at least one stock-qualified ACPI-variant profile"
+    ):
+        _pd2_predict(OWNER_ROWS[2:3], posture="production", root=root)
+    # another ACPI-variant pd2 profile of a size is an alternative only when it differs from the
+    # template in the ACPI tables alone
     profile = json.loads(
         (root / "profiles" / "tdx-c3-standard-4-acpi3-pd2.json").read_text()
     )
@@ -898,10 +932,14 @@ def test_a_production_build_needs_stock_qualified_pd2_profiles(tmp_path):
         "acpi_variant": "acpi9",
         "profile_id": "tdx-c3-standard-4-acpi9-pd2",
     }
-    (root / "profiles" / "tdx-c3-standard-4-acpi9-pd2.json").write_text(
-        json.dumps(other, indent=2, sort_keys=True) + "\n"
-    )
-    with pytest.raises(ValueError, match="exactly one ACPI-variant"):
+    path = root / "profiles" / "tdx-c3-standard-4-acpi9-pd2.json"
+    path.write_text(json.dumps(other, indent=2, sort_keys=True) + "\n")
+    with pytest.raises(ValueError, match="carries tdx-c3-standard-4-acpi3-pd2's ACPI tables"):
+        _pd2_predict(OWNER_ROWS[2:3], root=root)
+    other["acpi_digests"] = ["9" * 96] * 3
+    other["td_hob_digest"] = "9" * 96
+    path.write_text(json.dumps(other, indent=2, sort_keys=True) + "\n")
+    with pytest.raises(ValueError, match="differs from tdx-c3-standard-4-acpi3-pd2 beyond"):
         _pd2_predict(OWNER_ROWS[2:3], root=root)
     # no pd2 profile at all for a size: refused in either posture
     with pytest.raises(ValueError, match=r"found none"):
@@ -1014,10 +1052,10 @@ def _ids(row):
 
 @pytest.mark.parametrize("posture", ["development", "production"])
 def test_rows_carry_the_boot_order_variants_at_their_observed_values(posture):
-    """Each pd2 row carries its template's pd2-attached variant as its one alternative, and each pd1 row
-    gains the pd1-detached variant of its acpi3 alternative; every value equals the RTMR0 read from a booted
-    VM, every template the recorded one (a4-templates.json, a capture name), and the four profiles are
-    stock-qualified (two zones), so a production build signs them."""
+    """Each pd2 row carries its acpi4-pd2 alternative and the pd2-attached variant of its template and of
+    that alternative, and each pd1 row gains the pd1-detached variant of its acpi3 alternative; every acpi3
+    value equals the RTMR0 read from a booted VM, every template the recorded one (a4-templates.json, a
+    capture name), and the profiles are stock-qualified (two zones), so a production build signs them."""
     prediction = _owner_predict(posture=posture)
     rows = {(row["vcpus"], row["topology"]): row for row in prediction["rows"]}
     draft = json.loads((PD2_FIXTURES / "a4-templates.json").read_text())
@@ -1039,8 +1077,16 @@ def test_rows_carry_the_boot_order_variants_at_their_observed_values(posture):
     # sign them; no stage-0 VM has booted them yet, so they carry no observed value here
     for profile_id in ("tdx-c3-standard-4-acpi4-pd1-detached", "tdx-c3-standard-8-acpi4-pd1-detached"):
         assert prediction["qualification"]["profiles"][profile_id] == "stock-qualified"
-    assert _ids(rows[(4, "pd2")]) == ["tdx-c3-standard-4-acpi3-pd2-attached"]
-    assert _ids(rows[(8, "pd2")]) == ["tdx-c3-standard-8-acpi3-pd2-attached"]
+    for vcpus in (4, 8):
+        assert _ids(rows[(vcpus, "pd2")]) == [
+            f"tdx-c3-standard-{vcpus}-acpi4-pd2",
+            f"tdx-c3-standard-{vcpus}-acpi3-pd2-attached",
+            f"tdx-c3-standard-{vcpus}-acpi4-pd2-attached",
+        ]
+        for layout in ("pd2", "pd2-attached"):
+            assert prediction["qualification"]["profiles"][
+                f"tdx-c3-standard-{vcpus}-acpi4-{layout}"
+            ] == ("stock-qualified")
     seen = {}
     for row in prediction["rows"]:
         for alt in row.get("rtmr0_alternatives", []):
@@ -1109,8 +1155,15 @@ def test_production_leaves_out_a_boot_order_variant_that_is_not_stock_qualified(
         path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
     production = _owner_predict(posture="production", root=root)
     rows = {(row["vcpus"], row["topology"]): row for row in production["rows"]}
-    assert "rtmr0_alternatives" not in rows[(4, "pd2")]
-    assert _ids(rows[(8, "pd2")]) == ["tdx-c3-standard-8-acpi3-pd2-attached"]
+    assert _ids(rows[(4, "pd2")]) == [
+        "tdx-c3-standard-4-acpi4-pd2",
+        "tdx-c3-standard-4-acpi4-pd2-attached",
+    ]
+    assert _ids(rows[(8, "pd2")]) == [
+        "tdx-c3-standard-8-acpi4-pd2",
+        "tdx-c3-standard-8-acpi3-pd2-attached",
+        "tdx-c3-standard-8-acpi4-pd2-attached",
+    ]
     # (the acpi4 pd1-detached variants keep their two zones: still signed)
     assert _ids(rows[(8, "pd1")]) == [
         "tdx-c3-standard-8-acpi3-pd1",
@@ -1133,7 +1186,11 @@ def test_production_leaves_out_a_boot_order_variant_that_is_not_stock_qualified(
     ] == ("provisional")
     assert _ids(
         {r["topology"]: r for r in development["rows"] if r["vcpus"] == 4}["pd2"]
-    ) == ["tdx-c3-standard-4-acpi3-pd2-attached"]
+    ) == [
+        "tdx-c3-standard-4-acpi4-pd2",
+        "tdx-c3-standard-4-acpi3-pd2-attached",
+        "tdx-c3-standard-4-acpi4-pd2-attached",
+    ]
 
 
 def test_a_boot_order_variant_must_equal_its_source_but_for_bootorder(tmp_path):
@@ -1164,8 +1221,8 @@ def test_every_template_of_a_machine_type_is_distinct():
         + [alt["rtmr0_template"] for alt in row.get("rtmr0_alternatives", [])]
     ]
     # c3-4 pd1: base, acpi2, acpi3, acpi4, acpi3-detached, acpi4-detached; c3-8 pd1: base, acpi3, acpi4,
-    # acpi3-detached, acpi4-detached; each pd2 row: acpi3-pd2 and acpi3-pd2-attached
-    assert len(keys) == len(set(keys)) == 6 + 5 + 2 + 2
+    # acpi3-detached, acpi4-detached; each pd2 row: acpi3-pd2, acpi4-pd2 and their pd2-attached layouts
+    assert len(keys) == len(set(keys)) == 6 + 5 + 4 + 4
     rows = json.loads(json.dumps(prediction["rows"]))
     rows[2]["rtmr0_alternatives"].append(
         {"rtmr0_template": dict(rows[0]["rtmr0_alternatives"][1]["rtmr0_template"])}
@@ -1198,21 +1255,29 @@ def test_the_stage0_tool_predicts_the_boot_order_variants(tmp_path):
 
 
 def _client_rule_problems(row):
-    """The Chutes SDK's rule for a row's boot-order alternatives: a pd1 row's ``-pd1-detached``
-    alternative varies an ACPI alternative of the same row, never the base; a pd2 row's alternatives are ``-pd2-attached`` variants of the template's
-    machine and ACPI variant."""
+    """The Chutes SDK's rule for a row's alternatives: a pd1 row's ``-pd1-detached`` alternative varies
+    an ACPI alternative of the same row, never the base; a pd2 row's alternatives are the other ACPI
+    variants of the pd2 layout on the row's machine type and the ``-pd2-attached`` variants of the
+    template and of those."""
     template = row["rtmr0_template"]["profile_id"]
     ids = _ids(row)
+    machine = f"tdx-{row['machine_type']}"
     problems = []
     for alt in ids:
         if row["topology"] == "pd1" and alt.endswith("-pd1-detached"):
             source = alt[: -len("-pd1-detached")] + "-pd1"
             if "-acpi" not in alt or source not in ids:
                 problems.append(f"{alt} varies no ACPI alternative of the row")
-        if row["topology"] == "pd2" and alt != template.replace(
-            "-pd2", "-pd2-attached"
-        ):
-            problems.append(f"{alt} is no pd2-attached variant of {template}")
+        if row["topology"] == "pd2":
+            variants = {
+                item
+                for item in ids
+                if item != template
+                and re.fullmatch(re.escape(machine) + r"-acpi[0-9]{1,3}-pd2", item)
+            }
+            attached_of = alt[: -len("-attached")] if alt.endswith("-attached") else None
+            if alt not in variants and attached_of not in variants | {template}:
+                problems.append(f"{alt} is no ACPI or pd2-attached variant of {template}")
     return problems
 
 
@@ -1222,7 +1287,7 @@ def test_every_rows_alternatives_pass_the_clients_rule(posture):
     prediction = _owner_predict(posture=posture)
     assert [_client_rule_problems(row) for row in prediction["rows"]] == [[]] * 4
     assert sum(len(_ids(row)) for row in prediction["rows"]) == (
-        11 if posture == "development" else 10
+        15 if posture == "development" else 14
     )
 
 

@@ -74,7 +74,8 @@ Every committed profile and the era `gce-2026-10` are **stock-qualified**, excep
 `tdx-c3-standard-22` (its record holds no stock capture) and `tdx-c3-standard-4-acpi2-pd1` (one
 zone), which are **provisional**. The stock boots ran
 Canonical's `ubuntu-2404-noble-amd64-v20260918` in
-us-central1-a, -b and -c (TDX shapes and SEV-SNP `n2d-standard-2`/`-4`) and, for the era's default `dbx`,
+us-central1-a, -b and -c (TDX shapes and SEV-SNP `n2d-standard-2`/`-4`; the `acpi4` data-volume layouts
+also in us-east1-c) and, for the era's default `dbx`,
 `rocky-linux-10-v20260910`, a public image with no initial Secure Boot state. Every observation's raw log
 is committed under `tests/fixtures/gcp_platform_profiles/` and listed in its `SHA256SUMS`.
 
@@ -92,9 +93,11 @@ added. Re-derive one with `gcp-platform-profile.py capture profile --topology pd
 The rule holds per data disk. An owner VM with its `owner-os` disk and one data volume (`pd2`) has the
 firmware options `Boot0002` and `Boot0003` (namespaces 2 and 3), the image's option at `Boot0004` and
 `BootOrder` `0004,0001,0002,0003,0000`; a `pd2` profile adds `boot0003` to the `pd1` content. Only the
-`acpi3` host generation (below) has `pd2` profiles, `tdx-c3-standard-{4,8}-acpi3-pd2`. A `pd2` row is
-predicted over that one profile with no alternatives, and a production posture refuses the prediction
-unless the profile is stock-qualified.
+`acpi3` and `acpi4` host generations (below) have `pd2` profiles, `tdx-c3-standard-{4,8}-acpi{3,4}-pd2`;
+there is no base `pd2` profile. A `pd2` row is predicted over the size's ACPI-variant `pd2` profiles: the
+first in variant order is the row's template and every other one an RTMR0 alternative, checked to differ
+from the template in the ACPI tables only (`check_acpi_sibling`). A production posture predicts only
+stock-qualified ones and refuses the row when none is.
 
 GCE's firmware keeps a VM's boot options from one boot to the next, so a layout also records the order in
 which the data disks first appeared: a data disk keeps its first number, a new one takes the lowest free
@@ -109,13 +112,13 @@ bytes (and so its digest), so only `BootOrder` differs from the create-time layo
 
 The four layouts are closed: re-attaching after a detach gives `pd2` again, detaching an attached-later
 volume gives `pd1`. The boot-order variants are profiled for the `acpi3` hosts
-(`tdx-c3-standard-{4,8}-acpi3-{pd2-attached,pd1-detached}`) and, for `pd1-detached`, the `acpi4` hosts
-(`tdx-c3-standard-{4,8}-acpi4-pd1-detached`, stock boots of 2026-12-12 in us-central1-c and us-east1-c on
-Google's build 0ab78da0); other hosts fail closed with these layouts.
-An owner VM's stage-0 prediction carries each as an RTMR0 alternative (a `pd2` row's `pd2-attached`, a
-`pd1` row's `pd1-detached` beside the ACPI alternative it varies). A base profile's boot-order variant is
-refused, `gcp-predict-measurements.py` itself never predicts one, and a production posture leaves out any
-that is not stock-qualified.
+(`tdx-c3-standard-{4,8}-acpi3-{pd2-attached,pd1-detached}`) and the `acpi4` hosts
+(`tdx-c3-standard-{4,8}-acpi4-{pd2-attached,pd1-detached}`, stock boots of 2026-12-12 in us-central1-c and
+us-east1-c on Google's build 0ab78da0); other hosts fail closed with these layouts. An owner VM's stage-0
+prediction carries each as an RTMR0 alternative (a `pd2` row's `pd2-attached` of its template and of each
+ACPI alternative, a `pd1` row's `pd1-detached` beside the ACPI alternative it varies). A base profile's
+boot-order variant is refused, `gcp-predict-measurements.py` itself never predicts one, and a production
+posture leaves out any that is not stock-qualified.
 
 ## ACPI host variants
 
@@ -152,7 +155,10 @@ The committed variants are `tdx-c3-standard-{4,8}-acpi3`, `tdx-c3-standard-{4,8}
 `acpi2` has no profile without a data disk and none for c3-standard-8, so a VM on such a host fails
 closed. The `acpi4` profiles have stock captures from us-central1-a and us-central1-c VMs (the
 c3-standard-8 ones from us-central1-c on 2026-12-11 and us-central1-a on 2026-12-12; Google's host
-registry lists every `acpi4` host under us-central1-c). An image's firmware index must list a
+registry lists every `acpi4` host under us-central1-c). The `acpi4` data-volume layouts
+`tdx-c3-standard-{4,8}-acpi4-{pd2,pd2-attached}` have stock captures of 2026-12-12 from us-central1-c and
+us-east1-c VMs (and, for `tdx-c3-standard-8-acpi4-pd2`, us-central1-a); a `pd2` row carries them as the
+alternatives of its `acpi3` template. An image's firmware index must list a
 variant's firmware build before its MRTD is admitted (`acpi3`: `624ac419…`, `acpi4`: `0ab78da0…`).
 
 ## Re-deriving a profile or the era
