@@ -130,15 +130,24 @@ def test_the_front_matches_the_committed_pre_route_file_when_history_is_present(
     if not (ROOT / ".git").exists():
         pytest.skip("no git history in this tree")
     log = subprocess.run(
-        ["git", "-C", str(ROOT), "log", "--format=%H", "-S", "runtime_events_route", "--", str(FRONT)],
+        ["git", "-C", str(ROOT), "log", "--format=%H %P", "-S", "runtime_events_route", "--", str(FRONT)],
         capture_output=True,
         text=True,
     )
-    commits = log.stdout.split()
+    commits = [line.split() for line in log.stdout.splitlines() if line.strip()]
     if log.returncode != 0 or not commits:
         pytest.skip("the route's commit is not in this history")
+    # The oldest commit that changes the route's occurrences adds it, unless it has no parent here:
+    # a root commit, or a shallow clone's boundary (git reports it without parents, as if it added
+    # every line it holds). Either way the template before the route is not in this history.
+    added, *parents = commits[-1]
+    if not parents:
+        pytest.skip(
+            f"no pre-route history in this repo: the commit that adds the route ({added}) has no "
+            "parent here (a root commit or a shallow clone's boundary), so the front is not compared"
+        )
     before = subprocess.run(
-        ["git", "-C", str(ROOT), "show", f"{commits[-1]}^:{FRONT.relative_to(ROOT)}"],
+        ["git", "-C", str(ROOT), "show", f"{added}^:{FRONT.relative_to(ROOT)}"],
         capture_output=True,
         text=True,
         check=True,
