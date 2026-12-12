@@ -1,0 +1,24 @@
+---
+# Release pins for the CPU-family plays; vars_files outrank playbooks/group_vars/all.yml.
+ubuntu_major: "26"
+ubuntu_minor: "04"
+ubuntu_version: "26.04"
+ubuntu_base_image_url: "https://cloud-images.ubuntu.com/releases/resolute/release-20260823/ubuntu-26.04-server-cloudimg-amd64.img"
+ubuntu_base_image_sha256: "8196be9d7958059cb56c6c75c80fdf6cee8a8885bc149ea791d7db1c7ef93035"
+guest_native_kernel_version: "7.0.0-30.30"
+guest_native_kernel_release: "7.0.0-30-generic"
+# The CPU line's kernel build lock (managed bare-metal builds install its bzImage).
+guest_kernel_lock_path: "{{ playbook_dir }}/../../../guest-tools/build-inputs/kernel-7.0.0-30.30.json"
+podman_package_version: "5.7.0+ds2-3build1"
+podman_package_base_url: "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/universe/p/podman"
+podman_amd64_deb_sha256: "bc8fbe3c31f0904550a9e6cb32363643fd34ad9b78553fda233b50caef2e11bd"
+# The committed CPU build-input lock: managed builds verify every out-of-tree privileged input
+# against it; a not-declared entry refuses the build that needs it. It is the lock of
+# ansible/guest/VERSION (cpu-<VERSION>.json). The sandbox class (inventories with sandbox_node) has
+# its own release label, sandbox_release, and the lock of that label; its inventories set vm_version
+# to it (the OpenShell variant's with an -os<N> suffix).
+sandbox_release: "1.25.2"
+cpu_build_inputs_lock_path: "{{ playbook_dir }}/../../../guest-tools/build-inputs/cpu-{{ sandbox_release if (sandbox_node | default(false) | bool) else (lookup('ansible.builtin.file', playbook_dir ~ '/../VERSION') | trim) }}.json"
+# run-vm grows the base cloud image by this much (about 5.5 GiB of sealed root content plus room for
+# the build). The dm-verity role fails a build with less than 2 GiB free after its last install.
+base_img_resize: "12G"

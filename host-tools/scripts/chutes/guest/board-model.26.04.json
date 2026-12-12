@@ -1,0 +1,203 @@
+{
+  "schema": "chutes.board-model.v1",
+  "version": 1,
+  "qemu": {
+    "package": "qemu-system-x86",
+    "package_version": "1:10.2.1+ds-1ubuntu3.2",
+    "machine_family": "pc-q35"
+  },
+  "machine_options": [
+    "hpet=off",
+    "pit=off",
+    "sata=off",
+    "smbus=off",
+    "vmport=off"
+  ],
+  "globals": [
+    "ICH9-LPC.enable_tco=off",
+    "apic-common.vapic=off"
+  ],
+  "devices": [
+    {
+      "id": "B1",
+      "device": "Q35 MCH host bridge 00:00.0 (PCIEXBAR/MMCONFIG, PAM, SMRAM registers)",
+      "status": "kept",
+      "reason": "the PCI root complex: not removable on q35"
+    },
+    {
+      "id": "B2",
+      "device": "ICH9 LPC 00:1f.0 (ISA bridge, PIRQ routing, PMBASE/RCBA)",
+      "status": "kept",
+      "reason": "the platform's ISA bridge and interrupt routing: not removable (not user-creatable)"
+    },
+    {
+      "id": "B3",
+      "device": "ACPI PM1a event/control, GPE0 and SMI_EN blocks",
+      "status": "kept",
+      "reason": "ACPI fixed hardware (FADT PM1a/GPE0 blocks): not removable"
+    },
+    {
+      "id": "B4",
+      "device": "ACPI PM timer (PMBASE+8 = 0x608)",
+      "status": "kept",
+      "reason": "the firmware's TimerLib (Stall) in every phase and SEV-SNP's LAPIC calibration reference without HPET or PIT: not removable, so its acpi_pm clocksource stays a host-backed fallback"
+    },
+    {
+      "id": "B5",
+      "device": "RTC/CMOS mc146818 (0x70-0x77, IRQ 8)",
+      "status": "kept",
+      "reason": "UEFI GetTime, the TDX guest's boot wall clock and rtc_hctosys: not removable (an LPC child)"
+    },
+    {
+      "id": "B6",
+      "device": "two i8257 DMA controllers",
+      "status": "kept",
+      "reason": "not removable (no property); no guest consumer"
+    },
+    {
+      "id": "B7",
+      "device": "APM control/status (0xb2/0xb3)",
+      "status": "kept",
+      "reason": "not removable; inert with SMM off"
+    },
+    {
+      "id": "B8",
+      "device": "reset control (0xcf9)",
+      "status": "kept",
+      "reason": "not removable; the -no-reboot exit path"
+    },
+    {
+      "id": "B9",
+      "device": "RCRB MMIO (RCBA, 16 KiB)",
+      "status": "kept",
+      "reason": "not removable; no guest consumer (an OVMF HOB only)"
+    },
+    {
+      "id": "B10",
+      "device": "TCO watchdog (PMBASE+0x60)",
+      "status": "removed",
+      "by": "ICH9-LPC.enable_tco=off",
+      "binding": "configuration"
+    },
+    {
+      "id": "B11",
+      "device": "software-SMI and periodic SMI timers",
+      "status": "kept",
+      "reason": "only experimental x- properties remove them; inert with SMM forced off"
+    },
+    {
+      "id": "B12",
+      "device": "CPU hot-plug block (0xcd8)",
+      "status": "kept",
+      "reason": "the DSDT's processor objects read it: not removable"
+    },
+    {
+      "id": "B13",
+      "device": "memory hot-plug block (0xa00)",
+      "status": "kept",
+      "reason": "not removable; no AML without RAM slots, no guest consumer"
+    },
+    {
+      "id": "B14",
+      "device": "ACPI PCI hot-plug block (0xcc0) and its AML",
+      "status": "kept",
+      "reason": "it describes no slot on any shape, but its presence keeps native PCIe hot-plug withheld in the measured or checked PCI0._OSC; without it pciehp would serve any root port under PCI0 that a modified VMM marks hot-plug capable"
+    },
+    {
+      "id": "B15",
+      "device": "HPET (0xfed00000)",
+      "status": "removed",
+      "by": "hpet=off",
+      "binding": "tables+kernel"
+    },
+    {
+      "id": "B16",
+      "device": "i8254 PIT (0x40-0x43)",
+      "status": "removed",
+      "by": "pit=off",
+      "binding": "configuration"
+    },
+    {
+      "id": "B17",
+      "device": "PC speaker / port 61h (realized only with a PIT)",
+      "status": "removed",
+      "by": "pit=off",
+      "binding": "configuration"
+    },
+    {
+      "id": "B18",
+      "device": "i8259 PIC",
+      "status": "kept",
+      "reason": "on SEV-SNP KVM's in-kernel PIC exists whatever QEMU's pic says; removing it needs kernel_irqchip=split, an interrupt-model change not shown safe for SEV-SNP with VFIO; TDX forces it off"
+    },
+    {
+      "id": "B19",
+      "device": "IOAPIC (0xfec00000)",
+      "status": "kept",
+      "reason": "interrupt routing: not removable"
+    },
+    {
+      "id": "B20",
+      "device": "fw_cfg (0x510/0x511) and its DMA (0x514)",
+      "status": "kept",
+      "reason": "the firmware's only path for the tables, the kernel, initrd and command line; without DMA every byte becomes a port exit"
+    },
+    {
+      "id": "B21",
+      "device": "ICH9 AHCI 00:1f.2 (six empty SATA ports)",
+      "status": "removed",
+      "by": "sata=off",
+      "binding": "configuration"
+    },
+    {
+      "id": "B22",
+      "device": "ICH9 SMBus 00:1f.3 and its eight SPD EEPROMs",
+      "status": "removed",
+      "by": "smbus=off",
+      "binding": "configuration"
+    },
+    {
+      "id": "B23",
+      "device": "vmport, vmmouse, i8042 and port 92 (absent since T01's i8042=off)",
+      "status": "absent",
+      "by": "vmport=off"
+    },
+    {
+      "id": "B24",
+      "device": "kvmvapic (I/O 0x7e-0x7f, option ROM genroms/kvmvapic.bin)",
+      "status": "removed",
+      "by": "apic-common.vapic=off",
+      "binding": "configuration"
+    },
+    {
+      "id": "B25",
+      "device": "ioport80/ioportF0 dummies",
+      "status": "kept",
+      "reason": "constant answers; the kernel's io_delay writes port 80h; not removable"
+    },
+    {
+      "id": "B26",
+      "device": "COM1 16550 (0x3f8, IRQ 4; the argv's -serial)",
+      "status": "kept",
+      "reason": "the firmware banner and FW-4's refusal line reach the established logs through it"
+    },
+    {
+      "id": "B27",
+      "device": "FDC, parallel port, VGA, USB and the default NIC",
+      "status": "absent",
+      "by": "-nodefaults, -vga none, q35's no_floppy and usb off by default"
+    },
+    {
+      "id": "B28",
+      "device": "PCIe root ports and pxb-pcie expanders (GPU classes only)",
+      "status": "kept",
+      "reason": "the VFIO topology NCCL and NVML read"
+    },
+    {
+      "id": "B29",
+      "device": "argv endpoints: virtio-blk-pci, virtio-net-pci, vhost-vsock-pci (GPU TDX), virtio-scsi-pci with scsi-hd (owner VMs), vfio-pci",
+      "status": "kept",
+      "reason": "the workload's disks and network, the TDX GPU's QGS vsock and the GPUs"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+[tool.poetry]
+name = "chutes-owner-vm-stage0"
+version = "1.0.0"
+description = "Owner-administered CPU VM stage 0: claim, unlock, handover and rescue"
+authors = ["Chutes"]
+license = "LicenseRef-PolyForm-Shield-1.0.0"
+packages = [{include = "chutes_owner_vm_stage0"}]
+[tool.poetry.dependencies]
+python = ">=3.12,<4"
+chutes-vm-guest = {path = "../chutes-vm-guest", develop = false}
+[tool.poetry.scripts]
+chutes-owner-vm-stage0 = "chutes_owner_vm_stage0.service:main"
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"

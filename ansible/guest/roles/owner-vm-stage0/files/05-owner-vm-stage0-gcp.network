@@ -1,0 +1,28 @@
+# Stage 0 on GCP: DHCPv4 on the gVNIC from boot (GCP builds only). It never reaches the owner OS; the
+# name sorts before netplan's 10-netplan-* files.
+[Match]
+# The validator creates the instance with exactly one gVNIC.
+Driver=gve
+
+[Link]
+# Waits for the lease; on timeout stage 0 starts anyway.
+RequiredForOnline=routable
+RequiredFamilyForOnline=ipv4
+
+[Network]
+DHCP=ipv4
+# IPv4 only: no link-local addresses, router advertisements, DHCPv6 or LLDP.
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+LLDP=no
+# The lease survives networkd's stop at the soft-reboot, for the owner OS's networkd to take over.
+KeepConfiguration=dynamic-on-stop
+
+[DHCPv4]
+UseDNS=yes
+UseRoutes=yes
+# As netplan renders dhcp4: the VPC MTU and route metric 100.
+UseMTU=yes
+RouteMetric=100
+UseHostname=no
+UseDomains=no

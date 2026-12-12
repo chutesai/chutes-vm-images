@@ -1,0 +1,51 @@
+---
+# inventory.tdx-gcp-vms.yml: the vms.chutes.ai site's Intel TDX image for Google Cloud.
+# Use with: ansible-playbook -i inventory.tdx-gcp-vms.yml playbooks/cpu-tee-vm.yml
+#
+# inventory.tdx-gcp.yml with the site's committed values (validator identity, release label, build_env, GCP image options),
+# so a site build records dev_identity false.
+all:
+  children:
+    vm:
+      hosts:
+    host:
+      hosts:
+        localhost:
+          ansible_connection: local
+          # The site's release label. A host var on purpose: an inventory host var outranks group_vars/all.yml.
+          vm_version: "1.14.0+vms13"
+
+  vars:
+    ansible_user: "{{ lookup('env', 'USER') }}"
+    cpu_only: true
+    apt_mirror: "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z"
+    tee_type: "tdx"
+    provider: "gcp"
+    attestation_standalone: true
+    build_env: "cpu-gcp-tdx-vms"
+    # Runtime events (chutes-runtime-events/v1): the agent and chutes-provision extend RTMR3 with
+    # agent start, guest access, placement, key and teardown events; verifiers replay the log.
+    chutes_runtime_events: true
+    debug_build: false
+    # No guest login: no login account with passwordless sudo, no :22 and
+    # no guest sshd; every guest_ops token is refused. The owner's access is the job's own sshd.
+    guest_login_enabled: false
+    # The container scratch keeps its integrity tags in guest memory: a
+    # replayed or moved block reads as an I/O error within the boot.
+    scratch_memory_tags: true
+    guest_ssh_keys: []
+    # The measured validator identity (build inputs, never host-supplied): the vms.chutes.ai site validator.
+    validator_socket_url: "wss://34.72.151.153"
+    validator_registry: "34.72.151.153"
+    validator: "5CahiA67yj2nq5nVKeF1KXsdjJ8NLYS44uzXKZGcYCDgXDBR"
+    # The site's managed-control (API) origin: exactly this string, no port or trailing slash. Build
+    # the site's GCP owner-VM stage 0 with inventory.tdx-gcp.yml (stage 0 measures this value in stage0.json).
+    chutes_managed_control_url: "https://34.72.151.153"
+    # The site edge verifies the client certificate itself.
+    chutes_send_client_cert_header: false
+    # The managed GCP image's options: a 64 GiB scratch partition and the custody recipient.
+    verity_scratch_part_mb: 65536
+    chutes_custody_recipient_enabled: true
+    prime_wait_timeout: 300
+    # The site key vault's Ed25519 release key (base64url; kid 006ffaac89d77160), baked as CHUTES_KEY_VAULT_KEY.
+    chutes_key_vault_key: "MGtyRgWshFXddJTMff1kz_0JHReJbE3hJzPc3loOd9g"

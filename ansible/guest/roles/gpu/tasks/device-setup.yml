@@ -1,0 +1,704 @@
+---
+- name: Check CUDA
+  tags:
+    - gpu-device-setup
+  block:
+    - name: Check CUDA installation
+      ansible.builtin.apt:
+        name: cuda-toolkit-{{ cuda_version }}
+        state: present
+      check_mode: true
+      register: cuda_check
+      ignore_errors: true
+
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+        NEEDRESTART_SUSPEND: "y"
+
+    - name: Get list of installed CUDA/NVIDIA packages
+      ansible.builtin.shell:
+        cmd: |
+          set -o pipefail
+          dpkg --list | egrep -i 'cuda|nvidia' | grep -v 'linux-nvidia' | awk '{print $2}' || true
+        executable: /bin/bash
+      register: nvidia_packages
+      changed_when: false
+
+    - name: Check whether target NVIDIA driver is already installed at pinned version
+      ansible.builtin.shell:
+        cmd: |
+          if dpkg -s nvidia-dkms-open 2>/dev/null | grep -q "^Version: {{ nvidia_pkg_version }}"; then
+            echo installed
+          else
+            echo missing
+          fi
+        executable: /bin/bash
+      register: target_driver_installed
+      changed_when: false
+
+    - name: Remove old CUDA/NVIDIA packages
+      ansible.builtin.apt:
+        name: "{{ nvidia_packages.stdout_lines }}"
+        state: absent
+        allow_change_held_packages: true
+      when:
+        - manage_nvidia_drivers | default(true) | bool
+        - not skip_cuda | bool
+        - target_driver_installed.stdout == 'missing'
+        - nvidia_packages.stdout_lines | length > 0
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+        NEEDRESTART_SUSPEND: "y"
+
+    - name: Purge old CUDA/NVIDIA packages
+      ansible.builtin.command: dpkg --purge {{ item }}
+      loop: "{{ nvidia_packages.stdout_lines }}"
+      when:
+        - manage_nvidia_drivers | default(true) | bool
+        - not skip_cuda | bool
+        - target_driver_installed.stdout == 'missing'
+        - nvidia_packages.stdout_lines | length > 0
+      failed_when: false
+      changed_when: true
+
+    # Clears dpkg lock conflicts before the CUDA keyring is installed.
+    - name: Package environment cleanup
+      block:
+        - name: Check what's holding the dpkg lock
+          shell: lsof /var/lib/dpkg/lock* 2>/dev/null || echo "No active locks"
+          register: lock_holders
+          changed_when: false
+
+        - name: Display lock holders
+          debug:
+            var: lock_holders.stdout_lines
+
+        - name: Wait for any existing package operations to complete
+          shell: |
+            timeout=300  # 5 minutes
+            while [ $timeout -gt 0 ] && fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1; do
+              echo "Waiting for package lock to be released... ($timeout seconds remaining)"
+              sleep 10
+              timeout=$((timeout - 10))
+            done
+            if [ $timeout -le 0 ]; then
+              echo "Timeout waiting for package lock"
+              exit 1
+            fi
+          changed_when: false
+
+    # The locked cuda-keyring deb pins NVIDIA's live index at 600, above the snapshot; every NVIDIA
+    # package the image takes is version- and digest-pinned below, and every download keeps its locked
+    # sha256 whatever gpu_nvidia_repo_base_url serves.
+    - name: Download and install CUDA keyring
+      block:
+        - name: Download keyring
+          ansible.builtin.get_url:
+            url: "{{ gpu_nvidia_repo_base_url }}/ubuntu{{ ubuntu_major }}{{ ubuntu_minor }}/x86_64/cuda-keyring_1.1-1_all.deb"
+            dest: /tmp/cuda-keyring.deb
+            checksum: "sha256:f7f474b5f6a4adf987aa587920df00e713285958ef6a913dda1945a544a3099e"
+            mode: "0644"
+            owner: root
+            group: root
+
+        - name: Install keyring
+          ansible.builtin.apt:
+            deb: /tmp/cuda-keyring.deb
+
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+
+    - name: Pin all NVIDIA/libnvidia packages to {{ nvidia_pkg_version }}
+      ansible.builtin.copy:
+        dest: /etc/apt/preferences.d/nvidia-version-pin
+        content: |
+          Package: nvidia-* libnvidia-*
+          Pin: version {{ nvidia_pkg_version }}
+          Pin-Priority: 1001
+
+          {% for package in gpu_required_driver_support_packages %}
+          Package: {{ package.name }}
+          Pin: version {{ package.version }}
+          Pin-Priority: 1001
+
+          {% endfor %}
+        mode: "0644"
+
+    - name: NVIDIA Package Convergence
+      vars:
+        # One exact-version transaction for the whole driver matrix; the DKMS probe gates only destructive
+        # replacement, so a reused build root still converges to the measured versions.
+        nvidia_required_packages:
+          - "libnvidia-cfg1={{ nvidia_pkg_version }}"
+          - "libnvidia-common={{ nvidia_pkg_version }}"
+          - "libnvidia-compute={{ nvidia_pkg_version }}"
+          - "libnvidia-decode={{ nvidia_pkg_version }}"
+          - "libnvidia-encode={{ nvidia_pkg_version }}"
+          - "libnvidia-extra={{ nvidia_pkg_version }}"
+          - "libnvidia-fbc1={{ nvidia_pkg_version }}"
+          - "libnvidia-gl={{ nvidia_pkg_version }}"
+          - "libnvidia-gpucomp={{ nvidia_pkg_version }}"
+          - "libnvidia-nscq={{ nvidia_pkg_version }}"
+          - "nvidia-dkms-open={{ nvidia_pkg_version }}"
+          - "nvidia-fabricmanager={{ nvidia_pkg_version }}"
+          - "nvidia-firmware={{ nvidia_pkg_version }}"
+          - "nvidia-imex={{ nvidia_pkg_version }}"
+          - "nvidia-kernel-common={{ nvidia_pkg_version }}"
+          - "nvidia-kernel-source-open={{ nvidia_pkg_version }}"
+          - "nvidia-modprobe={{ nvidia_pkg_version }}"
+          - "nvidia-persistenced={{ nvidia_pkg_version }}"
+          - "nvidia-settings={{ nvidia_pkg_version }}"
+        nvidia_locked_packages:
+          - {name: libnvidia-cfg1, filename: "libnvidia-cfg1_595.71.05-1ubuntu1_amd64.deb", sha256: "dc18f61a73350cb4c19a775172c3090d794aae93eba5e0413a559b2337dff092"}
+          - {name: libnvidia-common, filename: "libnvidia-common_595.71.05-1ubuntu1_all.deb", sha256: "cfa968d09acd77f6cd76f1f8c9dfe47b7080d1e284fa39b4157f3b615ca5249e"}
+          - {name: libnvidia-compute, filename: "libnvidia-compute_595.71.05-1ubuntu1_amd64.deb", sha256: "6e934848e693668ee678bd5346d7688774925700a0a35d943a2adfff2c8b4076"}
+          - {name: libnvidia-decode, filename: "libnvidia-decode_595.71.05-1ubuntu1_amd64.deb", sha256: "cf32fee8eefcca3be9181b94b2103886ac9dda577d1667b8d6f2544b2ea24138"}
+          - {name: libnvidia-encode, filename: "libnvidia-encode_595.71.05-1ubuntu1_amd64.deb", sha256: "7dbec1cd338076849a0c4ba0d0fac6389b657f5e06ed8f392e7d3a4b8a31518a"}
+          - {name: libnvidia-extra, filename: "libnvidia-extra_595.71.05-1ubuntu1_amd64.deb", sha256: "b45e7f1beec0601639c1f8a46795cdcd9f42657fae1063403a327ab36297c8cc"}
+          - {name: libnvidia-fbc1, filename: "libnvidia-fbc1_595.71.05-1ubuntu1_amd64.deb", sha256: "012687d916967228da402590ba65c5d892e12e68f190e77b929e56560d3f2a5c"}
+          - {name: libnvidia-gl, filename: "libnvidia-gl_595.71.05-1ubuntu1_amd64.deb", sha256: "28debe13d2032f2216954a925e1f937956017c1557e6c47251b7694dd205f379"}
+          - {name: libnvidia-gpucomp, filename: "libnvidia-gpucomp_595.71.05-1ubuntu1_amd64.deb", sha256: "c541c308a25773471a5826897e8025d1fcf9cb742e0da566de19d4ca15f6050e"}
+          - {name: libnvidia-nscq, filename: "libnvidia-nscq_595.71.05-1ubuntu1_amd64.deb", sha256: "d02d606e3ab10db7ae5c7abd9c4dc803365d19de75261e1424f5af723992ea0f"}
+          - {name: nvidia-dkms-open, filename: "nvidia-dkms-open_595.71.05-1ubuntu1_amd64.deb", sha256: "63931656d1ee42b0522f6180ef292c2d942eeb9f8ce7940882486273a319a994"}
+          - {name: nvidia-fabricmanager, filename: "nvidia-fabricmanager_595.71.05-1ubuntu1_amd64.deb", sha256: "480d185ebb109cc3f1ebe73a6c5cff4a072a1b0ddde08017fd2f1bf9048afe66"}
+          - {name: nvidia-firmware, filename: "nvidia-firmware_595.71.05-1ubuntu1_amd64.deb", sha256: "105ceeae7c20cce66109a636f5a9bcd4bb4a820e0937f7407b91945dceaa5086"}
+          - {name: nvidia-imex, filename: "nvidia-imex_595.71.05-1ubuntu1_amd64.deb", sha256: "cb053884405508b124680e3dc6f85af1e4f01116d8c0c3f5a65331277d12ad3f"}
+          - {name: nvidia-kernel-common, filename: "nvidia-kernel-common_595.71.05-1ubuntu1_amd64.deb", sha256: "6529833b65de8aeeafd176cf063686963ceaddd3ca159e7a28c05881f11267c4"}
+          - {name: nvidia-kernel-source-open, filename: "nvidia-kernel-source-open_595.71.05-1ubuntu1_amd64.deb", sha256: "823e5d99d43eb51a10b9ef548469a1fa27a87821a18d43799e4086f91ecbc5ca"}
+          - {name: nvidia-modprobe, filename: "nvidia-modprobe_595.71.05-1ubuntu1_amd64.deb", sha256: "aacd1db033dc9c066e03c8e62f9104387afa997ca398602eb9f000a32a32347b"}
+          - {name: nvidia-persistenced, filename: "nvidia-persistenced_595.71.05-1ubuntu1_amd64.deb", sha256: "6c4c02e6a9f596fa95ff036d87ff7d0c9040faf3e7f51ad8fdc8f6e6bf938f65"}
+          - {name: nvidia-settings, filename: "nvidia-settings_595.71.05-1ubuntu1_amd64.deb", sha256: "4236a51985b3a692aa2f038991b43203fad2968c2ca15af52e7f8d70a3ae805f"}
+        nvidia_support_locked_packages:
+          - {name: libnvidia-egl-gbm1, filename: "libnvidia-egl-gbm1_1.1.3-1ubuntu1_amd64.deb", sha256: "33e4c0e79059de1649443556b36295e6ce24c5070858de7018095c57d1c208b3"}
+          - {name: libnvidia-egl-wayland21, filename: "libnvidia-egl-wayland21_1.0.1-1ubuntu1_amd64.deb", sha256: "a60e911470d168a9c6cb760b0d5a848ccf957d4ee3f999e57a2601b3ea1c8cf1"}
+          - {name: libnvidia-egl-xcb1, filename: "libnvidia-egl-xcb1_1.0.5-1ubuntu1_amd64.deb", sha256: "d1956fcdba00e670ddce263afe93e4632fe9ba736b3ecb1981c409e525b55619"}
+          - {name: libnvidia-egl-xlib1, filename: "libnvidia-egl-xlib1_1.0.5-1ubuntu1_amd64.deb", sha256: "235e1269c4bdad7f8321fa34b08f3f538432bbecda38f765de193490db66c4d2"}
+          - {name: dkms, filename: "dkms_3.4.3-1ubuntu1_all.deb", sha256: "970ee98fd70bd4dfdcd2a78d29eac8a7db02a644a3708faa97e1dc3129d7ef1f"}
+          - {name: libxnvctrl0, filename: "libxnvctrl0_595.71.05-1ubuntu1_amd64.deb", sha256: "f8d704fc31d6e3e8a64c79f26ef475ac39ee088e620a070b7d299b7f8c99144d"}
+      when:
+        - manage_nvidia_drivers | default(true) | bool
+        - not skip_cuda | bool
+      block:
+        # DKMS signs no module: with no key configured dkms makes a fresh Secure Boot key per build and two
+        # builds would differ in every module. The TD enforces no module signature, so try_sign_modules=false
+        # changes nothing at load time. Written before dkms is installed and kept in the image.
+        - name: Create the DKMS framework drop-in directory
+          ansible.builtin.file:
+            path: /etc/dkms/framework.conf.d
+            state: directory
+            owner: root
+            group: root
+            mode: "0755"
+
+        - name: Keep the build's DKMS from making a signing key or signing modules
+          ansible.builtin.copy:
+            dest: /etc/dkms/framework.conf.d/zz-chutes-unsigned-modules.conf
+            content: |
+              # Written by the guest image build: DKMS signs no module (the TD enforces no module signature).
+              try_sign_modules="false"
+            owner: root
+            group: root
+            mode: "0644"
+
+        - name: Download exact NVIDIA driver package closure
+          ansible.builtin.get_url:
+            url: "{{ gpu_nvidia_repo_base_url }}/ubuntu{{ ubuntu_major }}{{ ubuntu_minor }}/x86_64/{{ item.filename }}"
+            dest: "/tmp/{{ item.filename }}"
+            checksum: "sha256:{{ item.sha256 }}"
+            mode: '0644'
+          loop: "{{ nvidia_locked_packages + nvidia_support_locked_packages }}"
+
+        - name: Stop NVIDIA services before upgrade (if present)
+          ansible.builtin.systemd:
+            name: "{{ item }}"
+            state: stopped
+            enabled: false
+          loop:
+            - nvidia-persistenced
+            - nvidia-fabricmanager
+          when: target_driver_installed.stdout == 'missing'
+          failed_when: false
+
+        - name: Install CUDA toolkit
+          ansible.builtin.apt:
+            name: cuda-toolkit-{{ cuda_version }}
+            state: present
+          when: not (gpu_artifact | default(false) | bool)
+
+        # dkms is an exact closure deb (NVIDIA's repository offers newer builds); the headers come from the
+        # Ubuntu snapshot.
+        - name: Install DKMS prerequisites (kernel headers for module compilation)
+          ansible.builtin.apt:
+            name:
+              - "linux-headers-{{ ansible_kernel }}"
+            state: present
+          environment:
+            DEBIAN_FRONTEND: noninteractive
+            NEEDRESTART_SUSPEND: "y"
+
+        # 595 has no prebuilt kernel modules; DKMS compiles them at install time.
+        - name: Install exact NVIDIA driver package closure
+          ansible.builtin.command:
+            argv: >-
+              {{
+                [
+                  'apt-get',
+                  'install',
+                  '-y',
+                  '--allow-downgrades',
+                  '--no-install-recommends'
+                ]
+                + (
+                  (nvidia_locked_packages + nvidia_support_locked_packages)
+                  | map(attribute='filename')
+                  | map('regex_replace', '^', '/tmp/')
+                  | list
+                )
+              }}
+          environment:
+            DEBIAN_FRONTEND: noninteractive
+            NEEDRESTART_SUSPEND: "y"
+          register: driver_install
+          changed_when: true
+
+        - name: Read installed NVIDIA package matrix
+          ansible.builtin.command:
+            argv:
+              - dpkg-query
+              - --show
+              - '--showformat=${Status}|${Version}'
+              - "{{ item | regex_replace('=.*$', '') }}"
+          loop: "{{ nvidia_required_packages }}"
+          register: nvidia_package_versions
+          changed_when: false
+
+        - name: Verify complete NVIDIA package matrix
+          ansible.builtin.assert:
+            that:
+              - item.stdout == "install ok installed|" ~ nvidia_pkg_version
+            fail_msg: >-
+              {{ item.item | regex_replace('=.*$', '') }} did not converge to
+              {{ nvidia_pkg_version }} (reported {{ item.stdout | default('missing') }}).
+          loop: "{{ nvidia_package_versions.results }}"
+          loop_control:
+            label: "{{ item.item | regex_replace('=.*$', '') }}"
+
+        - name: Read installed NVIDIA driver support package matrix
+          ansible.builtin.command:
+            argv:
+              - dpkg-query
+              - --show
+              - '--showformat=${Status}|${Version}'
+              - "{{ item.name }}"
+          loop: "{{ gpu_required_driver_support_packages }}"
+          register: nvidia_support_package_versions
+          changed_when: false
+          loop_control:
+            label: "{{ item.name }}"
+
+        - name: Verify complete NVIDIA driver support package matrix
+          ansible.builtin.assert:
+            that:
+              - item.stdout == "install ok installed|" ~ item.item.version
+            fail_msg: >-
+              {{ item.item.name }} did not converge to {{ item.item.version }}
+              (reported {{ item.stdout | default('missing') }}).
+          loop: "{{ nvidia_support_package_versions.results }}"
+          loop_control:
+            label: "{{ item.item.name }}"
+
+        - name: Remove NVIDIA driver package archives
+          ansible.builtin.file:
+            path: "/tmp/{{ item.filename }}"
+            state: absent
+          loop: "{{ nvidia_locked_packages + nvidia_support_locked_packages }}"
+
+        - name: Download exact NVIDIA Container Toolkit packages
+          ansible.builtin.get_url:
+            url: "{{ gpu_nvidia_repo_base_url }}/ubuntu{{ ubuntu_major }}{{ ubuntu_minor }}/x86_64/{{ item.name }}_{{ nvidia_container_toolkit_version }}_amd64.deb"
+            dest: "/tmp/{{ item.name }}.deb"
+            checksum: "sha256:{{ item.sha256 }}"
+            mode: '0644'
+          loop:
+            - name: libnvidia-container1
+              sha256: "661f8cf7a97eb0c6dbf0786d0814d781235a96c4730fe012bba4436b6de4417f"
+            - name: libnvidia-container-tools
+              sha256: "c6e01e92ded92e6819df0db183cc74e65d1d8c421ca2a0d1bb5a7f2b244a11f6"
+            - name: nvidia-container-toolkit-base
+              sha256: "3ee2a9202294fdd27cd79e23f35b7a1f24ea0fa934ab03229f25c89b3245defe"
+            - name: nvidia-container-toolkit
+              sha256: "721a0e18ea6a25d1a2d4b569e3f4fa057c86badc64cfb441f782c020d8ca1535"
+
+        - name: Install exact NVIDIA Container Toolkit packages
+          ansible.builtin.apt:
+            deb: "/tmp/{{ item }}.deb"
+            state: present
+          loop:
+            - libnvidia-container1
+            - libnvidia-container-tools
+            - nvidia-container-toolkit-base
+            - nvidia-container-toolkit
+          environment:
+            DEBIAN_FRONTEND: noninteractive
+            NEEDRESTART_SUSPEND: "y"
+
+        - name: Remove NVIDIA Container Toolkit package archives
+          ansible.builtin.file:
+            path: "/tmp/{{ item }}.deb"
+            state: absent
+          loop:
+            - libnvidia-container1
+            - libnvidia-container-tools
+            - nvidia-container-toolkit-base
+            - nvidia-container-toolkit
+
+        - name: Verify exact NVIDIA Container Toolkit package matrix
+          ansible.builtin.command:
+            argv:
+              - dpkg-query
+              - --show
+              - '--showformat=${Status}|${Version}'
+              - "{{ item }}"
+          loop:
+            - nvidia-container-toolkit
+            - nvidia-container-toolkit-base
+            - libnvidia-container-tools
+            - libnvidia-container1
+          register: nvidia_container_toolkit_packages
+          changed_when: false
+          failed_when: >-
+            nvidia_container_toolkit_packages.stdout !=
+            "install ok installed|" ~ nvidia_container_toolkit_version
+
+        - name: Retain the measured NVIDIA package closure through image cleanup
+          ansible.builtin.command:
+            argv: >-
+              {{
+                ['apt-mark', 'manual']
+                + gpu_required_driver_packages
+                + (
+                  gpu_required_driver_support_packages
+                  | map(attribute='name')
+                  | list
+                )
+                + gpu_required_container_packages
+              }}
+          register: nvidia_package_retention
+          changed_when: false
+
+        - name: Verify DKMS module is built for running kernel
+          ansible.builtin.shell:
+            cmd: dkms status | grep -q "nvidia.*{{ ansible_kernel }}"
+            executable: /bin/bash
+          register: dkms_verify
+          changed_when: false
+
+        - name: Fail if DKMS module was not built for running kernel
+          ansible.builtin.assert:
+            that:
+              - dkms_verify.rc == 0
+            fail_msg: >-
+              DKMS nvidia module not found for {{ ansible_kernel }}.
+              The VM image will not have functional GPU drivers.
+              Check: dkms status && dkms autoinstall
+
+        # Fail closed unless no DKMS or shim signing key exists (by name) and no DKMS-built module for this
+        # kernel carries a signature.
+        - name: Verify the build's DKMS made no signing key and signed no module
+          ansible.builtin.script:
+            cmd: >-
+              {{ playbook_dir }}/../../../guest-tools/scripts/verify-dkms-unsigned.py
+              --kernel {{ ansible_kernel }}
+          changed_when: false
+
+    - name: GPU Setup Tasks
+      when:
+        - manage_nvidia_drivers | default(true) | bool
+        - not skip_cuda | bool
+        - target_driver_installed.stdout == 'missing'
+      block:
+        - name: Configure NVIDIA Fabric Manager
+          ansible.builtin.systemd:
+            name: nvidia-fabricmanager
+            enabled: true
+            masked: false
+
+        - name: Install nvidia-persistenced configuration script
+          ansible.builtin.copy:
+            src: nvidia-persistenced-config.sh
+            dest: /usr/local/sbin/nvidia-persistenced-config.sh
+            owner: root
+            group: root
+            mode: '0755'
+
+        - name: Install nvidia-persistenced configuration service
+          ansible.builtin.copy:
+            src: nvidia-persistenced-config.service
+            dest: /etc/systemd/system/nvidia-persistenced-config.service
+            owner: root
+            group: root
+            mode: '0644'
+
+        - name: Create the nvidia-persistenced drop-in directory
+          ansible.builtin.file:
+            path: /etc/systemd/system/nvidia-persistenced.service.d
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+
+        # Also holds when the boot-time configuration script fails, so the daemon never starts with the
+        # package defaults.
+        - name: Require the configuration service before nvidia-persistenced may start
+          ansible.builtin.copy:
+            dest: /etc/systemd/system/nvidia-persistenced.service.d/10-require-config.conf
+            owner: root
+            group: root
+            mode: '0644'
+            content: |
+              [Unit]
+              Requires=nvidia-persistenced-config.service
+              After=nvidia-persistenced-config.service
+
+        - name: Reload systemd after installing nvidia-persistenced config units
+          ansible.builtin.systemd:
+            daemon_reload: true
+
+        - name: Enable nvidia-persistenced configuration service
+          ansible.builtin.systemd:
+            name: nvidia-persistenced-config.service
+            enabled: true
+            state: stopped
+
+        - name: Install nvidia-fabricmanager-mask script
+          ansible.builtin.copy:
+            src: nvidia-fabricmanager-mask.sh
+            dest: /usr/local/sbin/nvidia-fabricmanager-mask.sh
+            owner: root
+            group: root
+            mode: '0755'
+
+        - name: Install nvidia-fabricmanager-mask service
+          ansible.builtin.copy:
+            src: nvidia-fabricmanager-mask.service
+            dest: /etc/systemd/system/nvidia-fabricmanager-mask.service
+            owner: root
+            group: root
+            mode: '0644'
+
+        - name: Enable nvidia-fabricmanager-mask service
+          ansible.builtin.systemd:
+            name: nvidia-fabricmanager-mask.service
+            enabled: true
+            state: stopped
+
+        - name: Reload systemd after installing nvidia-fabricmanager-mask
+          ansible.builtin.systemd:
+            daemon_reload: true
+
+        # One image for every topology: at boot it masks the IB services only when no Mellanox device exists.
+        - name: Install infiniband-config script
+          ansible.builtin.copy:
+            src: infiniband-config.sh
+            dest: /usr/local/sbin/infiniband-config.sh
+            owner: root
+            group: root
+            mode: '0755'
+
+        - name: Install infiniband-config service
+          ansible.builtin.copy:
+            src: infiniband-config.service
+            dest: /etc/systemd/system/infiniband-config.service
+            owner: root
+            group: root
+            mode: '0644'
+
+        - name: Install infiniband-config service (disabled until cleanup enables at runtime)
+          ansible.builtin.systemd:
+            name: infiniband-config.service
+            enabled: no
+            state: stopped
+
+        - name: Reload systemd after installing infiniband-config
+          ansible.builtin.systemd:
+            daemon_reload: true
+
+        - name: Create nvidia-fabricmanager override directory
+          ansible.builtin.file:
+            path: /etc/systemd/system/nvidia-fabricmanager.service.d
+            state: directory
+            mode: '0755'
+
+        - name: Add dependency on nvidia-fabricmanager-mask for fabricmanager
+          ansible.builtin.copy:
+            dest: /etc/systemd/system/nvidia-fabricmanager.service.d/dependency.conf
+            content: |
+              [Unit]
+              After=nvidia-persistenced-config.service nvidia-fabricmanager-mask.service
+            mode: '0644'
+
+        - name: Enable nvidia-persistenced for next boot
+          ansible.builtin.systemd:
+            name: nvidia-persistenced
+            enabled: true
+            state: stopped
+
+        - name: Reboot if driver install updated kernel modules and reboot is requested
+          ansible.builtin.reboot:
+            reboot_timeout: 600
+          when:
+            - driver_install is defined
+            - driver_install.changed
+            - reboot_on_driver_upgrade | default(false) | bool
+
+    # Always run (one image for every topology); infiniband-config.service decides at boot.
+    - name: InfiniBand Setup Tasks
+      when: not (gpu_artifact | default(false) | bool)
+      block:
+        - name: Install InfiniBand diagnostics, rdma-core, and NVLSM
+          ansible.builtin.apt:
+            name:
+              - infiniband-diags
+              - rdma-core
+              # NVIDIA's latest can 404 before its .deb is uploaded.
+              - "nvlsm={{ nvlsm_version }}"
+            state: present
+
+        # NVSHMEM from the CUDA repo, matching cuda_version's major.
+        - name: Install NVSHMEM (NVIDIA Shared Memory) for InfiniBand GPUDirect
+          ansible.builtin.apt:
+            name:
+              - "libnvshmem3-cuda-{{ cuda_version | split('-') | first }}"
+              - "libnvshmem3-dev-cuda-{{ cuda_version | split('-') | first }}"
+            state: present
+          when: not (gpu_artifact | default(false) | bool)
+
+        - name: Load ib_umad kernel module
+          modprobe:
+            name: ib_umad
+            state: present
+
+        - name: Make ib_umad module persistent
+          lineinfile:
+            path: /etc/modules
+            line: "ib_umad"
+            create: yes
+
+        - name: Create NVLSM directory
+          file:
+            path: /usr/share/nvidia/nvlsm
+            state: directory
+            mode: '0755'
+
+        - name: Create NVLSM configuration file
+          file:
+            path: /usr/share/nvidia/nvlsm/nvlsm.conf
+            state: touch
+            mode: '0644'
+
+    - name: Configure file limits
+      ansible.builtin.blockinfile:
+        path: /etc/security/limits.conf
+        block: |
+          * soft nofile 40000
+          * hard nofile 40001
+
+    - name: Configure PAM limits
+      ansible.builtin.lineinfile:
+        path: "{{ item }}"
+        line: "session required pam_limits.so"
+      with_items:
+        - /etc/pam.d/common-session
+        - /etc/pam.d/common-session-noninteractive
+
+- name: Blacklist in-tree GPU drivers that race the NVIDIA driver
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/blacklist-gpu-guest.conf
+    content: |
+      # On kernel 7.0+ nouveau, nova_core and nvidiafb bind the passthrough GPU before the 595 driver (no
+      # /dev/nvidia0); on a CC-mode RTX PRO 6000 the nouveau probe can take the host down.
+      blacklist nova_core
+      blacklist nouveau
+      blacklist nvidiafb
+      options nouveau modeset=0
+    mode: '0644'
+    owner: root
+    group: root
+
+- name: Blacklist nvidia-drm module
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/blacklist-nvidia-drm.conf
+    content: |
+      # Blacklist nvidia-drm for compute-only GPUs
+      blacklist nvidia-drm
+    mode: '0644'
+    owner: root
+    group: root
+  notify: update initramfs
+  register: nvidia_drm_blacklist
+  when: blacklist_nvidia_drm | default(false) | bool
+
+- name: Add NVIDIA LKCA preload drop-in
+  block:
+    - name: Check for existing nvidia-lkca.conf
+      ansible.builtin.stat:
+        path: /etc/modprobe.d/nvidia-lkca.conf
+      register: nvidia_lkca_stat
+
+    - name: Add NVIDIA LKCA preload drop-in (only if missing)
+      copy:
+        dest: /etc/modprobe.d/nvidia-lkca.conf
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          # ECDSA/ECDH crypto modules load before nvidia.ko.
+          install nvidia /sbin/modprobe ecdsa_generic; /sbin/modprobe ecdh; /sbin/modprobe --ignore-install nvidia
+      notify: update initramfs
+      when: not nvidia_lkca_stat.stat.exists
+  
+- name: Configure Docker NVIDIA Container Runtime
+  tags:
+    - gpu-device-setup
+  block:
+    # The only daemon.json writer: keep existing settings and fail on corrupt JSON.
+    - name: Ensure the Docker configuration directory exists
+      ansible.builtin.file:
+        path: /etc/docker
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Inspect the Docker daemon configuration
+      ansible.builtin.stat:
+        path: /etc/docker/daemon.json
+      register: docker_daemon_json
+
+    - name: Initialize an absent or empty Docker daemon configuration
+      ansible.builtin.copy:
+        content: "{}\n"
+        dest: /etc/docker/daemon.json
+        owner: root
+        group: root
+        mode: "0644"
+      when: >-
+        not docker_daemon_json.stat.exists or
+        (docker_daemon_json.stat.size | default(0) | int == 0)
+
+    - name: Validate the Docker daemon configuration before nvidia-ctk
+      ansible.builtin.command:
+        cmd: python3 -m json.tool /etc/docker/daemon.json
+      changed_when: false
+
+    - name: Configure NVIDIA Container Toolkit for Docker
+      ansible.builtin.shell: |
+        nvidia-ctk runtime configure --runtime=docker --set-as-default
+      register: docker_runtime_configure
+      changed_when: >
+        docker_runtime_configure.stdout is search('changed|updated|modified') or
+        docker_runtime_configure.stderr is search('changed|updated|modified')

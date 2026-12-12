@@ -1,0 +1,6 @@
+[Unit]
+Description=Measured Chutes ingress gates (one per placement)
+
+[Slice]
+# Not pinned (no AllowedCPUs=): the control slice's CPUWeight keeps the agent ahead under contention.
+MemoryMax=1G

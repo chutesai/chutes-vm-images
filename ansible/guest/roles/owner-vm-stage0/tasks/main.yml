@@ -1,0 +1,460 @@
+---
+# owner-vm-stage0: install stage 0 into the build guest. No managed roles (chutes-agent,
+# chutes-provision, attestation service, sudo); executes nothing from any owner volume.
+
+- name: Require the owner-VM stage-0 build inputs
+  ansible.builtin.assert:
+    that:
+      - owner_vm_stage0 | default(false) | bool
+      - owner_vm_stage0_release is match('^s0-[0-9A-Za-z][0-9A-Za-z.-]{0,62}$')
+      - owner_vm_stage0_backend in ['bare-metal', 'gcp']
+      - (tee_type | default('tdx')) in ['tdx', 'sev-snp']
+      - owner_vm_claim_token_key_srcs | length > 0
+      - cpu_only | default(false) | bool
+      - not (gpu | default(false) | bool)
+      - not (storage_node | default(false) | bool)
+      - not (debug_build | default(false) | bool)
+    fail_msg: >-
+      An owner-VM stage-0 build needs owner_vm_stage0=true, a release name (s0-...), bare metal or GCP
+      (TDX or SEV-SNP), the claim-token keys, a CPU, non-debug build.
+
+- name: Require the bare-metal launch trust inputs
+  when: owner_vm_stage0_backend == 'bare-metal'
+  ansible.builtin.assert:
+    that:
+      - chutes_managed_control_url is match('^https://[A-Za-z0-9.-]+(:[0-9]+)?$')
+      - chutes_vm_launch_key_id is match('^[a-f0-9]{64}$')
+      - chutes_validator_pubkey_src | length > 0
+      - chutes_vm_api_ca_src | length > 0
+    fail_msg: >-
+      Bare metal verifies the validator-signed launch claims offline and registers over pinned TLS:
+      set chutes_managed_control_url, chutes_vm_launch_key_id, chutes_validator_pubkey_src and
+      chutes_vm_api_ca_src.
+
+- name: Install stage 0's tools
+  ansible.builtin.apt:
+    name: "{{ owner_vm_stage0_packages }}"
+    state: present
+
+# Stage 0 boots the pinned archive kernel (an owner-class build); linux-modules-<release> carries
+# every module (26.04 ships no linux-modules-extra). A missing module fails the build here.
+- name: Read the stage-0 kernel's module package version
+  ansible.builtin.command:
+    argv:
+      - dpkg-query
+      - --showformat=${Version}
+      - --show
+      - "linux-modules-{{ guest_native_kernel_release }}"
+  register: owner_vm_stage0_modules_package
+  changed_when: false
+
+- name: Require the stage-0 kernel's modules from the pinned kernel package
+  ansible.builtin.assert:
+    that:
+      - owner_vm_stage0_modules_package.stdout == guest_native_kernel_version
+    fail_msg: >-
+      linux-modules-{{ guest_native_kernel_release }} is {{ owner_vm_stage0_modules_package.stdout }},
+      not the pinned {{ guest_native_kernel_version }} the common role installs with the kernel.
+
+- name: Require every module stage 0 and the owner OS need in the stage-0 kernel
+  ansible.builtin.script:
+    cmd: >-
+      owner-vm-stage0-kernel-modules.py --release {{ guest_native_kernel_release | quote }}
+      {{ owner_vm_stage0_kernel_modules | map('quote') | join(' ') }}
+    executable: /usr/bin/python3
+  register: owner_vm_stage0_kernel_modules_check
+  changed_when: false
+
+- name: Purge services, setuid helpers and sudo the stage-0 allowlist does not admit
+  ansible.builtin.apt:
+    name: "{{ owner_vm_stage0_purge }}"
+    state: absent
+    purge: true
+  environment:
+    SUDO_FORCE_REMOVE: "yes"
+
+- name: Find any sudoers file left in the stage-0 root
+  ansible.builtin.find:
+    paths: /etc
+    patterns: "sudoers*"
+    file_type: any
+    hidden: true
+  register: owner_vm_stage0_sudoers
+
+- name: Require no sudoers in the stage-0 root
+  ansible.builtin.assert:
+    that:
+      - owner_vm_stage0_sudoers.matched == 0
+    fail_msg: >-
+      {{ owner_vm_stage0_sudoers.files | map(attribute='path') | join(', ') }} remain after the purge:
+      stage 0 has no sudo (purge the package that owns them).
+
+- name: Create the directory for diverted D-Bus activation files
+  ansible.builtin.file:
+    path: /usr/lib/chutes-owner-vm/diverted-dbus
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+# Divert the outside-systemd D-Bus activation files so no package step puts them back.
+- name: Divert the D-Bus activation files stage 0 does not use
+  ansible.builtin.command:
+    argv:
+      - dpkg-divert
+      - --local
+      - --rename
+      - --divert
+      - "/usr/lib/chutes-owner-vm/diverted-dbus/{{ item | basename }}"
+      - --add
+      - "{{ item }}"
+  loop: "{{ owner_vm_stage0_dbus_diversions }}"
+  register: owner_vm_stage0_dbus_diverted
+  changed_when: "'Adding' in owner_vm_stage0_dbus_diverted.stdout"
+
+- name: Read the diverted D-Bus activation paths
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: "{{ owner_vm_stage0_dbus_diversions }}"
+  register: owner_vm_stage0_dbus_left
+
+- name: Require the diverted D-Bus activation files gone
+  ansible.builtin.assert:
+    that:
+      - owner_vm_stage0_dbus_left.results | selectattr('stat.exists') | list | length == 0
+    fail_msg: >-
+      {{ owner_vm_stage0_dbus_left.results | selectattr('stat.exists') | map(attribute='item') | join(', ') }}
+      still activate outside systemd.
+
+- name: Create the stage-0 directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - /etc/chutes-owner-vm
+    - /etc/chutes-owner-vm/claim-token-keys
+    - /etc/chutes-vm
+    - /etc/chutes-vm/validator-launch.d
+    - /opt/chutes-owner-vm-stage0
+    - /opt/chutes-vm-guest
+    - /opt/chutes-agent
+    - /usr/share/chutes-owner-vm
+
+- name: Copy the stage-0 service and the guest code it reuses
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: preserve
+  loop:
+    - src: "{{ playbook_dir }}/../../../src/chutes-owner-vm-stage0/chutes_owner_vm_stage0"
+      dest: /opt/chutes-owner-vm-stage0/
+    - src: "{{ playbook_dir }}/../../../src/chutes-vm-guest/chutes_vm_guest"
+      dest: /opt/chutes-vm-guest/
+    - src: "{{ playbook_dir }}/../../../src/chutes-agent/chutes_agent"
+      dest: /opt/chutes-agent/
+
+- name: Bake the claim-token keys (validator launch keys of this environment)
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/chutes-owner-vm/claim-token-keys/{{ index }}.pub"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: "{{ owner_vm_claim_token_key_srcs }}"
+  loop_control:
+    index_var: index
+
+- name: Bake the bare-metal launch key and managed TLS authority
+  when: owner_vm_stage0_backend == 'bare-metal'
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - src: "{{ chutes_validator_pubkey_src }}"
+      dest: "/etc/chutes-vm/validator-launch.d/{{ chutes_vm_launch_key_id }}.pub"
+    - src: "{{ chutes_vm_api_ca_src }}"
+      dest: /etc/chutes-vm/api-ca.pem
+
+# The identity play 1 recorded must equal what this play bakes (a group- or host-scoped variable that
+# differs refuses the build). Images come from GCS signed URLs over public TLS: no store CA.
+- name: Require the baked stage-0 anchors to equal the recorded build identity
+  ansible.builtin.assert:
+    that:
+      - hostvars[groups['host'] | first].owner_vm_stage0_identity.schema == 'chutes.owner-vm-stage0-build-identity'
+      - hostvars[groups['host'] | first].owner_vm_stage0_identity.stage0.release == owner_vm_stage0_release
+      - hostvars[groups['host'] | first].owner_vm_stage0_identity.stage0.backend == owner_vm_stage0_backend
+      - hostvars[groups['host'] | first].owner_vm_stage0_identity.stage0.tee_type == (tee_type | default('tdx'))
+      - >-
+        (hostvars[groups['host'] | first].owner_vm_stage0_identity.trust_anchors.claim_token_keys
+         | map(attribute='sha256') | sort | list)
+        == (query('ansible.builtin.file', *owner_vm_claim_token_key_srcs, rstrip=false)
+            | map('hash', 'sha256') | sort | list)
+      - >-
+        hostvars[groups['host'] | first].owner_vm_stage0_identity.trust_anchors.managed_control_url
+        == ((chutes_managed_control_url | default('')) if owner_vm_stage0_backend == 'bare-metal' else none)
+      # Bare metal: the launch key and the validator API CA by their bytes, and the key id; GCP records none.
+      - >-
+        hostvars[groups['host'] | first].owner_vm_stage0_identity.trust_anchors.launch_public_key_sha256
+        == ((lookup('ansible.builtin.file', chutes_validator_pubkey_src, rstrip=false) | hash('sha256'))
+            if owner_vm_stage0_backend == 'bare-metal' else none)
+      - >-
+        hostvars[groups['host'] | first].owner_vm_stage0_identity.trust_anchors.launch_public_key_id
+        == (chutes_vm_launch_key_id if owner_vm_stage0_backend == 'bare-metal' else none)
+      - >-
+        hostvars[groups['host'] | first].owner_vm_stage0_identity.trust_anchors.api_ca_sha256
+        == ((lookup('ansible.builtin.file', chutes_vm_api_ca_src, rstrip=false) | hash('sha256'))
+            if owner_vm_stage0_backend == 'bare-metal' else none)
+      # The recorded channel and dev_identity are this play's.
+      - hostvars[groups['host'] | first].owner_vm_stage0_identity.stage0.channel == owner_vm_stage0_channel
+      - >-
+        (hostvars[groups['host'] | first].owner_vm_stage0_identity.stage0.channel == 'development'
+         and hostvars[groups['host'] | first].owner_vm_stage0_identity.dev_identity is sameas true)
+        or (hostvars[groups['host'] | first].owner_vm_stage0_identity.stage0.channel == 'production'
+         and hostvars[groups['host'] | first].owner_vm_stage0_identity.dev_identity is sameas false)
+    fail_msg: >-
+      The stage-0 anchors this play baked differ from the build identity the first play recorded on the build
+      host; set owner_vm_claim_token_key_srcs, chutes_managed_control_url, chutes_validator_pubkey_src,
+      chutes_vm_launch_key_id and chutes_vm_api_ca_src for every host alike.
+
+- name: Bake the measured stage-0 settings
+  ansible.builtin.copy:
+    content: "{{ owner_vm_stage0_settings | to_nice_json(sort_keys=true) }}\n"
+    dest: /etc/chutes-owner-vm/stage0.json
+    owner: root
+    group: root
+    mode: '0644'
+  vars:
+    # One Jinja expression so the JSON keeps its types (per-key templates render strings). A GCP stage 0
+    # bakes an empty managed-control URL, as its build identity records none.
+    owner_vm_stage0_settings: >-
+      {{ {
+           'schema': 'chutes-owner-vm/v1/stage0-settings',
+           'backend': owner_vm_stage0_backend,
+           'tee_type': tee_type | default('tdx'),
+           'release': owner_vm_stage0_release,
+           'kernel_release': guest_native_kernel_release,
+           'claim_token_key_directory': '/etc/chutes-owner-vm/claim-token-keys',
+           'seed_path': '/usr/share/chutes-owner-vm/seed.ext4',
+           'managed_control_url': ((chutes_managed_control_url | default('')) if owner_vm_stage0_backend == 'bare-metal' else ''),
+           'api_ca_path': ('/etc/chutes-vm/api-ca.pem' if owner_vm_stage0_backend == 'bare-metal' else ''),
+           'launch_key_directory': '/etc/chutes-vm/validator-launch.d',
+           'minimum_key_epoch': (chutes_vm_launch_key_epoch | default(1)) | int,
+           'dns_server': owner_vm_dns_server,
+           'data_volumes': {'feature': 'data-volumes/v1', 'max': 1},
+         } }}
+
+- name: Load stage 0's device-mapper, WireGuard and owner-disk drivers at boot
+  ansible.builtin.copy:
+    content: "dm_mod\ndm_crypt\ndm_integrity\nwireguard\n{{ 'scsi_mod\nvirtio_scsi\nsd_mod\n' if owner_vm_stage0_backend == 'bare-metal' else 'nvme\n' }}"
+    dest: /etc/modules-load.d/chutes-owner-vm.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Create the initramfs hook directory (bare metal)
+  when: owner_vm_stage0_backend == 'bare-metal'
+  ansible.builtin.file:
+    path: /etc/initramfs-tools/hooks
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Bundle the owner SCSI drivers in the regenerated initramfs (bare metal)
+  when: owner_vm_stage0_backend == 'bare-metal'
+  ansible.builtin.copy:
+    src: ../../chutes-vm-guest/files/chutes-vm-scsi-hook  # the BYOVM guest's hook, shared
+    dest: /etc/initramfs-tools/hooks/chutes-owner-vm-scsi
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install the stage-0 units
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "/etc/systemd/system/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - { src: owner-vm-stage0.service, dest: owner-vm-stage0.service }
+    - { src: owner-vm-handover-run.service, dest: owner-vm-handover-run.service }
+    - { src: owner-vm-rescue-sshd.service, dest: owner-vm-rescue-sshd.service }
+    - { src: owner-vm-unlock-sshd.service, dest: owner-vm-unlock-sshd.service }
+    - { src: run-chutes-vm.mount, dest: 'run-chutes\x2dvm.mount' }
+
+- name: Install the bare-metal boot gate unit
+  when: owner_vm_stage0_backend == 'bare-metal'
+  ansible.builtin.copy:
+    src: owner-vm-boot-gate.service
+    dest: /etc/systemd/system/owner-vm-boot-gate.service
+    owner: root
+    group: root
+    mode: '0644'
+
+# GCP: DHCPv4 on the gVNIC from the verity root; bare metal's boot gate writes a static netplan.
+- name: Bake the GCP boot network (systemd-networkd DHCPv4 on the gVNIC)
+  when: owner_vm_stage0_backend == 'gcp'
+  ansible.builtin.copy:
+    src: 05-owner-vm-stage0-gcp.network
+    dest: /etc/systemd/network/05-owner-vm-stage0-gcp.network
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Create the stage-0 drop-in directories
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.d"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop: "{{ ['owner-vm-stage0.service', 'owner-vm-boot-gate.service', 'systemd-journald.service'] + owner_vm_stage0_stop_before_handover }}"
+
+- name: Release journald's descriptor store at the handover (an owner OS on systemd 255)
+  ansible.builtin.copy:
+    src: 50-owner-vm-journald.conf
+    dest: /etc/systemd/system/systemd-journald.service.d/50-owner-vm-stage0.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Stop the journal sockets, D-Bus and logind before the switch-root
+  ansible.builtin.copy:
+    src: 50-owner-vm-stop-before-handover.conf
+    dest: "/etc/systemd/system/{{ item }}.d/50-owner-vm-stage0.conf"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: "{{ owner_vm_stage0_stop_before_handover }}"
+
+- name: Order stage 0 after the bare-metal boot gate
+  when: owner_vm_stage0_backend == 'bare-metal'
+  ansible.builtin.copy:
+    src: 20-owner-vm-bare-metal.conf
+    dest: /etc/systemd/system/owner-vm-stage0.service.d/20-owner-vm-bare-metal.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Order stage 0 after RTMR3's boot-time extension (TDX)
+  when: (tee_type | default('tdx')) == 'tdx'
+  ansible.builtin.copy:
+    src: 20-owner-vm-tdx.conf
+    dest: /etc/systemd/system/owner-vm-stage0.service.d/20-owner-vm-tdx.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Require the boot hardening gate before stage 0 (and its boot gate)
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../roles/security/files/30-require-boot-hardening.conf"
+    dest: "/etc/systemd/system/{{ item }}.d/30-require-boot-hardening.conf"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: "{{ ['owner-vm-stage0.service'] + (['owner-vm-boot-gate.service'] if owner_vm_stage0_backend == 'bare-metal' else []) }}"
+
+- name: Mask consoles, shells, sshd, AppArmor and the systemd PCR extenders
+  # Units shipped as regular files in /etc/systemd/system are replaced by the mask link.
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}"
+    src: /dev/null
+    state: link
+    force: true
+    follow: false
+    owner: root
+    group: root
+  loop: "{{ owner_vm_stage0_masked_units }}"
+
+- name: Enable stage 0 (without starting it in the builder)
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    daemon_reload: true
+  loop: "{{ ['owner-vm-stage0.service', 'owner-vm-handover-run.service', 'systemd-networkd.service', 'systemd-resolved.service', 'systemd-timesyncd.service'] + (['owner-vm-boot-gate.service'] if owner_vm_stage0_backend == 'bare-metal' else []) }}"
+
+- name: Write the stage-0 allowlist policy
+  ansible.builtin.copy:
+    content: "{{ owner_vm_stage0_policy | to_nice_json(sort_keys=true) }}\n"
+    dest: /usr/share/chutes-owner-vm/allowlist-policy.json
+    owner: root
+    group: root
+    mode: '0644'
+  vars:
+    owner_vm_stage0_policy:
+      enabled_allowlist: >-
+        {{ owner_vm_stage0_enabled_allowlist
+           + (['owner-vm-boot-gate.service'] if owner_vm_stage0_backend == 'bare-metal' else [])
+           + (['rtmr3-extend.service'] if (tee_type | default('tdx')) == 'tdx' else []) }}
+      enabled_patterns: "{{ owner_vm_stage0_enabled_patterns }}"
+      start_patterns: "{{ owner_vm_stage0_start_patterns }}"
+      listeners: "{{ owner_vm_stage0_listeners }}"
+      required_enabled: >-
+        {{ ['owner-vm-stage0.service', 'owner-vm-handover-run.service']
+           + (['owner-vm-boot-gate.service'] if owner_vm_stage0_backend == 'bare-metal' else []) }}
+      required_masked: "{{ owner_vm_stage0_masked_units }}"
+      absent_units: "{{ owner_vm_stage0_absent_units }}"
+      absent_unit_patterns: "{{ owner_vm_stage0_absent_unit_patterns }}"
+      setuid_allowlist: "{{ owner_vm_stage0_setuid_allowlist }}"
+      kernel_release: "{{ guest_native_kernel_release }}"
+      kernel_modules: "{{ owner_vm_stage0_kernel_modules }}"
+      secret_scan_dirs: "{{ owner_vm_stage0_secret_scan_dirs }}"
+      pinned_venvs: "{{ owner_vm_stage0_pinned_venvs }}"
+      power_key_units: "{{ owner_vm_stage0_power_key_units }}"
+      required_files:
+        - /etc/chutes-owner-vm/stage0.json
+        - /usr/share/chutes-owner-vm/seed.ext4
+        - /etc/chutes-owner-vm/claim-token-keys/0.pub
+        - /etc/systemd/system/owner-vm-stage0.service
+        - /etc/systemd/system/owner-vm-handover-run.service
+        # The image fetch's only trust (image.SYSTEM_CA_BUNDLE): public TLS to the GCS image store.
+        - /etc/ssl/certs/ca-certificates.crt
+
+- name: Create the systemd-resolved drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/resolved.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+# resolved's stub stays on loopback; no LLMNR or mDNS responder before the claim.
+- name: Keep systemd-resolved off the network (no LLMNR, no mDNS)
+  ansible.builtin.copy:
+    content: |
+      # owner-VM stage 0: no listener but stage 0's and WireGuard's before the claim.
+      [Resolve]
+      LLMNR=no
+      MulticastDNS=no
+    dest: /etc/systemd/resolved.conf.d/50-owner-vm-stage0.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Stage the allowlist tool
+  ansible.builtin.copy:
+    src: owner-vm-stage0-allowlist.py
+    dest: /usr/local/sbin/owner-vm-stage0-allowlist
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Disable every enabled unit the allowlist does not name (deny by default)
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - /usr/local/sbin/owner-vm-stage0-allowlist
+      - --policy
+      - /usr/share/chutes-owner-vm/allowlist-policy.json
+      - --disable-unlisted
+  register: owner_vm_stage0_disabled
+  changed_when: owner_vm_stage0_disabled.stdout | length > 0

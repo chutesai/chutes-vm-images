@@ -1,0 +1,45 @@
+---
+# The build-time allowlist assertion, the last step inside the build guest; any violation fails the
+# build. Captures from a booted stage 0 are checked against the same policy
+# (owner-vm-stage0-allowlist --policy ... --listeners <capture>).
+
+- name: Strip the builder's SSH key residual before the assertion
+  ansible.builtin.file:
+    path: /root/.ssh
+    state: absent
+
+# Deny by default: every unit the boot could start before the claim, not only the enabled ones.
+- name: Mask every unit outside the allowlist that could start before the claim
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - /usr/local/sbin/owner-vm-stage0-allowlist
+      - --policy
+      - /usr/share/chutes-owner-vm/allowlist-policy.json
+      - --mask-unlisted
+  register: owner_vm_stage0_masked
+  changed_when: owner_vm_stage0_masked.stdout | length > 0
+
+- name: Report the units masked by default
+  ansible.builtin.debug:
+    msg: "{{ owner_vm_stage0_masked.stdout_lines }}"
+
+- name: Check the stage-0 image against its allowlist
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - /usr/local/sbin/owner-vm-stage0-allowlist
+      - --policy
+      - /usr/share/chutes-owner-vm/allowlist-policy.json
+  register: owner_vm_stage0_allowlist
+  changed_when: false
+
+- name: Report the stage-0 allowlist assertion
+  ansible.builtin.debug:
+    msg: "{{ owner_vm_stage0_allowlist.stdout_lines }}"
+
+# A test, not a register, so no extra-var can stand in for the result.
+- name: Require no Ansible remote tmp in the stage-0 root
+  ansible.builtin.command:
+    argv: [/bin/sh, -c, 'test ! -e /root/.ansible']
+  changed_when: false

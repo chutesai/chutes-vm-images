@@ -1,0 +1,26 @@
+---
+# Before the apt lists are removed, the InRelease files must still be the ones recorded at the cut (the
+# signature does not bind the dated snapshot path).
+- name: Read the apt snapshot's InRelease digests before the lists are removed
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -I
+      - -B
+      - -c
+      - >-
+        import glob, hashlib, json, os;
+        print(json.dumps({os.path.basename(p): hashlib.sha256(open(p, 'rb').read()).hexdigest()
+        for p in sorted(glob.glob('/var/lib/apt/lists/*InRelease'))}, sort_keys=True))
+  register: _build_checkpoint_inrelease_now
+  changed_when: false
+
+- name: Require the InRelease digests recorded at the checkpoint cut
+  ansible.builtin.assert:
+    that:
+      - (_build_checkpoint_inrelease_now.stdout | from_json) == hostvars[groups['host'] | first]['build_checkpoint_inrelease']
+    fail_msg: >-
+      The apt InRelease files before cleanup ({{ _build_checkpoint_inrelease_now.stdout }}) are not the
+      ones recorded at the checkpoint cut
+      ({{ hostvars[groups['host'] | first]['build_checkpoint_inrelease'] | to_json }}).
+    success_msg: "BUILD-CHECKPOINT InRelease unchanged since the checkpoint cut: {{ _build_checkpoint_inrelease_now.stdout }}"

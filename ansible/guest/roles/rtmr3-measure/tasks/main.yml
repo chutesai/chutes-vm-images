@@ -1,0 +1,242 @@
+---
+# rtmr3-measure: extend TDX RTMR3 with SHA-384 hashes of the measured paths (CPU: a static list; GPU:
+# its JSON manifest), then the verity root hash. Canonical files are verified at boot against hashes
+# baked into /etc/tdx-rtmr3-expected-hashes; any failure powers off. Needs the tsm-mr sysfs interface
+# (Linux 6.16+). Every TDX image has a dm-verity root; the first task refuses any other build.
+
+- name: Refuse the mutable-root initramfs RTMR3 class
+  ansible.builtin.assert:
+    that:
+      - rtmr3_runtime_service | default(false) | bool
+    fail_msg: >-
+      the mutable-root initramfs RTMR3 class is not supported;
+      a TDX debug build sets force_dm_verity
+
+# ── Build tdx-rtmr-extend binary ────────────────────────────────────────────
+
+- name: Ensure build tools are present
+  ansible.builtin.apt:
+    name:
+      - build-essential
+      - gcc
+    state: present
+
+- name: Copy tdx-rtmr-extend source
+  ansible.builtin.copy:
+    src: tdx-rtmr-extend.c
+    dest: /tmp/tdx-rtmr-extend.c
+    mode: '0644'
+
+- name: Compile tdx-rtmr-extend
+  ansible.builtin.shell: gcc -O2 -o /tmp/tdx-rtmr-extend /tmp/tdx-rtmr-extend.c
+  args:
+    chdir: /tmp
+
+- name: Remove immutable flag from tdx-rtmr-extend (idempotency)
+  ansible.builtin.shell: chattr -i /usr/local/bin/tdx-rtmr-extend 2>/dev/null || true
+  args:
+    executable: /bin/bash
+  changed_when: false
+
+- name: Install tdx-rtmr-extend binary
+  ansible.builtin.copy:
+    src: /tmp/tdx-rtmr-extend
+    dest: /usr/local/bin/tdx-rtmr-extend
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install deterministic TDX CCEL parser
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../guest-tools/scripts/tdx-ccel.py"
+    dest: /usr/local/bin/tdx-ccel
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Set tdx-rtmr-extend immutable
+  ansible.builtin.command: chattr +i /usr/local/bin/tdx-rtmr-extend
+  changed_when: false
+
+- name: Remove temporary tdx-rtmr-extend build artefacts
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /tmp/tdx-rtmr-extend.c
+    - /tmp/tdx-rtmr-extend
+
+- name: Resolve the GPU manifest-driven measurement mode
+  ansible.builtin.set_fact:
+    rtmr3_gpu_manifest_mode: "{{ rtmr3_gpu_platform_only | default(false) | bool }}"
+
+- name: Require the runtime extender for the immutable GPU artifact
+  ansible.builtin.assert:
+    that:
+      - rtmr3_runtime_service | default(false) | bool
+      - (tee_type | default('')) == 'tdx'
+      - (gpu_artifact | default(false) | bool)
+    fail_msg: >-
+      Manifest-driven GPU measurement is valid only for the immutable
+      direct-TDX artifact using the production runtime RTMR3 service.
+  when: rtmr3_gpu_manifest_mode | bool
+
+# ── Install the explicit CPU access verifier on non-GPU paths ────────────────
+
+- name: Remove immutable flag from verify-access-config (idempotency)
+  when:
+    - not (rtmr3_gpu_manifest_mode | bool)
+  ansible.builtin.shell: chattr -i /usr/local/bin/verify-access-config 2>/dev/null || true
+  args:
+    executable: /bin/bash
+  changed_when: false
+
+- name: Install verify-access-config
+  when:
+    - not (rtmr3_gpu_manifest_mode | bool)
+  ansible.builtin.copy:
+    src: verify-access-config
+    dest: /usr/local/bin/verify-access-config
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Set verify-access-config immutable
+  when:
+    - not (rtmr3_gpu_manifest_mode | bool)
+  ansible.builtin.command: chattr +i /usr/local/bin/verify-access-config
+  changed_when: false
+
+# ── Write measurement config ─────────────────────────────────────────────────
+# Selects the one explicit static CPU path list; GPU uses the JSON manifest.
+
+- name: Write /etc/tdx-measure.conf
+  when: not (rtmr3_gpu_manifest_mode | bool)
+  ansible.builtin.copy:
+    src: tdx-measure-cpu.conf
+    dest: /etc/tdx-measure.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Install the explicit deterministic GPU measurement manifest
+  when: rtmr3_gpu_manifest_mode | bool
+  ansible.builtin.copy:
+    src: >-
+      {{ 'tdx-measure-gpu-byovm.json'
+         if (chutes_byovm | default(false) | bool)
+         else 'tdx-measure-gpu-platform.json' }}
+    dest: /etc/chutes-gpu/rtmr3-paths.json
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Remove path-heuristic measurement config from the GPU artifact
+  when: rtmr3_gpu_manifest_mode | bool
+  ansible.builtin.file:
+    path: /etc/tdx-measure.conf
+    state: absent
+
+# ── Compute and embed expected hashes for canonical files ────────────────────
+# The dm-verity root hash, measured after the file chain, protects the baked hashes.
+
+- name: Install rtmr3-bake-baseline helper (also used by the dm-verity role to re-bake)
+  ansible.builtin.copy:
+    src: rtmr3-bake-baseline
+    dest: /usr/local/sbin/rtmr3-bake-baseline
+    owner: root
+    group: root
+    mode: '0755'
+
+# ── Install the fail-closed runtime extension service ────────────────────────
+# ── Install the fail-closed runtime extension service ────────────────────────
+# The TDX measurement sysfs can appear only after the real root mounts, so the chain runs from the
+# verity root and every quote and agent service waits for it.
+
+- name: Install runtime RTMR3 extension tool
+  when: rtmr3_runtime_service | default(false)
+  ansible.builtin.copy:
+    src: rtmr3-extend-runtime
+    dest: /usr/local/sbin/rtmr3-extend-runtime
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install runtime RTMR3 extension service
+  when: rtmr3_runtime_service | default(false)
+  ansible.builtin.copy:
+    src: rtmr3-extend.service
+    dest: /etc/systemd/system/rtmr3-extend.service
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Create RTMR3 dependency drop-in directories
+  when: rtmr3_runtime_service | default(false)
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.service.d"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - attestation-service
+    - chutes-agent
+    - chutes-gpu-mode-gate
+    - chutes-gpu-device-cdi
+    - chutes-gpu-attestation-ready
+
+- name: Require RTMR3 extension before quote and agent services
+  when: rtmr3_runtime_service | default(false)
+  ansible.builtin.copy:
+    src: rtmr3-require.conf
+    dest: "/etc/systemd/system/{{ item }}.service.d/30-require-rtmr3.conf"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - attestation-service
+    - chutes-agent
+    - chutes-gpu-mode-gate
+    - chutes-gpu-device-cdi
+    - chutes-gpu-attestation-ready
+
+# TDX owner images: the owner lifecycle requires (not only orders after) the RTMR3 extension, so a
+# failed extension stops it. Managed images gain no file; a static Requires= would break SNP.
+- name: Create RTMR3 dependency drop-in directories for the owner lifecycle
+  when: (rtmr3_runtime_service | default(false) | bool) and (chutes_byovm | default(false) | bool)
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.service.d"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - chutes-vm-boot-gate
+    - chutes-vm-guest
+
+- name: Require RTMR3 extension before the owner lifecycle
+  when: (rtmr3_runtime_service | default(false) | bool) and (chutes_byovm | default(false) | bool)
+  ansible.builtin.copy:
+    src: rtmr3-require.conf
+    dest: "/etc/systemd/system/{{ item }}.service.d/30-require-rtmr3.conf"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - chutes-vm-boot-gate
+    - chutes-vm-guest
+
+- name: Enable runtime RTMR3 extension service
+  when: rtmr3_runtime_service | default(false)
+  ansible.builtin.systemd:
+    name: rtmr3-extend.service
+    enabled: true
+    daemon_reload: true
+
+- name: Compute canonical hashes after all measured runtime files are installed
+  # The dm-verity role re-bakes this baseline after its own measured files are in place.
+  when: not (force_dm_verity | default(false) | bool)
+  ansible.builtin.command: /usr/local/sbin/rtmr3-bake-baseline
+  changed_when: true

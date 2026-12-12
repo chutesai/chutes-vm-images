@@ -1,0 +1,20 @@
+[Unit]
+Description=Encrypted ephemeral scratch for chute container storage
+DefaultDependencies=no
+# After the coldplug trigger too: the script drains the udev queue once before it picks a source,
+# so a data disk named by a rule's program (the GCP data disk) is linked by then.
+After=systemd-udevd.service systemd-udev-trigger.service local-fs.target
+Before=chutes-agent.service multi-user.target
+# No ConditionPathExists: a missing script must fail this unit (and chutes-agent's Requires=).
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# In-VM journal only, never the host serial console.
+StandardOutput=journal
+StandardError=journal
+ExecStart=/usr/local/sbin/chutes-scratch-setup
+ExecStop=/bin/sh -c 'umount /var/lib/containers 2>/dev/null || true; cryptsetup close chutes-scratch 2>/dev/null || true'
+
+[Install]
+WantedBy=multi-user.target

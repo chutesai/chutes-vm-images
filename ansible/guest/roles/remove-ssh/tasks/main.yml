@@ -1,0 +1,65 @@
+---
+# remove-ssh: disable and remove the SSH service and sudo (console access: the disable-console role).
+
+- name: Disable and mask SSH service
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: false
+    state: stopped
+    masked: true
+  loop:
+    - ssh
+    - sshd
+    - ssh.socket
+    - sshd.socket
+  failed_when: false
+
+- name: Remove transient SSH authorization material
+  ansible.builtin.file:
+    path: /root/.ssh
+    state: absent
+
+- name: Gather installed remote-access and privilege-escalation packages
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: Remove SSH packages
+  ansible.builtin.apt:
+    name: "{{ item }}"
+    state: absent
+    purge: true
+  loop:
+    - openssh-server
+    - ssh
+    - dropbear
+    - dropbear-bin
+  when: item in ansible_facts.packages
+
+- name: Remove sudo to prevent privilege escalation
+  ansible.builtin.apt:
+    name: "{{ item }}"
+    state: absent
+    purge: true
+  environment:
+    SUDO_FORCE_REMOVE: "yes"
+  loop:
+    - sudo
+    - sudo-ldap
+  when: item in ansible_facts.packages
+
+- name: Refresh package facts after removing remote access and sudo
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: Require remote-access and privilege-escalation packages to be absent
+  ansible.builtin.assert:
+    that:
+      - item not in ansible_facts.packages
+    fail_msg: "Forbidden package survived image cleanup: {{ item }}"
+  loop:
+    - openssh-server
+    - ssh
+    - dropbear
+    - dropbear-bin
+    - sudo
+    - sudo-ldap

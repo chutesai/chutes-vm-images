@@ -1,0 +1,176 @@
+---
+- name: Create measured NVIDIA evidence source directory
+  ansible.builtin.file:
+    path: /opt/chutes-nvevidence
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Copy NVIDIA evidence source
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../nvevidence/chutes_nvevidence"
+    dest: /opt/chutes-nvevidence/
+    owner: root
+    group: root
+    mode: preserve
+
+- name: Copy NVIDIA evidence dependency lock
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../nvevidence/poetry.lock"
+    dest: /opt/chutes-nvevidence/poetry.lock
+    owner: root
+    group: root
+    mode: '0644'
+
+# The runtime below runs in place unless gpu-tee-vm.yml's pinned-runtime play installed it
+# (install-nvevidence-pinned-runtime.yml). The NVIDIA evidence lock pins lxml 4.9.4 (CPython 3.12
+# wheels only), so its venv runs on a digest-pinned CPython 3.12.4 under /opt/chutes-nvevidence/python;
+# a managed GPU build reads the digest from its build-input lock, an owner build supplies it.
+- name: Resolve the NVIDIA evidence CPython archive's expected digest
+  when: not (cpu_pinned_runtime_installed | default(false) | bool)
+  ansible.builtin.set_fact:
+    nvevidence_python_expected_sha256: >-
+      {{ (nvevidence_python_archive_sha256 | default(''))
+         if (chutes_byovm | default(false) | bool)
+         else ((lookup('ansible.builtin.file', gpu_build_inputs_manifest_src) | from_json).inputs
+               | selectattr('name', 'equalto', 'cpython-3.12-archive')
+               | map(attribute='sha256') | first | default('not-declared')) }}
+
+- name: Require the NVIDIA evidence runtime's pinned CPython 3.12 archive
+  when: not (cpu_pinned_runtime_installed | default(false) | bool)
+  ansible.builtin.assert:
+    that:
+      - nvevidence_python_archive_src | default('') | length > 0
+      - nvevidence_python_expected_sha256 is match('^[0-9a-f]{64}$')
+    fail_msg: >-
+      NVIDIA evidence requires a digest-pinned CPython 3.12 archive (nvevidence_python_archive_src, the
+      pipeline's --nvevidence-python-archive) and its digest:
+      {{ 'an owner build supplies nvevidence_python_archive_sha256'
+         if (chutes_byovm | default(false) | bool)
+         else ('a managed build needs the cpython-3.12-archive digest declared in its class build-input lock '
+               ~ (gpu_build_inputs_manifest_src | default('')) ~ ' (not-declared or absent refuses)') }}.
+
+- name: Install the pinned NVIDIA evidence Python runtime
+  when: not (cpu_pinned_runtime_installed | default(false) | bool)
+  block:
+    - name: Create a temporary directory for the NVIDIA evidence Python archive
+      ansible.builtin.tempfile:
+        state: directory
+        suffix: nvevidence-python
+      register: nvevidence_python_archive_dir
+
+    - name: Copy the pinned NVIDIA evidence Python archive
+      ansible.builtin.copy:
+        src: "{{ nvevidence_python_archive_src }}"
+        dest: "{{ nvevidence_python_archive_dir.path }}/python.tar.gz"
+        mode: '0644'
+
+    - name: Verify the NVIDIA evidence Python archive before extraction
+      ansible.builtin.stat:
+        path: "{{ nvevidence_python_archive_dir.path }}/python.tar.gz"
+        checksum_algorithm: sha256
+      register: nvevidence_python_archive
+
+    - name: Check the NVIDIA evidence Python archive digest
+      ansible.builtin.assert:
+        that:
+          - nvevidence_python_archive.stat.checksum == nvevidence_python_expected_sha256
+
+    - name: Create the NVIDIA evidence Python runtime directory
+      ansible.builtin.file:
+        path: /opt/chutes-nvevidence/python
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Extract the NVIDIA evidence Python runtime into the measured root
+      ansible.builtin.unarchive:
+        src: "{{ nvevidence_python_archive_dir.path }}/python.tar.gz"
+        dest: /opt/chutes-nvevidence/python
+        remote_src: true
+        owner: root
+        group: root
+        extra_opts:
+          - --strip-components=1
+
+    - name: Check the installed NVIDIA evidence runtime version
+      ansible.builtin.command:
+        argv:
+          - /opt/chutes-nvevidence/python/bin/python3.12
+          - -c
+          - "import sys; assert sys.version_info[:3] == (3, 12, 4)"
+      changed_when: false
+  always:
+    - name: Remove the NVIDIA evidence Python archive's temporary directory
+      ansible.builtin.file:
+        path: "{{ nvevidence_python_archive_dir.path }}"
+        state: absent
+      when: nvevidence_python_archive_dir.path is defined
+
+# The NVIDIA SDK lock pins another cryptography version than the guest services: a separate venv keeps
+# it from downgrading the agent's workload-certificate implementation.
+- name: Create the isolated NVIDIA evidence virtualenv
+  when: not (cpu_pinned_runtime_installed | default(false) | bool)
+  ansible.builtin.command:
+    argv:
+      - /opt/chutes-nvevidence/python/bin/python3.12
+      - -m
+      - venv
+      - /opt/chutes-nvevidence/venv
+    creates: /opt/chutes-nvevidence/venv/bin/python
+
+- name: Render hash-locked NVIDIA evidence dependencies
+  when: not (cpu_pinned_runtime_installed | default(false) | bool)
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - /opt/chutes-guest/poetry-lock-requirements.py
+      - /opt/chutes-nvevidence/poetry.lock
+      - /opt/chutes-nvevidence/requirements.lock
+  changed_when: true
+
+- name: Install exact locked NVIDIA evidence dependencies without an editable install
+  when: not (cpu_pinned_runtime_installed | default(false) | bool)
+  ansible.builtin.pip:
+    requirements: /opt/chutes-nvevidence/requirements.lock
+    virtualenv: /opt/chutes-nvevidence/venv
+    state: present
+    extra_args: "--require-hashes --no-deps"
+
+- name: Install fixed-source NVIDIA evidence launcher
+  ansible.builtin.copy:
+    dest: /usr/local/bin/chutes-nvevidence
+    owner: root
+    group: root
+    mode: '0755'
+    content: |
+      #!/bin/sh
+      set -eu
+      export PYTHONPATH=/opt/chutes-nvevidence
+      exec /opt/chutes-nvevidence/venv/bin/python -m chutes_nvevidence.cli "$@"
+
+# The measured NSCQ switch-state reader (raw TNVL status of every passed-through NVSwitch) for the
+# device gate and the CC-state reads.
+- name: Install fixed-source NVSwitch state reader launcher
+  ansible.builtin.copy:
+    dest: /usr/local/bin/chutes-nvswitch-state
+    owner: root
+    group: root
+    mode: '0755'
+    content: |
+      #!/bin/sh
+      set -eu
+      export PYTHONPATH=/opt/chutes-nvevidence
+      exec /opt/chutes-nvevidence/venv/bin/python -m chutes_nvevidence.nvswitch_state "$@"
+
+- name: Validate NVIDIA evidence imports from locked dependencies
+  ansible.builtin.command:
+    argv:
+      - /opt/chutes-nvevidence/venv/bin/python
+      - -c
+      - "import chutes_nvevidence.cli, nv_attestation_sdk"
+  environment:
+    PYTHONPATH: /opt/chutes-nvevidence
+  changed_when: false

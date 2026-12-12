@@ -1,0 +1,32 @@
+[tool.poetry]
+name = "chutes-storage-node"
+version = "0.1.0"
+description = "The ChuteFS storage node of the Chutes storage guest: its attestation-keyed data volume and storage network service"
+authors = ["Chutes <support@chutes.ai>"]
+license = "LicenseRef-PolyForm-Shield-1.0.0"
+readme = "README.md"
+packages = [{include = "chutes_storage_node"}]
+
+[tool.poetry.dependencies]
+python = ">=3.12,<3.15"
+# Runs on the guest virtualenv beside chutes-guest-services (the quote providers) and
+# chutes-guest-common, on the same resolved runtime: installed from the repository root lock.
+aiohttp = "^3.12.15"
+cryptography = "^45.0.4"
+fastapi = ">=0.110.1,<0.111.0"
+httpx = "^0.28.1"
+huggingface_hub = "^1.18.0"
+loguru = "^0.7.3"
+pydantic = "^2.11.7"
+pydantic-settings = "^2.10.1"
+uvicorn = "^0.37.0"
+chutes-guest-services = {path = "../chutes-guest-services", develop = true}
+chutes-guest-common = {path = "../chutes-guest-common", develop = true}
+
+[tool.poetry.scripts]
+storage-node = "chutes_storage_node.service:run"
+storage-volume-setup = "chutes_storage_node.volume_setup:run"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

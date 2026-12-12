@@ -1,0 +1,100 @@
+#!/bin/bash
+#
+# rtmr3-bake-baseline: (re)compute the canonical-file SHA-384 baseline rtmr3-extend verifies
+# (/etc/tdx-rtmr3-expected-hashes) from /etc/tdx-measure.conf, with the target rootfs as /. Re-run after
+# any measured file changes, or the VM powers off at boot (canonical file tampered).
+set -eu
+
+conf=/etc/tdx-measure.conf
+gpu_manifest=/etc/chutes-gpu/rtmr3-paths.json
+out=/etc/tdx-rtmr3-expected-hashes
+
+# The baked baseline is immutable; clear the flag so this is idempotent (re-bakeable).
+chattr -i "$out" 2>/dev/null || true
+
+python3 - "$conf" "$gpu_manifest" "$out" <<'PY'
+import hashlib
+import json
+import os
+import stat
+import sys
+from pathlib import Path
+
+conf = Path(sys.argv[1])
+gpu_manifest = Path(sys.argv[2])
+out = Path(sys.argv[3])
+strict = gpu_manifest.is_file()
+if strict:
+    document = json.loads(gpu_manifest.read_text(encoding="ascii"))
+    if (
+        not isinstance(document, dict)
+        or document.get("schema") != "chutes.gpu-rtmr3-path-manifest"
+    ):
+        raise SystemExit("GPU RTMR3 path manifest is not canonical")
+    if document.get("version") == 1:
+        if set(document) != {"schema", "version", "shared", "platform", "miner"}:
+            raise SystemExit("GPU RTMR3 path manifest is not canonical")
+        configured = [
+            *document["shared"],
+            *document["platform"],
+            *document["miner"],
+        ]
+    elif document.get("version") == 2:
+        # Platform-only manifest: no miner list exists (no fake empty mode).
+        if set(document) != {"schema", "version", "shared", "platform"}:
+            raise SystemExit("GPU RTMR3 path manifest is not canonical")
+        configured = [
+            *document["shared"],
+            *document["platform"],
+        ]
+    else:
+        raise SystemExit("GPU RTMR3 path manifest is not canonical")
+    if (
+        not all(isinstance(item, str) and item.startswith("/") for item in configured)
+        or len(configured) != len(set(configured))
+    ):
+        raise SystemExit("GPU RTMR3 path manifest has invalid or duplicate paths")
+else:
+    configured = []
+    for raw in conf.read_text().splitlines():
+        value = raw.split("#", 1)[0].strip()
+        if value and value != "/root/.ssh":
+            configured.append(value)
+
+files = set()
+for configured_path in configured:
+    path = Path(configured_path)
+    try:
+        metadata = os.lstat(path)
+    except OSError:
+        if strict:
+            raise SystemExit(f"required GPU measured path is missing: {path}")
+        continue
+    if stat.S_ISLNK(metadata.st_mode):
+        if strict:
+            raise SystemExit(f"GPU measured path is a symlink: {path}")
+        continue
+    if stat.S_ISREG(metadata.st_mode):
+        files.add(path)
+    elif stat.S_ISDIR(metadata.st_mode):
+        children = {
+            child
+            for child in path.rglob("*")
+            if child.is_file() and not child.is_symlink()
+        }
+        if strict and not children:
+            raise SystemExit(f"GPU measured directory has no regular files: {path}")
+        files.update(children)
+    elif strict:
+        raise SystemExit(f"GPU measured path has an unsupported type: {path}")
+
+if not files:
+    raise SystemExit("RTMR3 manifest resolves to no regular files")
+with out.open("w", encoding="ascii") as handle:
+    handle.write("# Expected SHA-384 hashes for canonical files verified at boot.\n")
+    handle.write("# Format: <absolute-path> <sha384hex>\n")
+    for path in sorted(files, key=str):
+        handle.write(f"{path} {hashlib.sha384(path.read_bytes()).hexdigest()}\n")
+PY
+
+chattr +i "$out"

@@ -1,0 +1,13 @@
+---
+# WireGuard userspace and tools; in place only when the pinned-runtime play did not run.
+- name: Install WireGuard userspace (wireguard-go) and tools
+  ansible.builtin.apt:
+    name:
+      - wireguard-go
+      - wireguard-tools
+    state: present
+    update_cache: true
+
+- name: Verify wireguard-go and wg are present
+  ansible.builtin.command: "bash -lc 'command -v wireguard-go && command -v wg'"
+  changed_when: false

@@ -1,0 +1,90 @@
+#!/bin/bash
+# chutes-ingress-verify: second ExecStart of chutes-ingress-policy.service. Exit 1 (power off)
+# unless nft supports destroy table and the live table has the marker, the input and forward hooks
+# with policy drop, the prerouting overlay guard and the six sets. Path overrides exist for tests.
+set -euo pipefail
+
+NFT="${CHUTES_INGRESS_NFT:-nft}"
+MARKER="${CHUTES_INGRESS_MARKER:-chutes-ingress-base-v1}"
+MIN_VERSION="${CHUTES_INGRESS_MIN_NFT_VERSION:-1.0.7}"
+FAMILY=inet
+TABLE=chutes_ingress
+
+usage() {
+    cat <<USAGE
+usage: chutes-ingress-verify
+
+Verify that the measured in-guest ingress policy (table ${FAMILY} ${TABLE}) is live and complete.
+Exit 0 when the marker comment, both drop hooks, the prerouting overlay guard and the six sets are
+present and nft is new enough; exit 1 otherwise (chutes-ingress-policy.service then powers the guest off).
+USAGE
+}
+
+log() { echo "chutes-ingress-verify: $*" >&2; }
+
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+    usage
+    exit 0
+fi
+
+version_ge() {
+    # version_ge A B -> A >= B (dotted numeric versions)
+    [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n1)" = "$2" ]
+}
+
+version_line=$("$NFT" --version 2>/dev/null || true)
+version=$(printf '%s\n' "$version_line" | sed -n 's/^nftables v\{0,1\}\([0-9][0-9.]*\).*/\1/p' | head -n1)
+if [ -z "$version" ]; then
+    log "FAILED: cannot determine nft version from '${version_line}'"
+    exit 1
+fi
+if ! version_ge "$version" "$MIN_VERSION"; then
+    log "FAILED: nft ${version} is older than the required ${MIN_VERSION} (destroy table)"
+    exit 1
+fi
+
+if ! table_json=$("$NFT" -j list table "$FAMILY" "$TABLE" 2>/dev/null); then
+    log "FAILED: table ${FAMILY} ${TABLE} is not installed"
+    exit 1
+fi
+
+if ! TABLE_JSON="$table_json" MARKER="$MARKER" FAMILY="$FAMILY" TABLE="$TABLE" python3 - <<'PY'
+import json
+import os
+import sys
+
+marker = os.environ["MARKER"]
+family = os.environ["FAMILY"]
+table = os.environ["TABLE"]
+document = json.loads(os.environ["TABLE_JSON"])
+items = [item for item in document.get("nftables", []) if isinstance(item, dict)]
+problems = []
+tables = [i["table"] for i in items if "table" in i and i["table"].get("family") == family and i["table"].get("name") == table]
+if not tables or tables[0].get("comment") != marker:
+    problems.append("marker comment missing")
+hooks = {}
+for item in items:
+    chain = item.get("chain")
+    if chain and chain.get("family") == family and chain.get("table") == table and chain.get("type") == "filter":
+        hooks[chain.get("hook")] = chain.get("policy")
+for hook in ("input", "forward"):
+    if hooks.get(hook) != "drop":
+        problems.append(f"{hook} hook is not policy drop")
+# Without the overlay guard the overlay address is reachable through the NIC after netavark's DNAT.
+if hooks.get("prerouting") != "accept":
+    problems.append("prerouting overlay guard missing (filter hook with policy accept)")
+sets = {item["set"]["name"] for item in items if "set" in item and item["set"].get("family") == family and item["set"].get("table") == table}
+for name in ("validator_tcp", "bootstrap_tcp", "owner_only_tcp", "workload_tcp", "workload_udp", "ssh_only_peers"):
+    if name not in sets:
+        problems.append(f"set {name} missing")
+if problems:
+    print("; ".join(problems))
+    sys.exit(1)
+PY
+then
+    log "FAILED: table ${FAMILY} ${TABLE} is incomplete"
+    exit 1
+fi
+
+log "ok: nft ${version}, table ${FAMILY} ${TABLE} live (marker ${MARKER})"
+exit 0

@@ -1,0 +1,12 @@
+[Unit]
+Description=Owner VM stage 0: unlock sshd (10.66.0.1:22, the recovery-phrase prompt only)
+# Never enabled: the stage-0 service starts it after the boot's first ssh-unlock call.
+ConditionPathExists=/run/chutes-owner-vm-unlock/sshd_config
+
+[Service]
+Type=exec
+RuntimeDirectory=sshd
+RuntimeDirectoryMode=0755
+ExecStartPre=/usr/sbin/sshd -t -f /run/chutes-owner-vm-unlock/sshd_config
+ExecStart=/usr/sbin/sshd -D -e -f /run/chutes-owner-vm-unlock/sshd_config
+Restart=on-failure

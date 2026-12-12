@@ -1,0 +1,752 @@
+---
+# owner-vm-stage0.yml: the stage-0 image of an owner-administered CPU VM (docs/owner-vm.md), one
+# composition for both backends:
+#
+#   bare metal TDX   ansible-playbook -i inventory.cpu.yml  playbooks/owner-vm-stage0.yml -e @<inputs>
+#   bare metal SNP   ansible-playbook -i inventory.snp.yml  playbooks/owner-vm-stage0.yml -e @<inputs>
+#   GCP SEV-SNP      ansible-playbook -i inventory.snp-gcp.yml playbooks/owner-vm-stage0.yml -e @<inputs>
+#   GCP TDX          ansible-playbook -i inventory.tdx-gcp.yml playbooks/owner-vm-stage0.yml -e @<inputs>
+#
+# Stage 0 is the measured kernel, initrd, cmdline and dm-verity root: the stage-0 service, the seed,
+# stage 0's tools and the Docker module set; no chutes-agent, chutes-provision or attestation service.
+#
+# Build inputs (-e): owner_vm_stage0_release (s0-...), owner_vm_claim_token_key_srcs (bare metal
+# defaults to chutes_validator_pubkey_src), bare metal's chutes_managed_control_url,
+# chutes_vm_launch_key_id, chutes_validator_pubkey_src and chutes_vm_api_ca_src, and
+# guest_python_archive_src (the locked CPython 3.13 archive). Run with NO_CACHE=true.
+
+- name: Confirm the owner-VM stage-0 build configuration
+  hosts: host
+  gather_facts: false
+  vars_files:
+    - ../vars/cpu-release.yml
+  vars: &owner_vm_stage0_vars
+    owner_vm_stage0: true
+    # An owner-class image: the owner kernel line (with the lockdown pair), no managed identity,
+    # provenance or chutes-agent.
+    chutes_byovm: true
+    chutes_owner_kernel_lockdown: true
+    cpu_only: true
+    attestation_standalone: true
+    owner_connect: false
+    storage_node: false
+    private_mounts: false
+    gpu: false
+    gpu_artifact: false
+    debug_build: false
+    force_dm_verity: true
+    # No containers run in stage 0, so no scratch partition.
+    verity_external_scratch: true
+    # P-256 PEM keys that sign claim tokens (the validator's claim-token key); bare metal defaults to the
+    # launch key it already bakes, GCP must name them.
+    owner_vm_claim_token_key_srcs: >-
+      {{ [chutes_validator_pubkey_src] if (chutes_validator_pubkey_src | default('') | length > 0) else [] }}
+    # The build identity channel: development, or production (-e owner_vm_stage0_channel=production:
+    # clean tree, the anchors of guest-tools/owner-vm-stage0-anchors/, dev_identity false).
+    owner_vm_stage0_channel: development
+    # Its own image directory, never a managed class's.
+    build_env: >-
+      {{ ('owner-vm-stage0-gcp-snp' if (tee_type | default('tdx')) == 'sev-snp' else 'owner-vm-stage0-gcp-tdx')
+         if (provider | default('')) == 'gcp'
+         else ('owner-vm-stage0-snp' if (tee_type | default('tdx')) == 'sev-snp' else 'owner-vm-stage0-tdx') }}
+    # The stage-0 runtime uses the committed lock's CPython archive digest.
+    guest_python_archive_sha256: >-
+      {{ (lookup('ansible.builtin.file', cpu_build_inputs_lock_path) | from_json).inputs
+         | selectattr('name', 'equalto', 'cpython-3.13-archive') | map(attribute='sha256') | first }}
+  become: false
+  tags:
+    - always
+  tasks:
+    # Ansible re-templates an extra-var in each task that reads it (see cpu-tee-vm.yml's first play).
+    - name: Refuse an extra-var whose name or value is a Jinja template (every build)
+      ansible.builtin.assert:
+        that:
+          - query('templated_extra_vars') | length == 0
+        fail_msg: >-
+          {{ query('templated_extra_vars') | join(', ') }}: an extra-var (-e, or a file passed with -e @) holds a
+          Jinja template, which Ansible resolves anew in each task that reads it, so this play's checks of the value
+          would not hold where later plays read it; pass every extra-var as a literal value.
+
+    - name: Output the stage-0 build configuration
+      ansible.builtin.debug:
+        msg:
+          - "Release: {{ owner_vm_stage0_release | default('') }}"
+          - "Backend: {{ 'gcp' if (provider | default('')) == 'gcp' else 'bare-metal' }} / {{ tee_type | default('tdx') }}"
+          - "VM version: {{ vm_version }}"
+          - "Final image: {{ final_img_path }}"
+
+    - name: Require this checkout's tooling and its committed CPU build-input lock
+      ansible.builtin.assert:
+        that:
+          - (repo_root | realpath) == ((playbook_dir ~ '/../../..') | realpath)
+          - >-
+            (cpu_build_inputs_lock_path | realpath)
+            == ((playbook_dir ~ '/../../../guest-tools/build-inputs/cpu-'
+                ~ (lookup('ansible.builtin.file', playbook_dir ~ '/../VERSION') | trim) ~ '.json')
+                | realpath)
+        fail_msg: >-
+          repo_root must be this playbook's checkout and cpu_build_inputs_lock_path its committed
+          guest-tools/build-inputs lock for ansible/guest/VERSION.
+
+    - name: Require the stage-0 class (release, backend, TEE) and a fresh build
+      ansible.builtin.assert:
+        that:
+          - (owner_vm_stage0_release | default('')) is match('^s0-[0-9A-Za-z][0-9A-Za-z.-]{0,62}$')
+          - (provider | default('')) in ['', 'bare-metal', 'baremetal', 'gcp']
+          - (tee_type | default('tdx')) in ['tdx', 'sev-snp']
+          - no_cache == 'true'
+          - (build_checkpoint | default('')) | length == 0
+          - guest_python_archive_sha256 is match('^[0-9a-f]{64}$')
+        fail_msg: >-
+          The stage-0 build needs owner_vm_stage0_release (s0-...), bare metal or GCP (TDX or SEV-SNP),
+          NO_CACHE=true (a fresh build), no build checkpoint, and the committed lock's declared
+          cpython-3.13-archive digest.
+
+    # The play vars are ordinary variables an extra-var outranks (-e chutes_owner_kernel_lockdown=false
+    # would drop the lockdown pair): assert every class value, computed inline from playbook_dir.
+    - name: Require the fixed owner-VM stage-0 class and the committed CPython digest
+      ansible.builtin.assert:
+        that:
+          - owner_vm_stage0 | bool
+          - chutes_byovm | bool
+          - chutes_owner_kernel_lockdown | bool
+          - cpu_only | bool
+          - attestation_standalone | bool
+          - force_dm_verity | bool
+          - verity_external_scratch | bool
+          - not (owner_connect | bool)
+          - not (storage_node | bool)
+          - not (private_mounts | bool)
+          - not (gpu | bool)
+          - not (gpu_artifact | bool)
+          - not (debug_build | bool)
+          - >-
+            build_env == ((('owner-vm-stage0-gcp-snp' if (tee_type | default('tdx')) == 'sev-snp' else 'owner-vm-stage0-gcp-tdx')
+            if (provider | default('')) == 'gcp'
+            else ('owner-vm-stage0-snp' if (tee_type | default('tdx')) == 'sev-snp' else 'owner-vm-stage0-tdx')))
+          - >-
+            guest_python_archive_sha256
+            == ((lookup('ansible.builtin.file', playbook_dir ~ '/../../../guest-tools/build-inputs/cpu-'
+                ~ (lookup('ansible.builtin.file', playbook_dir ~ '/../VERSION') | trim) ~ '.json') | from_json).inputs
+                | selectattr('name', 'equalto', 'cpython-3.13-archive') | map(attribute='sha256') | first)
+        fail_msg: >-
+          owner-vm-stage0.yml builds the fixed stage-0 class (owner_vm_stage0, chutes_byovm,
+          chutes_owner_kernel_lockdown, cpu_only, attestation_standalone, force_dm_verity and
+          verity_external_scratch true; owner_connect, storage_node, private_mounts, gpu, gpu_artifact and
+          debug_build false; its own build_env) on the committed lock's
+          cpython-3.13-archive digest; no extra-var may change them.
+
+    # As in cpu-tee-vm.yml: a forged build_checkpoint_hit would reach run-vm's hit path.
+    - name: Refuse a variable the keyed checkpoint derives (every build)
+      ansible.builtin.assert:
+        that:
+          - >-
+            query('ansible.builtin.varnames', '^build_checkpoint_', '^_build_checkpoint')
+            | difference(['build_checkpoint_store']) | length == 0
+        fail_msg: >-
+          {{ query('ansible.builtin.varnames', '^build_checkpoint_', '^_build_checkpoint')
+          | difference(['build_checkpoint_store']) | join(', ') }}: the keyed build checkpoint derives these
+          itself (only its lookup sets the hit fact, under build_checkpoint=dev and play 1's admission); no
+          extra-var, inventory or vars file may set them.
+
+    # The owner digests (*_python_archive_sha256) stay owner inputs.
+    - name: Refuse a variable the CPython archive digest checks derive (every build)
+      ansible.builtin.assert:
+        that:
+          - >-
+            query('ansible.builtin.varnames', '^(guest|nvevidence)_python_(expected_sha256|archive)$')
+            | length == 0
+        fail_msg: >-
+          {{ query('ansible.builtin.varnames', '^(guest|nvevidence)_python_(expected_sha256|archive)$')
+          | join(', ') }}: the CPython archive digest checks derive these themselves (the expected digest from
+          the class's build-input lock, or an owner build's supplied digest, and the staged archive's stat); no
+          extra-var, inventory or vars file may set them.
+
+    # An extra-var outranks set_fact and register (see cpu-tee-vm.yml's first play). Stage 0 keeps the
+    # archive kernel and binds no kernel lock.
+    - name: Refuse a variable the managed-build gates derive (every build)
+      ansible.builtin.assert:
+        that:
+          - >-
+            query('ansible.builtin.varnames',
+            '^guest_kernel_(lock|locked_image|diverted_image|release_of_class|staged|divert)$', '^dmv_',
+            '^cpu_build_inputs$', '^cpu_build_identity(_[a-z_]+)?$',
+            '^gpu_(locked_base|resolved_build_inputs|source_manifest|pipeline_source_manifest_sha256)$',
+            '^(private_mount_expected_sha256|mount_binary|vtpm_go_lock_entry)$')
+            | length == 0
+        fail_msg: >-
+          {{ query('ansible.builtin.varnames',
+          '^guest_kernel_(lock|locked_image|diverted_image|release_of_class|staged|divert)$', '^dmv_',
+          '^cpu_build_inputs$', '^cpu_build_identity(_[a-z_]+)?$',
+          '^gpu_(locked_base|resolved_build_inputs|source_manifest|pipeline_source_manifest_sha256)$',
+          '^(private_mount_expected_sha256|mount_binary|vtpm_go_lock_entry)$')
+          | join(', ') }}: derived by the build; no extra-var, inventory or vars file may set them.
+
+    # The same rule for the values stage 0's own role gates compare.
+    - name: Refuse a variable the stage-0 roles' gates derive (every build)
+      ansible.builtin.assert:
+        that:
+          - >-
+            query('ansible.builtin.varnames',
+            '^owner_vm_seed_(packages_before|packages_after|builder_packages|size|digest)$',
+            '^owner_vm_stage0_(modules_package|kernel_modules_check|sudoers|dbus_diverted|dbus_left|disabled|masked|allowlist)$')
+            | length == 0
+        fail_msg: >-
+          {{ query('ansible.builtin.varnames',
+          '^owner_vm_seed_(packages_before|packages_after|builder_packages|size|digest)$',
+          '^owner_vm_stage0_(modules_package|kernel_modules_check|sudoers|dbus_diverted|dbus_left|disabled|masked|allowlist)$')
+          | join(', ') }}: the stage-0 roles' gates derive these themselves (the seed builder's packages, the seed's
+          size and digest, the kernel module, sudoers and D-Bus checks, the deny-by-default passes and the allowlist
+          assertion); no extra-var, inventory or vars file may set them.
+
+    # A build-time mirror is passed as apt_fetch_base_url only.
+    - name: Refuse a variable named as the derived apt URLs (every build)
+      ansible.builtin.assert:
+        that:
+          - query('ansible.builtin.varnames', '^effective_apt_(mirror|fetch)_url$', '^apt_fetch_split_') | length == 0
+        fail_msg: >-
+          {{ query('ansible.builtin.varnames', '^effective_apt_(mirror|fetch)_url$', '^apt_fetch_split_')
+          | join(', ') }}: run-vm and the common role derive the apt mirror and fetch URLs themselves from apt_mirror
+          and apt_fetch_base_url (pass a build-time mirror as apt_fetch_base_url), and the apt_fetch_split_ names are
+          the pinned InRelease check's; no extra-var, inventory or vars file may set them.
+
+    - name: Confirm the intended build before starting the build VM
+      ansible.builtin.pause:
+        prompt: >-
+          Is this the intended owner-VM stage-0 build ({{ owner_vm_stage0_release }})? The next step
+          launches the build VM toward {{ final_img_path }}. Enter to continue, Ctrl+C to abort.
+      when: not (auto_approve | default(false))
+
+    # The build identity is recorded from playbook_dir before the build VM starts (commit, clean flag,
+    # lock digest, stage 0's anchors, dev_identity); the GCP prediction and the stage-0 role read it.
+    - name: Refuse a variable named as the recorded stage-0 identity (every build)
+      ansible.builtin.assert:
+        that:
+          - query('ansible.builtin.varnames', '^owner_vm_stage0_identity$') | length == 0
+        fail_msg: >-
+          {{ query('ansible.builtin.varnames', '^owner_vm_stage0_identity$') | join(', ') }}: this play records
+          the stage-0 build identity itself; no extra-var, inventory or vars file may set it.
+
+    - name: Require the GCP prediction input of a GCP stage 0 (the firmware index)
+      when: (provider | default('')) == 'gcp'
+      ansible.builtin.assert:
+        that:
+          - gce_firmware_index_path is defined
+          - gce_firmware_index_path | length > 0
+          - (gcp_secure_boot | default('')) in ['', 'on', 'off']
+        fail_msg: >-
+          A GCP stage 0 predicts its registers from the sealed disk in its last play: set
+          gce_firmware_index_path to a canonical chutes.gce-firmware-index.v1
+          (gcp_secure_boot on|off optional).
+
+    - name: Record the stage-0 build identity (source, lock, stage-0 anchors, channel)
+      ansible.builtin.command:
+        argv: >-
+          {{ [ansible_playbook_python, playbook_dir ~ '/../../../guest-tools/scripts/cpu-build-identity.py',
+              'owner-vm-stage0',
+              '--repository-root', playbook_dir ~ '/../../..',
+              '--playbook-dir', playbook_dir,
+              '--build-output-dir', img_dir,
+              '--build-inputs-lock', cpu_build_inputs_lock_path,
+              '--release', owner_vm_stage0_release,
+              '--backend', ('gcp' if (provider | default('')) == 'gcp' else 'bare-metal'),
+              '--tee-type', (tee_type | default('tdx')),
+              '--channel', owner_vm_stage0_channel,
+              '--launch-public-key', ('' if (provider | default('')) == 'gcp' else (chutes_validator_pubkey_src | default(''))),
+              '--api-ca', ('' if (provider | default('')) == 'gcp' else (chutes_vm_api_ca_src | default(''))),
+              '--managed-control-url', ('' if (provider | default('')) == 'gcp' else (chutes_managed_control_url | default(''))),
+              '--output', (final_img_path | splitext | first) ~ '.build-identity.json']
+             + (owner_vm_claim_token_key_srcs | map('regex_replace', '^', '--claim-token-key=') | list) }}
+      changed_when: true
+
+    - name: Keep the recorded stage-0 build identity for the bake-time comparison
+      ansible.builtin.set_fact:
+        owner_vm_stage0_identity: "{{ lookup('ansible.builtin.file', (final_img_path | splitext | first) ~ '.build-identity.json') | from_json }}"
+
+- name: Run the build guest image
+  hosts: host
+  gather_facts: false
+  vars_files:
+    - ../vars/cpu-release.yml
+  vars: *owner_vm_stage0_vars
+  become: true
+  tags: [run-vm, always]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - name: Include run vm role
+      ansible.builtin.include_role:
+        name: run-vm
+
+- name: Common setup
+  hosts: vm
+  gather_facts: true
+  vars_files:
+    - ../vars/cpu-release.yml
+  vars: *owner_vm_stage0_vars
+  become: true
+  tags: [common]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - name: Include common role
+      ansible.builtin.include_role:
+        name: common
+
+- name: Install the guest services and their locked Python runtime (stage 0 runs on it)
+  hosts: vm
+  gather_facts: false
+  vars_files:
+    - ../vars/cpu-release.yml
+  vars: *owner_vm_stage0_vars
+  become: true
+  tags: [guest-services]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    # No checkpoint or pinned-runtime play: install-guest-services.yml installs the runtime in place.
+    - name: Install the guest services (the quote providers stage 0 serves its evidence with)
+      ansible.builtin.include_role:
+        name: guest-services
+        tasks_from: install-guest-services.yml
+
+- name: Build the owner-OS seed (Ubuntu 26.04, Docker, openssh)
+  hosts: vm
+  gather_facts: false
+  vars_files:
+    - ../vars/cpu-release.yml
+  vars: *owner_vm_stage0_vars
+  become: true
+  tags: [owner-vm-seed]
+  tasks:
+    - name: Owner-VM seed
+      ansible.builtin.include_role:
+        name: owner-vm-seed
+
+- name: Install stage 0 (service, units, masks, rescue sshd unit, settings, keys)
+  hosts: vm
+  gather_facts: false
+  vars_files:
+    - ../vars/cpu-release.yml
+  vars: *owner_vm_stage0_vars
+  become: true
+  tags: [owner-vm-stage0]
+  tasks:
+    - name: Owner-VM stage 0
+      ansible.builtin.include_role:
+        name: owner-vm-stage0
+
+# GCP SEV-SNP: stage 0 quotes its binding register PCR15 beside PCR0-9 with its own build of the
+# shared quoter source. A GCP TDX stage 0 has no quoter: RTMR3 is its binding.
+- name: Install stage 0's GCE vTPM quoter with PCR15 (GCP SEV-SNP ownership binding)
+  hosts: vm
+  # The quoter's Go build extends ansible_env.PATH.
+  gather_facts: true
+  vars_files:
+    - ../vars/cpu-release.yml
+  vars:
+    <<: *owner_vm_stage0_vars
+    vtpm_go_version: "1.24.5"
+  become: true
+  tags: [vtpm-quoter]
+  tasks:
+    - name: Install stage 0's vTPM quoter (PCR0-9 and PCR15)
+      ansible.builtin.include_role:
+        name: owner-vm-stage0
+        tasks_from: vtpm-quoter.yml
+      when:
+        - (provider | default('')) == 'gcp'
+        - (tee_type | default('tdx')) == 'sev-snp'
+
+- name: Keep one dbx state on a GCP image (every dbx writer masked)
+  hosts: vm
+  gather_facts: false
+  vars_files:
+    - ../vars/cpu-release.yml
+  vars: *owner_vm_stage0_vars
+  become: true
+  tags: [gcp-dbx]
+  tasks:
+    - name: Mask every dbx writer on a GCP image (secureboot-db and fwupd)
+      when: (provider | default('')) == 'gcp'
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        masked: true
+      loop:
+        - secureboot-db.service
+        - fwupd.service
+        - fwupd-refresh.timer
+
+- name: Lock accounts, disable consoles, harden
+  hosts: vm
+  gather_facts: false
+  vars_files:
+    - ../vars/cpu-release.yml
+  vars: *owner_vm_stage0_vars
+  become: true
+  tags: [lock-accounts, disable-console, security]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - name: Lock accounts (root stays locked; rescue unlocks it in its own boot only)
+      ansible.builtin.include_role:
+        name: lock-accounts
+
+    - name: Disable console access
+      ansible.builtin.include_role:
+        name: disable-console
+
+    - name: Include security role
+      ansible.builtin.include_role:
+        name: security
+
+- name: Extend RTMR3 with the stage-0 software stack (TDX)
+  hosts: vm
+  gather_facts: false
+  vars_files:
+    - ../vars/cpu-release.yml
+  vars: *owner_vm_stage0_vars
+  become: true
+  tags: [rtmr3-measure]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - name: Extend RTMR3 with the stage-0 software stack
+      ansible.builtin.include_role:
+        name: rtmr3-measure
+      vars:
+        rtmr3_runtime_service: true
+      when: (tee_type | default('tdx')) == 'tdx'
+
+- name: Clean up the build and assert the stage-0 allowlist
+  hosts: vm
+  gather_facts: false
+  vars_files:
+    - ../vars/cpu-release.yml
+  vars: *owner_vm_stage0_vars
+  become: true
+  any_errors_fatal: true
+  tags: [cleanup-build-vm, owner-vm-allowlist]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - name: Cleanup VM state
+      ansible.builtin.include_role:
+        name: cleanup-build-vm
+
+    # No per-build bytes in the root (the NVMe host identity, the XML catalogs' order).
+    - name: Drop the stage-0 root's per-build files
+      ansible.builtin.include_role:
+        name: owner-vm-stage0
+        tasks_from: reproducible.yml
+
+    # The last step inside the build guest: enabled units, masks, absent units,
+    # sudoers, authorized_keys, private keys, setuid files, the Docker module set, stage-0 files.
+    - name: Assert the stage-0 allowlist
+      ansible.builtin.include_role:
+        name: owner-vm-stage0
+        tasks_from: allowlist.yml
+
+- name: Finalize the VM image
+  hosts: host
+  gather_facts: false
+  vars_files:
+    - ../vars/cpu-release.yml
+  vars: *owner_vm_stage0_vars
+  become: true
+  tags: [finalize-vm-image]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - name: Finalize VM image
+      ansible.builtin.include_role:
+        name: finalize-vm-image
+
+- name: Seal the stage-0 root (dm-verity)
+  hosts: host
+  gather_facts: false
+  vars_files:
+    - ../vars/cpu-release.yml
+  vars: *owner_vm_stage0_vars
+  become: true
+  tags: [dm-verity]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - name: dm-verity conversion
+      ansible.builtin.include_role:
+        name: dm-verity
+
+- name: Predict the stage-0 measurements offline
+  hosts: host
+  gather_facts: false
+  vars_files:
+    - ../vars/cpu-release.yml
+  vars: *owner_vm_stage0_vars
+  become: true
+  tags: [snp-measure, tdx-measure]
+  tasks:
+    # Bare-metal SEV-SNP: the launch digest matrix and the owner launch contract, as cpu-tee-vm.yml's
+    # owner arm.
+    - name: Verify the SNP firmware digest against the shared committed pin
+      when:
+        - (tee_type | default('tdx')) == 'sev-snp'
+        - (provider | default('')) != 'gcp'
+      ansible.builtin.shell: |
+        set -euo pipefail
+        expected={{ lookup('file', repo_root ~ '/firmware/OVMF.amdsev.fd.sha256') | trim | quote }}
+        [[ "$expected" != "not-declared" ]] || { echo "SNP firmware pin is not-declared" >&2; exit 1; }
+        actual=$(sha256sum {{ snp_ovmf_path | quote }} | awk '{print $1}')
+        [[ "$actual" == "$expected" ]] || { echo "SNP firmware digest differs" >&2; exit 1; }
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Compute the SNP launch-measurement matrix (per-vCPU size classes)
+      when:
+        - (tee_type | default('tdx')) == 'sev-snp'
+        - (provider | default('')) != 'gcp'
+      ansible.builtin.shell:
+        cmd: |
+          set -e
+          base="{{ final_img_path | splitext | first }}"
+          "{{ snp_measure_python | default('python3') }}" "{{ repo_root }}/guest-tools/scripts/snp-measure.py" \
+            --tool "{{ snp_measure_tool | default('sev-snp-measure') }}" \
+            --tool-lock "{{ snp_measure_tool_lock | default(repo_root ~ '/guest-tools/requirements/sev-snp-measure.lock.json') }}" \
+            --ovmf "{{ snp_ovmf_path }}" \
+            --vcpus {{ snp_measure_vcpus | default('1 2 4 8') }} \
+            --vcpu-type "{{ snp_vcpu_type | default('EPYC-v4') }}" \
+            --kernel "${base}.vmlinuz" --initrd "${base}.initrd" \
+            --append "$(cat "${base}.snp-cmdline")" > "${base}.snp-measurements"
+          cat "${base}.snp-measurements"
+        executable: /bin/bash
+      changed_when: true
+
+    - name: Record the exact SNP launch inputs (owner build, no platform tables)
+      when:
+        - (tee_type | default('tdx')) == 'sev-snp'
+        - (provider | default('')) != 'gcp'
+      ansible.builtin.command:
+        argv:
+          - python3
+          - "{{ repo_root }}/guest-tools/scripts/snp-launch-contract.py"
+          - --ovmf
+          - "{{ snp_ovmf_path }}"
+          - --kernel
+          - "{{ final_img_path | splitext | first }}.vmlinuz"
+          - --initrd
+          - "{{ final_img_path | splitext | first }}.initrd"
+          - --cmdline
+          - "{{ final_img_path | splitext | first }}.snp-cmdline"
+          - --tool-lock
+          - "{{ snp_measure_tool_lock | default(repo_root ~ '/guest-tools/requirements/sev-snp-measure.lock.json') }}"
+          - --vcpu-type
+          - "{{ snp_vcpu_type | default('EPYC-v4') }}"
+          - --vmm-type
+          - QEMU
+          - --policy
+          - "{{ snp_launch_policy | mandatory | string }}"
+          - --output
+          - "{{ final_img_path | splitext | first }}.snp-launch-contract.json"
+      changed_when: true
+
+    - name: Build the pinned offline TDX measurement tool
+      when:
+        - (tee_type | default('tdx')) == 'tdx'
+        - (provider | default('')) != 'gcp'
+      ansible.builtin.command:
+        argv:
+          - bash
+          - "{{ repo_root }}/guest-tools/scripts/build-tdx-measure.sh"
+          - "{{ repo_root }}/guest-tools/tdx-measure/target/chutes/tdx-measure"
+      changed_when: true
+
+    - name: Predict the owner-VM TDX direct-boot matrix offline
+      when:
+        - (tee_type | default('tdx')) == 'tdx'
+        - (provider | default('')) != 'gcp'
+      ansible.builtin.command:
+        argv:
+          - python3
+          - "{{ repo_root }}/guest-tools/scripts/tdx-predict-measurements.py"
+          - --image
+          - "{{ final_img_path }}"
+          - --firmware
+          - "{{ repo_root }}/firmware/OVMF.inteltdx.fd"
+          - --kernel
+          - "{{ final_img_path | splitext | first }}.vmlinuz"
+          - --initrd
+          - "{{ final_img_path | splitext | first }}.initrd"
+          - --cmdline
+          - "{{ final_img_path | splitext | first }}.tdx-cmdline"
+          - --verity-roothash
+          - "{{ final_img_path }}.roothash"
+          - --rtmr3
+          - "{{ final_img_path | splitext | first }}.rtmr3"
+          - --tdx-measure-binary
+          - "{{ repo_root }}/guest-tools/tdx-measure/target/chutes/tdx-measure"
+          - --role
+          - cpu
+          - --version
+          - "{{ vm_version }}"
+          - --work-dir
+          - "{{ final_img_path | splitext | first }}.tdx-work"
+          - --output
+          - "{{ final_img_path | splitext | first }}.tdx-measurements.json"
+          - --owner-vm
+      changed_when: true
+
+    - name: Generate artifact checksums (qcow2 + measured-boot sidecars)
+      when: (provider | default('')) != 'gcp'
+      ansible.builtin.shell:
+        cmd: |
+          set -e
+          base="{{ final_img_path | splitext | first }}"
+          cmdline_suffix="{{ 'snp-cmdline' if (tee_type | default('tdx')) == 'sev-snp' else 'tdx-cmdline' }}"
+          sha256sum "{{ final_img_path }}" | awk '{print $1}' > "{{ final_img_path }}.sha256"
+          for s in vmlinuz initrd "$cmdline_suffix"; do
+            if [ -f "${base}.${s}" ]; then
+              sha256sum "${base}.${s}" | awk '{print $1}' > "${base}.${s}.sha256"
+            fi
+          done
+        executable: /bin/bash
+      changed_when: true
+
+    # GCP: predict from the sealed disk as cpu-tee-vm.yml's prepare phase does, through
+    # owner-vm-stage0-gcp-predict.py, then export the dbx update, kernel, initrd and static line.
+    - name: Require the sealed GCP stage 0's prediction inputs
+      when: (provider | default('')) == 'gcp'
+      ansible.builtin.assert:
+        that:
+          - gce_firmware_index_path is defined
+          - gce_firmware_index_path | length > 0
+          - (gcp_secure_boot | default('')) in ['', 'on', 'off']
+          - dmv_kernel_release is defined
+        fail_msg: >-
+          A GCP stage 0 predicts its registers from the sealed disk: set gce_firmware_index_path to a
+          canonical chutes.gce-firmware-index.v1; the dm-verity play must have sealed the image.
+
+    - name: Predict the GCP image's measurements from its sealed disk (inputs, predict)
+      when: (provider | default('')) == 'gcp'
+      vars:
+        gcp_is_snp: "{{ (tee_type | default('tdx')) in ['sev-snp', 'snp', 'amd-snp'] }}"
+        gcp_base: "{{ final_img_path | splitext | first }}"
+        gcp_era: "{{ gcp_uefi_defaults_era | default('gce-2026-10') }}"
+        gcp_rows: >-
+          {{ gcp_prediction_rows | default(['2=n2d-standard-2', '4=n2d-standard-4']
+             if (gcp_is_snp | bool) else ['4=c3-standard-4', '8=c3-standard-8', '22=c3-standard-22']) }}
+      ansible.builtin.shell:
+        cmd: |
+          set -euo pipefail
+          export PYTHONDONTWRITEBYTECODE=1
+          scripts={{ (repo_root ~ '/guest-tools/scripts') | quote }}
+          predictor="$scripts/gcp-predict-measurements.py"
+          image={{ final_img_path | quote }}
+          base={{ gcp_base | quote }}
+          release={{ dmv_kernel_release | trim | quote }}
+          # With gcp_export_dir the raw is kept in its own directory for the in-run export, so the
+          # sealed qcow2 is converted once. Attached read-only, never written.
+          seal_work={{ (seal_work_dir | default(final_img_path | dirname)) | quote }}
+          work="$seal_work/$(basename -- "$base").gcp-extract"
+          keep_raw={{ ((gcp_export_dir | default('')) | length > 0) | ternary('true', 'false') }}
+          if [ "$keep_raw" = true ]; then raw_dir="$seal_work/$(basename -- "$base").gce-raw"; else raw_dir="$work"; fi
+          raw="$raw_dir/disk.raw"
+          loop=""
+          cleanup() {
+            status=$?
+            for mount in esp boot root; do
+              if mountpoint -q "$work/$mount"; then
+                umount "$work/$mount" || umount -l "$work/$mount" || true
+              fi
+            done
+            if [ -n "$loop" ]; then losetup -d "$loop" || true; fi
+            rm -rf -- "$work"
+            if [ "$status" -ne 0 ]; then rm -rf -- "$raw_dir"; fi
+          }
+          trap cleanup EXIT
+          rm -rf -- "$work" "$raw_dir"
+          mkdir -p -- "$work/esp" "$work/boot" "$work/root" "$raw_dir"
+          # The sealed qcow2 as the one raw disk the exporter tars, attached read-only.
+          qemu-img convert -O raw "$image" "$raw"
+          dd if="$raw" of="$work/lba0-33.bin" bs=512 count=34 status=none
+          # The ESP and the XBOOTLDR /boot are the predictor's own GPT reading of LBA 0-33.
+          numbers=$(PYTHONPATH="$scripts" python3 - "$work/lba0-33.bin" <<'PY'
+          import sys
+          import gcp_prediction as model
+          parts = model.gpt_partitions(open(sys.argv[1], "rb").read())
+          found = [
+              [part["number"] for part in parts if part["type"] == str(kind)]
+              for kind in (model.EFI_SYSTEM_PARTITION, model.XBOOTLDR_PARTITION)
+          ]
+          if any(len(numbers) != 1 for numbers in found):
+              sys.exit("ERROR: the sealed GPT must hold exactly one ESP and one XBOOTLDR /boot")
+          print(found[0][0], found[1][0])
+          PY
+          )
+          read -r esp_number boot_number <<< "$numbers"
+          loop=$(losetup -frP --show "$raw")
+          udevadm settle || true
+          root=""
+          for part in "${loop}"p*; do
+            [ -b "$part" ] || continue
+            if [ "$(blkid -p -o value -s LABEL "$part" 2>/dev/null || true)" = chutes-root ]; then
+              [ -z "$root" ] || { echo "ERROR: the sealed disk carries two chutes-root filesystems" >&2; exit 1; }
+              root="$part"
+            fi
+          done
+          [ -n "$root" ] || { echo "ERROR: the sealed disk carries no chutes-root filesystem" >&2; exit 1; }
+          mount -o ro "${loop}p${esp_number}" "$work/esp"
+          mount -o ro,norecovery "${loop}p${boot_number}" "$work/boot"
+          mount -o ro,norecovery "$root" "$work/root"
+          update="$work/root/usr/share/secureboot/updates/dbx/dbxupdate_x64.bin"
+          python3 "$predictor" inputs --disk "$work/lba0-33.bin" --esp "$work/esp" \
+            --boot "$work/boot" --dbx-update "$update" --kernel-release "$release" \
+            --out "${base}.gcp-inputs.json"
+          python3 "$scripts/owner-vm-stage0-gcp-predict.py" predict --inputs "${base}.gcp-inputs.json" \
+            --tee-type {{ 'sev-snp' if (gcp_is_snp | bool) else 'tdx' }} \
+            --dbx-update "$update" \
+            --firmware-index {{ gce_firmware_index_path | quote }} \
+            --build-identity "${base}.build-identity.json" \
+            --debug-build {{ ((debug_build | default(false)) | bool) | ternary('true', 'false') }} \
+            --era {{ gcp_era | quote }} \
+            {% for row in gcp_rows %}--row {{ row | quote }} {% endfor %}\
+            {% if not (gcp_is_snp | bool) %}--rtmr3 "${base}.rtmr3" {% endif %}\
+            {% if (gcp_reference_build | default('')) | length > 0 %}--reference-build {{ gcp_reference_build | quote }} {% endif %}\
+            {% if (gcp_secure_boot | default('')) | length > 0 %}--secure-boot {{ gcp_secure_boot | quote }} {% endif %}\
+            --out "${base}.gcp-prediction.json"
+          # The dbx initial state: the root signed update, byte for byte, as dbxupdate_x64.bin.
+          dbx_export="$(dirname -- "$image")/dbxupdate_x64.bin"
+          install -m 0644 "$update" "$dbx_export"
+          cmp -s -- "$update" "$dbx_export" || {
+            echo "ERROR: $dbx_export is not the sealed root's dbx update" >&2; exit 1; }
+          # The record kernel, initrd and cmdline: the sealed /boot pair and the static line.
+          install -m 0644 "$work/boot/vmlinuz-${release}" "${base}.gcp-kernel"
+          install -m 0644 "$work/boot/initrd.img-${release}" "${base}.gcp-initrd"
+          PYTHONPATH="$scripts" python3 - "${base}.gcp-inputs.json" "${base}.gcp-kernel" \
+            "${base}.gcp-initrd" "$(tr -d '[:space:]' < {{ (final_img_path ~ '.roothash') | quote }})" \
+            {{ ((debug_build | default(false)) | bool) | ternary('true', 'false') }} \
+            > "${base}.gcp-cmdline" <<'PY'
+          import hashlib
+          import json
+          import sys
+          import gcp_prediction as model
+          boot = json.load(open(sys.argv[1]))["boot"]
+          for path, key in ((sys.argv[2], "kernel"), (sys.argv[3], "initrd")):
+              if hashlib.sha256(open(path, "rb").read()).hexdigest() != boot[key]["file"]["sha256"]:
+                  sys.exit(f"ERROR: {path} is not the {key} the prediction measured")
+          line = model.gcp_static_cmdline(sys.argv[4], debug_build=sys.argv[5] == "true")
+          if boot["kernel_cmdline"] != line:
+              sys.exit("ERROR: the sealed grub.cfg's kernel line is not this build's static GCP line")
+          print(line)
+          PY
+          echo "GCP prediction ${base}.gcp-prediction.json sha256 $(sha256sum "${base}.gcp-prediction.json" | awk '{print $1}')"
+        executable: /bin/bash
+      changed_when: true

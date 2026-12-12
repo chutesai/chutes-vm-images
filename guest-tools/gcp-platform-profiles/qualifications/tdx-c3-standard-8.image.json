@@ -1,0 +1,49 @@
+{
+  "confirmations": [
+    {
+      "capture_sha256": "7eb2add8495bef722540630d6f90e79812bc7d5f77bdbf13da1c1985f4d2b6d1",
+      "date": "2026-10-08",
+      "image": "gcp-tdx-confirmation",
+      "provenance_sha256": "106a8f7c542d0d0b3615e03b7014d9669b159e55ce1179e890b12ee22ba798e5",
+      "zone": "us-central1-a"
+    },
+    {
+      "capture_sha256": "d26e130ae9e6c5332dd705d4a0b8d4531d11d526dffed9010d37b5d9b2a82a5f",
+      "date": "2026-10-08",
+      "image": "gcp-tdx-confirmation",
+      "provenance_sha256": "106a8f7c542d0d0b3615e03b7014d9669b159e55ce1179e890b12ee22ba798e5",
+      "zone": "us-central1-a"
+    },
+    {
+      "capture_sha256": "b88691f6e20df5e6df8f85e23afac0704f53a63152c0121ba5b38f1fa75c3019",
+      "date": "2026-10-08",
+      "image": "gcp-tdx-confirmation",
+      "provenance_sha256": "106a8f7c542d0d0b3615e03b7014d9669b159e55ce1179e890b12ee22ba798e5",
+      "zone": "us-central1-b"
+    },
+    {
+      "capture_sha256": "dd0bac0408ed21b1ac736eb0e9f0420f687f5bb106ece5c0cf744f4876b71bb1",
+      "date": "2026-10-09",
+      "image": "gcp-tdx-confirmation",
+      "provenance_sha256": "947016eeed73916b41f28b11da1c1a34a612f655d7015c766d56b46116137713",
+      "zone": "us-central1-a"
+    },
+    {
+      "capture_sha256": "70a53064c23832ebb07cae7c36af80424694420086f02928291ef57cb62541ae",
+      "date": "2026-10-09",
+      "image": "gcp-tdx-confirmation",
+      "provenance_sha256": "947016eeed73916b41f28b11da1c1a34a612f655d7015c766d56b46116137713",
+      "zone": "us-central1-a"
+    },
+    {
+      "capture_sha256": "428b83b3c66b79d7a609d95d454bf51c65652dc97b14015c636e4bf43b947bd7",
+      "date": "2026-10-09",
+      "image": "gcp-tdx-confirmation",
+      "provenance_sha256": "947016eeed73916b41f28b11da1c1a34a612f655d7015c766d56b46116137713",
+      "zone": "us-central1-b"
+    }
+  ],
+  "schema": "chutes.gcp-platform-image-confirmation.v1",
+  "subject": "tdx-c3-standard-8",
+  "subject_sha256": "982f7697a29e82c67f113fc0e5a577e1fc38d9d5cf68405e9c826de27a44d96e"
+}

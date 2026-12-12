@@ -1,0 +1,1 @@
+../../external/chutes-sandbox-runtime/tests/fixtures/sandbox_v4_vectors.py

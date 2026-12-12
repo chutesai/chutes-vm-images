@@ -1,0 +1,39 @@
+---
+# dm-verity role defaults. Runs on the build host after finalize-vm-image.
+
+# The seal's scratch (raw, reassembled and reconstructed images); outputs stay beside
+# final_img_path. A development builder may name a tmpfs (0700, not nodev: staging calls mknod).
+seal_work_dir: "{{ final_img_path | dirname }}"
+
+# Scratch raw image the surgery operates on (sparse; removed after convert-back).
+verity_raw_path: "{{ seal_work_dir }}/{{ final_img_path | basename }}.verity.raw"
+# The twice-compared reconstructions written back into the root and boot partitions.
+verity_root_image: "{{ seal_work_dir }}/{{ final_img_path | basename }}.root.ext4"
+verity_boot_image: "{{ seal_work_dir }}/{{ final_img_path | basename }}.boot.ext4"
+verity_root_mount: /mnt/verity-root
+verity_boot_mount: /mnt/verity-boot
+
+# Space for the verity hash tree (~1/128 of the root) and the scratch; 1.5 GB covers a root grown
+# by 100G (an owner image with a larger base_img_resize).
+verity_hash_part_mb: 1536
+verity_scratch_part_mb: 20480
+# With verity_external_scratch the host launcher attaches a per-TD scratch disk instead.
+verity_external_scratch: false
+# Keep the container scratch's integrity tags in guest memory (files/50-scratch-memory-tags.conf):
+# freshness within a boot, for up to 1/128 of the scratch device in guest memory.
+scratch_memory_tags: false
+
+# Stable labels the initramfs / scratch service use to find the partitions.
+verity_root_fs_label: chutes-root        # ext4 label on the data (root) partition
+verity_hash_partlabel: chutes-hash       # GPT partition label on the verity hash partition
+verity_scratch_partlabel: chutes-scratch # GPT partition label on the encrypted scratch partition
+
+# Root hash written next to the image for the validator to pin + for export to consume.
+verity_roothash_path: "{{ final_img_path }}.roothash"
+
+# Fixed timestamp so the regenerated initramfs (RTMR1) is byte-stable across rebuilds.
+# 1700000000 == 2023-11-14T22:13:20Z.
+verity_source_date_epoch: 1700000000
+
+# dm-verity salts are public domain separators: derive one per guest version.
+verity_salt: "{{ ('chutes-dm-verity-v1:' ~ (vm_version | default('unknown') | string)) | hash('sha256') }}"

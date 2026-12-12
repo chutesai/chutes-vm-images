@@ -1,0 +1,28 @@
+[Unit]
+Description=Chutes sandbox %i OpenShell variant: the per-sandbox Podman service (A'-1, in the egress netns)
+# Not enabled: the agent starts one instance per OpenShell variant sandbox (start_sandbox), with
+# its configuration under /run/chutes-sandbox/%i/openshell (chutes_sandbox.openshell.configs).
+
+[Service]
+Type=simple
+Slice=chutes-control.slice
+# Its "host network" is the sandbox's egress netns: the supervisor container's connections leave
+# only through the sandbox's resolver and broker.
+NetworkNamespacePath=/run/netns/sbx-%i
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=LANG=C.UTF-8
+Environment=CONTAINERS_CONF_OVERRIDE=/run/chutes-sandbox/%i/openshell/containers.conf
+Environment=CONTAINERS_STORAGE_CONF=/run/chutes-sandbox/%i/openshell/storage.conf
+ExecStart=/usr/bin/podman system service --time=0 unix:///run/chutes-sandbox/%i/openshell/podman.sock
+Delegate=yes
+LimitCORE=0
+# No mount namespace of its own (no PrivateDevices=, PrivateTmp=, ProtectSystem= or
+# InaccessiblePaths=): its containers' mounts must be visible to sandboxd's podman cp and to the
+# grade handoff; the TEE guest devices' sysfs directories are masked in its containers by the
+# precreate hook instead (chutes_sandbox.openshell.layout.TEE_SYSFS_MASKS), and its containers get
+# no device (the read-back refuses one).
+Restart=no
+TimeoutStopSec=30s
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=chutes-sandbox-openshell-podman

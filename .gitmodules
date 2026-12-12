@@ -1,0 +1,15 @@
+[submodule "external/chutes-attest"]
+	path = external/chutes-attest
+	url = https://github.com/chutesai/chutes-attest.git
+[submodule "external/chutes-guest-boot"]
+	path = external/chutes-guest-boot
+	url = https://github.com/chutesai/chutes-guest-boot.git
+[submodule "external/chutes-key-vault"]
+	path = external/chutes-key-vault
+	url = https://github.com/chutesai/chutes-key-vault.git
+[submodule "external/chutes-sandbox-runtime"]
+	path = external/chutes-sandbox-runtime
+	url = https://github.com/chutesai/chutes-sandbox-runtime.git
+[submodule "external/chutes-tdx-measure"]
+	path = external/chutes-tdx-measure
+	url = https://github.com/chutesai/chutes-tdx-measure.git

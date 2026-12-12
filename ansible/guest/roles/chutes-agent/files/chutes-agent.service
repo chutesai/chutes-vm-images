@@ -1,0 +1,47 @@
+[Unit]
+Description=Chutes CPU TEE agent (self-registration + control channel)
+Wants=network-online.target attestation-service-init.service
+After=network-online.target attestation-service-init.service
+Requires=attestation-service-init.service
+# The root-only tmpfs for owner image keys.
+RequiresMountsFor=/run/chutes-image-keys
+# The root-only tmpfs for owner volume keys.
+RequiresMountsFor=/run/chutes-volume-keys
+# Repeated exits (other than 78) power the TD off rather than leave it serving without the agent's
+# runtime attestation fence. Manual restarts count; reset-failed clears the limit.
+StartLimitAction=poweroff-force
+
+[Service]
+TimeoutStopSec=110
+KillMode=mixed
+Type=simple
+# Root: configfs-tsm quote generation and the attestation service TLS key need it.
+User=root
+Group=root
+Slice=chutes-control.slice
+WorkingDirectory=/opt/chutes-agent
+
+Environment="PATH=/opt/chutes-guest/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="VIRTUAL_ENV=/opt/chutes-guest/venv"
+Environment="PYTHONPATH=/opt/chutes-agent"
+EnvironmentFile=/etc/chutes-agent/agent.env
+
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_agent.service
+# Exit 78: the one-use reservation was consumed or rejected, or runtime attestation failed; power
+# off so the host must relaunch with a fresh boot generation.
+ExecStopPost=/bin/sh -c 'if [ "$EXIT_STATUS" = "78" ]; then systemctl --no-block poweroff; fi'
+
+Restart=always
+RestartPreventExitStatus=78
+RestartSec=10
+StartLimitInterval=300
+StartLimitBurst=20
+
+# In-VM journal only: the agent logs deploy metadata, and journald ForwardToConsole=no does not
+# cover systemd's direct console writes.
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=chutes-agent
+
+[Install]
+WantedBy=multi-user.target

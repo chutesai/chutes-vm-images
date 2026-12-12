@@ -1,0 +1,27 @@
+[Unit]
+Description=Require a healthy attestation service and a bound quote before the GPU stack
+Requires=chutes-gpu-device-cdi.service
+# Wants=, not Requires=: under Type=notify a service that never reaches READY=1 fails its start job,
+# and a Requires= would end this gate with result "dependency" (FailureAction= fires only when the unit
+# itself fails). The service's restart, propagated here by PartOf=, then stops the gate's health poll,
+# or the poll fails. Either way FailureAction=poweroff-force forces the TD off. A single exit before
+# READY=1 is not tolerated. PartOf= keeps Requires='s propagation of a stop or restart to this gate.
+Wants=attestation-service.service
+PartOf=attestation-service.service
+After=chutes-gpu-device-cdi.service attestation-service.service
+Before=chutes-gpu-platform.target
+FailureAction=poweroff-force
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment="PATH=/opt/chutes-guest/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="PYTHONPATH=/opt/chutes-agent"
+ExecStart=/usr/local/sbin/chutes-gpu-attestation-ready
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_agent.gpu_attestation_gate
+TimeoutStartSec=90
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=chutes-gpu-prerequisites.target

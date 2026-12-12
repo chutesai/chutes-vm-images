@@ -1,0 +1,27 @@
+[Unit]
+Description=Chutes in-guest ingress policy (nftables, owner access over WireGuard only)
+DefaultDependencies=no
+After=local-fs.target systemd-modules-load.service
+Before=network-pre.target network.target network-online.target
+Before=chutes-wireguard.service chutes-provision.service chutes-agent.service ssh.socket
+Before=attestation-service.service chutes-storage-node.service nginx.service
+# AssertPathExists fails the unit; ConditionPathExists would skip it and let every Requires=
+# dependent start.
+AssertPathExists=/etc/chutes-ingress/base.nft
+AssertPathExists=/usr/local/sbin/chutes-ingress-verify
+# A restart would empty the workload sets under a running container; re-run only by reboot.
+RefuseManualStop=yes
+FailureAction=poweroff-force
+OnFailure=poweroff.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Type=oneshot has no default start timeout; a hang must fail (and power off), not stall boot.
+TimeoutStartSec=120
+ExecStart=/usr/sbin/nft -f /etc/chutes-ingress/base.nft
+ExecStart=/usr/local/sbin/chutes-ingress-verify
+ExecStopPost=/bin/sh -c 'if [ "$SERVICE_RESULT" != "success" ]; then systemctl --no-block poweroff; fi'
+
+[Install]
+WantedBy=multi-user.target

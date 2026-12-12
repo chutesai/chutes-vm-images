@@ -1,0 +1,87 @@
+---
+# Development only: look up the keyed build checkpoint (the guest disk after Common Setup and the
+# pinned runtime). The key binds every input of the code before the cut (build-checkpoint.py names
+# the variables and files), the builder, the procedure version and the UTC day. A hit stages the
+# checkpoint; a miss builds as from scratch and commits at the cut. Refused: any tag, skip-tag,
+# start-at-task, step or limit selection, an empty apt_mirror, and an extra-var of any variable these
+# tasks hold (the command reads only the plugin and Ansible's magic variables).
+- name: Require the keyed checkpoint to be admitted by the playbook's first play
+  ansible.builtin.assert:
+    that:
+      - build_checkpoint == 'dev'
+      - build_checkpoint_admitted | default(false) is sameas true
+    fail_msg: >-
+      build_checkpoint is development-only: only the first play of cpu-tee-vm.yml (a recorded
+      development identity, a provenance key, NO_CACHE=true and in-run provenance signing) or of
+      gpu-tee-vm.yml (a TDX platform build in the dev posture, an overlay-bearing binding without an
+      owner application, a provenance key and NO_CACHE=true) admits it.
+
+- name: Read the variables the checkpoint key binds
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - names
+  register: _build_checkpoint_names
+  changed_when: false
+
+- name: Compute the checkpoint key and look it up in the root-only store
+  vars:
+    _build_checkpoint_variables: "{{ _build_checkpoint_names.stdout | from_json }}"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+      - lookup
+      - --store
+      - "{{ build_checkpoint_store }}"
+      - --repo-root
+      - "{{ playbook_dir }}/../../.."
+      - --ansible-version
+      - "{{ ansible_version.full }}"
+      - --file
+      - "guest_kernel_lock={{ guest_kernel_lock_path | default('') }}"
+      - --file
+      - "guest_kernel_bzimage={{ guest_kernel_bzimage_src | default('') }}"
+      - --file
+      - "builder_ssh_public_key={{ ssh_public_key_path | default('') | expanduser }}"
+      - --file
+      - "cpu_build_inputs_lock={{ cpu_build_inputs_lock_path | default('') }}"
+      - --file
+      - "guest_python_archive={{ guest_python_archive_src | default('') }}"
+      - --file
+      - "gpu_build_inputs_manifest={{ gpu_build_inputs_manifest_src | default('') }}"
+      - --file
+      - "nvevidence_python_archive={{ nvevidence_python_archive_src | default('') }}"
+    stdin: >-
+      {{ {'values': dict(_build_checkpoint_variables
+                         | zip(query('ansible.builtin.vars', *_build_checkpoint_variables,
+                                     default='__build_checkpoint_undefined__'))),
+          'env': {'NO_CACHE': lookup('ansible.builtin.env', 'NO_CACHE'),
+                  'CHUTES_BUILD_APT_CACHE_DIR': lookup('ansible.builtin.env', 'CHUTES_BUILD_APT_CACHE_DIR'),
+                  'DEBUG': lookup('ansible.builtin.env', 'DEBUG')},
+          'inventory_sources': lookup('build_checkpoint_cli').inventory_sources,
+          'config_file': lookup('build_checkpoint_cli').config_file,
+          'extra_vars_files': lookup('build_checkpoint_cli').extra_vars_files,
+          'extra_var_names': lookup('build_checkpoint_cli').extra_var_names,
+          'selection': lookup('build_checkpoint_cli').selection} | to_json }}
+  register: _build_checkpoint_lookup
+  changed_when: false
+
+- name: Keep the checkpoint lookup result
+  vars:
+    _build_checkpoint_result: "{{ _build_checkpoint_lookup.stdout | from_json }}"
+  ansible.builtin.set_fact:
+    build_checkpoint_hit: "{{ _build_checkpoint_result.result == 'hit' }}"
+    build_checkpoint_key: "{{ _build_checkpoint_result.key_sha256 }}"
+    build_checkpoint_manifest: "{{ _build_checkpoint_result.manifest }}"
+    build_checkpoint_inrelease: "{{ (_build_checkpoint_result.entry or {}).get('inrelease_sha256', {}) }}"
+    build_checkpoint_resume_units: "{{ (_build_checkpoint_result.entry or {}).get('resume_unit_enablement', {}) }}"
+
+# The first line is the run's one result line: BUILD-CHECKPOINT hit|miss key=<sha256>; one line
+# per key component follows, so two runs' keys can be compared component by component.
+- name: Report the checkpoint result and the key's components
+  ansible.builtin.debug:
+    msg: "{{ (_build_checkpoint_lookup.stdout | from_json).lines }}"

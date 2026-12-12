@@ -1,0 +1,34 @@
+{
+  "schema": "chutes.owner-vm-stage0-dev-anchors",
+  "version": 2,
+  "key_ids": [
+    "29e6c099a3824cf0d878a511959ef5571c7a4167c0e1c02ed0f1a6582888b4c0",
+    "8b05e713cbeb98304e5a6aee5dcfcfaf63418808740c8fe03a59f826a87c8e46"
+  ],
+  "key_file_sha256": [
+    "ca87990b9cef19dfb35957f83b4279c4cee4d4044e95f8dd1da251a1715709bd",
+    "e842d3448898e17e3de3f94b9b641f9e6dffe69280208852ae4e8990764dd8d7"
+  ],
+  "api_ca_sha256": [
+    "393895a1e1f58cf41df18badce5ba17bd5b1c7005525f909fdfd31b99387f63b",
+    "4f044bf02bab1a777504b700cb2d4e8a0646e0900fd7f1107415ba5119cfc9ce"
+  ],
+  "api_ca_certificate_sha256": [
+    "d957ed7fe2ae2c1f6aa368a1536618baf330838ee077e8b6d41898f5d416d9c3",
+    "f709080a304d8e2b21640c243271f3cbb5e5c2632b919c0e2dffc9fc1dcc2523"
+  ],
+  "managed_control_url_sha256": [
+    "1a793285b0fffcd3d03178c2e1ed061ef4a8f6dd792013d4f696b72031a04c96",
+    "8efd1741bcfd44c714cf23103878ff3e02d4a16998df6b6ed77e9fb3b9972939"
+  ],
+  "validator_host_sha256": [
+    "2630afe0bff17b9dd086accd916b5610f93562c0b052d80cb733712875ba276d",
+    "e34862179d79ca826388659ad4d00d2634bcdd1fe2ecaf006021dfdb44942992"
+  ],
+  "validator_ss58_sha256": [
+    "255062fd85223c1884559b1f621e7bd1edca54f568b1e16730477e6d7205e234"
+  ],
+  "send_client_cert_header": [
+    true
+  ]
+}

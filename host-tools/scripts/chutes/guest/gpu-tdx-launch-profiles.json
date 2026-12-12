@@ -1,0 +1,381 @@
+{
+  "allocation_policy": "whole-fabric",
+  "device_order": [
+    "root",
+    "network",
+    "config",
+    "scratch",
+    "gpu-infra:miner-only",
+    "vsock",
+    "iommufd",
+    "pxb:profile-order",
+    "vfio:assigned-order",
+    "fw_cfg:profile-order",
+    "option-rom:profile"
+  ],
+  "management_modes": [
+    "platform",
+    "miner"
+  ],
+  "profiles": [
+    {
+      "allocation": {
+        "allow_partial": false,
+        "devices_per_group": 8,
+        "groups": 1,
+        "kind": "whole-fabric"
+      },
+      "expected_gpu_identifiers": [
+        "b200"
+      ],
+      "firmware": {
+        "filename": "OVMF.inteltdx.fd"
+      },
+      "fw_cfg": [
+        "name=opt/ovmf/X-PciMmio64Mb1,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb2,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb3,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb4,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb5,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb6,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb7,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb8,string=262144"
+      ],
+      "gpu_count": 8,
+      "guest": {
+        "memory_mib": 1990656,
+        "smp": "176,sockets=2,cores=88,threads=1",
+        "vcpus": 176
+      },
+      "host": {
+        "logical_cpus": 192,
+        "reserved_logical_cpus": 16,
+        "sockets": 2
+      },
+      "id": "b200-8gpu",
+      "model": "B200",
+      "option_roms": {
+        "vfio_gpu_romfile": null,
+        "virtio_net": ""
+      },
+      "pci": {
+        "gpu_bar_mib": 262144,
+        "pxb_bus_start": 128,
+        "pxb_bus_stride": 32,
+        "pxb_root_slot_start": 24,
+        "root_port_start": 16,
+        "root_slot_start": 8,
+        "use_gpu_bar_fw_cfg": true
+      },
+      "pci_device_ids": [
+        "2901"
+      ],
+      "pci_vendor_id": "10de",
+      "policy": {
+        "cc_mode": "on",
+        "fabric_manager_required": true,
+        "host_bridge_policy": "exclude-cx7-smdl-sw_mng",
+        "passthrough_infiniband": false,
+        "passthrough_nvswitches": false,
+        "ppcie_mode": "off",
+        "reset_args": [
+          "--reset-with-sbr",
+          "--reset-after-cc-mode-switch"
+        ]
+      },
+      "qemu": {
+        "binary": "qemu-system-x86_64",
+        "cpu": "host,-avx10",
+        "distribution": "ubuntu:26.04",
+        "machine_type": "pc-q35-10.2",
+        "package": "qemu-system-x86",
+        "package_version": "1:10.2.1+ds-1ubuntu4",
+        "predictor_cpu": "max,phys-bits=46",
+        "upstream_version": "10.2.1"
+      },
+      "smbios": [],
+      "topology": {
+        "gpu_numa_nodes": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1
+        ],
+        "host_numa_nodes": 2,
+        "infiniband_count": 0,
+        "kind": "numa-pxb",
+        "nvlink_links_per_pair": 18,
+        "nvswitch_count": 0
+      },
+      "vram_mib": 196608
+    },
+    {
+      "allocation": {
+        "allow_partial": false,
+        "devices_per_group": 8,
+        "groups": 1,
+        "kind": "whole-fabric"
+      },
+      "expected_gpu_identifiers": [
+        "b200"
+      ],
+      "firmware": {
+        "filename": "OVMF.inteltdx.fd"
+      },
+      "fw_cfg": [
+        "name=opt/ovmf/X-PciMmio64Mb1,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb2,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb3,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb4,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb5,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb6,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb7,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb8,string=262144"
+      ],
+      "gpu_count": 8,
+      "guest": {
+        "memory_mib": 3022848,
+        "smp": "272,sockets=2,cores=136,threads=1",
+        "vcpus": 272
+      },
+      "host": {
+        "logical_cpus": 288,
+        "reserved_logical_cpus": 16,
+        "sockets": 2
+      },
+      "id": "b200-xeon6-8gpu-qemu10-2-numa",
+      "model": "B200_XEON6",
+      "option_roms": {
+        "vfio_gpu_romfile": null,
+        "virtio_net": ""
+      },
+      "pci": {
+        "gpu_bar_mib": 262144,
+        "pxb_bus_start": 128,
+        "pxb_bus_stride": 32,
+        "pxb_root_slot_start": 24,
+        "root_port_start": 16,
+        "root_slot_start": 8,
+        "use_gpu_bar_fw_cfg": true
+      },
+      "pci_device_ids": [
+        "2901"
+      ],
+      "pci_vendor_id": "10de",
+      "policy": {
+        "cc_mode": "on",
+        "fabric_manager_required": true,
+        "host_bridge_policy": "exclude-cx7-smdl-sw_mng",
+        "passthrough_infiniband": false,
+        "passthrough_nvswitches": false,
+        "ppcie_mode": "off",
+        "reset_args": [
+          "--reset-with-sbr",
+          "--reset-after-cc-mode-switch"
+        ]
+      },
+      "qemu": {
+        "binary": "qemu-system-x86_64",
+        "cpu": "host,-avx10",
+        "distribution": "ubuntu:26.04",
+        "machine_type": "pc-q35-10.2",
+        "package": "qemu-system-x86",
+        "package_version": "1:10.2.1+ds-1ubuntu4",
+        "predictor_cpu": "max,phys-bits=46",
+        "upstream_version": "10.2.1"
+      },
+      "smbios": [],
+      "topology": {
+        "gpu_numa_nodes": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1
+        ],
+        "host_numa_nodes": 2,
+        "infiniband_count": 0,
+        "kind": "numa-pxb",
+        "nvlink_links_per_pair": 18,
+        "nvswitch_count": 0
+      },
+      "vram_mib": 196608
+    },
+    {
+      "allocation": {
+        "allow_partial": false,
+        "devices_per_group": 8,
+        "groups": 1,
+        "kind": "whole-fabric"
+      },
+      "expected_gpu_identifiers": [
+        "b200"
+      ],
+      "firmware": {
+        "filename": "OVMF.inteltdx.fd"
+      },
+      "fw_cfg": [
+        "name=opt/ovmf/X-PciMmio64Mb1,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb2,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb3,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb4,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb5,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb6,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb7,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb8,string=262144"
+      ],
+      "gpu_count": 8,
+      "guest": {
+        "memory_mib": 3022848,
+        "smp": "272,sockets=2,cores=136,threads=1",
+        "vcpus": 272
+      },
+      "host": {
+        "logical_cpus": 288,
+        "reserved_logical_cpus": 16,
+        "sockets": 2
+      },
+      "id": "b200-xeon6-8gpu-qemu10-1-flat",
+      "model": "B200_XEON6",
+      "option_roms": {
+        "vfio_gpu_romfile": null,
+        "virtio_net": ""
+      },
+      "pci": {
+        "gpu_bar_mib": 262144,
+        "pxb_bus_start": 128,
+        "pxb_bus_stride": 32,
+        "pxb_root_slot_start": 24,
+        "root_port_start": 16,
+        "root_slot_start": 8,
+        "use_gpu_bar_fw_cfg": true
+      },
+      "pci_device_ids": [
+        "2901"
+      ],
+      "pci_vendor_id": "10de",
+      "policy": {
+        "cc_mode": "on",
+        "fabric_manager_required": true,
+        "host_bridge_policy": "exclude-cx7-smdl-sw_mng",
+        "passthrough_infiniband": false,
+        "passthrough_nvswitches": false,
+        "ppcie_mode": "off",
+        "reset_args": [
+          "--reset-with-sbr",
+          "--reset-after-cc-mode-switch"
+        ]
+      },
+      "qemu": {
+        "binary": "qemu-system-x86_64",
+        "cpu": "host,-avx10",
+        "distribution": "ubuntu:25.10",
+        "machine_type": "pc-q35-10.1",
+        "package": "qemu-system-x86",
+        "package_version": "1:10.1.0+ds-5ubuntu2.7",
+        "predictor_cpu": "max,phys-bits=46",
+        "upstream_version": "10.1.0"
+      },
+      "smbios": [],
+      "topology": {
+        "gpu_numa_nodes": [],
+        "host_numa_nodes": 6,
+        "infiniband_count": 0,
+        "kind": "flat",
+        "nvlink_links_per_pair": 18,
+        "nvswitch_count": 0
+      },
+      "vram_mib": 196608
+    }
+  ],
+  "unsupported_profiles": [
+    {
+      "allocation": {
+        "allow_partial": false,
+        "devices_per_group": 8,
+        "groups": 1,
+        "kind": "whole-fabric"
+      },
+      "expected_gpu_identifiers": [
+        "b300"
+      ],
+      "firmware": {
+        "filename": "OVMF.inteltdx.fd"
+      },
+      "fw_cfg": [],
+      "gpu_count": 8,
+      "guest": {
+        "memory_mib": 2359296,
+        "smp": "188,sockets=2,cores=94,threads=1",
+        "vcpus": 188
+      },
+      "host": {
+        "logical_cpus": 192,
+        "reserved_logical_cpus": 4,
+        "sockets": 2
+      },
+      "id": "b300-8gpu",
+      "model": "B300",
+      "reason": "No committed hardware/CCEL measurement baseline exists for B300",
+      "option_roms": {
+        "vfio_gpu_romfile": null,
+        "virtio_net": ""
+      },
+      "pci": {
+        "gpu_bar_mib": 524288,
+        "pxb_bus_start": 128,
+        "pxb_bus_stride": 32,
+        "pxb_root_slot_start": 24,
+        "root_port_start": 16,
+        "root_slot_start": 8,
+        "use_gpu_bar_fw_cfg": false
+      },
+      "pci_device_ids": [
+        "3182"
+      ],
+      "pci_vendor_id": "10de",
+      "policy": {
+        "cc_mode": "on",
+        "fabric_manager_required": true,
+        "host_bridge_policy": "exclude-cx7-smdl-sw_mng",
+        "passthrough_infiniband": false,
+        "passthrough_nvswitches": false,
+        "ppcie_mode": "off",
+        "reset_args": [
+          "--reset-with-sbr",
+          "--reset-after-cc-mode-switch"
+        ]
+      },
+      "qemu": {
+        "binary": "qemu-system-x86_64",
+        "cpu": "host,-avx10",
+        "distribution": "ubuntu:26.04",
+        "machine_type": "pc-q35-10.2",
+        "package": "qemu-system-x86",
+        "package_version": "1:10.2.1+ds-1ubuntu4",
+        "predictor_cpu": "max,phys-bits=46",
+        "upstream_version": "10.2.1"
+      },
+      "smbios": [],
+      "topology": {
+        "gpu_numa_nodes": [],
+        "host_numa_nodes": null,
+        "infiniband_count": 0,
+        "kind": "flat",
+        "nvlink_links_per_pair": 18,
+        "nvswitch_count": 0
+      },
+      "status": "uncharacterized",
+      "vram_mib": 294912
+    }
+  ],
+  "schema": "chutes.gpu-tdx-launch-profiles",
+  "version": 1
+}

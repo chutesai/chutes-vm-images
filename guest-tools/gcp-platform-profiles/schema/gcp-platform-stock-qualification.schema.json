@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The stock observations of one profile or era. Its status (stock-qualified or provisional) is derived by gcp-platform-profile.py, never stored.",
+  "properties": {
+    "observations": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "image_initial_state": {
+            "enum": [
+              "none",
+              "set"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "study-raw-log",
+              "stock-capture"
+            ]
+          },
+          "log_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "observed_uefi_sha384": {
+            "pattern": "^[0-9a-f]{96}$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stock_image": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "zone": {
+            "pattern": "^[a-z]+-[a-z]+[0-9]+-[a-z]$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "image_initial_state",
+          "kind",
+          "log_sha256",
+          "observed_uefi_sha384",
+          "stock_image",
+          "zone"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "schema": {
+      "const": "chutes.gcp-platform-stock-qualification.v1"
+    },
+    "subject": {
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$",
+      "type": "string"
+    },
+    "subject_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "observations",
+    "schema",
+    "subject",
+    "subject_sha256"
+  ],
+  "title": "GCP platform stock qualification",
+  "type": "object"
+}

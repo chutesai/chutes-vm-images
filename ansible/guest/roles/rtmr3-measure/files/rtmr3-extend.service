@@ -1,0 +1,21 @@
+[Unit]
+Description=Extend and verify the TDX runtime measurement chain
+After=local-fs.target systemd-modules-load.service chutes-config-volume.service
+Before=network-pre.target network.target network-online.target
+Before=attestation-service-init.service attestation-service.service
+Before=chutes-agent.service
+Before=chutes-gpu-mode-gate.service chutes-gpu-device-cdi.service
+Before=chutes-gpu-platform.target chutes-gpu-miner.target
+FailureAction=poweroff-force
+OnFailure=poweroff.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/sbin/modprobe tdx_guest
+ExecStart=/usr/local/sbin/rtmr3-extend-runtime
+RemainAfterExit=yes
+TimeoutStartSec=300
+ExecStopPost=/bin/sh -c 'if [ "$SERVICE_RESULT" != "success" ]; then systemctl --no-block poweroff; fi'
+
+[Install]
+WantedBy=multi-user.target

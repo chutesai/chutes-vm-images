@@ -1,0 +1,9 @@
+# ansible/guest/roles/cosign/defaults/main.yml
+#
+# The pinned cosign release the chute image signature checks run (tasks/install-cosign.yml, which
+# cpu-tee-vm.yml and gpu-tee-vm.yml include).
+
+# Pinned for deterministic builds; v2.6.3 is a v2 security patch (CVE-2026-39395), and v2 avoids v3's
+# bundle-format changes (cosign verify --key behaves the same).
+cosign_version: "2.6.3"
+cosign_amd64_deb_sha256: "3c5ca64d02d9af45586bdca78cf85ce138881c1a60450871f0438e50070b6e4b"

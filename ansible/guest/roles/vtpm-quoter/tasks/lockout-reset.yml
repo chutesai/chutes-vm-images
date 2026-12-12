@@ -1,0 +1,18 @@
+---
+# The managed GCP SEV-SNP image's once-per-boot vTPM dictionary-attack lockout reset
+# (chutes-vtpm-quote --reset-lockout), ordered before every quoter unit; stage 0 runs the reset in
+# its own service instead.
+
+- name: Install the vTPM lockout reset unit
+  ansible.builtin.copy:
+    src: chutes-vtpm-lockout-reset.service
+    dest: /etc/systemd/system/chutes-vtpm-lockout-reset.service
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable the vTPM lockout reset unit (runs at boot, not during the build)
+  ansible.builtin.systemd:
+    name: chutes-vtpm-lockout-reset.service
+    enabled: true
+    daemon_reload: true

@@ -1,0 +1,19 @@
+[Unit]
+Description=Configure nvidia-persistenced for the NVSwitch topology
+Documentation=man:nvidia-smi(1) man:nvidia-persistenced(1)
+# No dev-nvidia0.device dependency: systemd never sees that device, so a wait would expire at 90 s.
+After=local-fs.target systemd-modules-load.service systemd-udev-trigger.service
+RequiresMountsFor=/tmp
+Before=nvidia-persistenced.service
+DefaultDependencies=no
+# No Condition*=: a missing device or driver fails this unit and nvidia-persistenced with it.
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/nvidia-persistenced-config.sh
+# Above the script's own bounded waits (udev settle 30 s, driver binding 30 s).
+TimeoutStartSec=90
+
+[Install]
+WantedBy=multi-user.target

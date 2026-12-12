@@ -1,0 +1,10 @@
+.venv/
+out/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+**/*.log
+**/*.qcow2
+**/*.raw

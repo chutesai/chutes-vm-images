@@ -1,0 +1,220 @@
+---
+# Immutable owner lifecycle shared by CPU and the explicit GPU owner build.
+- name: Require explicit measured BYOVM trust and immutable entrypoint
+  ansible.builtin.assert:
+    that:
+      - chutes_managed_control_url is match('^https://[A-Za-z0-9.-]+(:[0-9]+)?$')
+      - chutes_vm_application_entrypoint is match('^/opt/application/[A-Za-z0-9_./-]+$')
+      - chutes_vm_launch_key_id is match('^[a-f0-9]{64}$')
+      - chutes_validator_pubkey_src | length > 0
+      - chutes_vm_api_ca_src | length > 0
+      - not (debug_build | default(false) | bool)
+      - not (storage_node | default(false))
+      - not (gpu | default(false) | bool) or (gpu_artifact | default(false) | bool)
+      - not (gpu_artifact | default(false) | bool) or (tee_type == 'tdx' and (chutes_byovm | default(false) | bool))
+      - provider in ['bare-metal', 'baremetal']
+- name: Require the explicit application import binding
+  ansible.builtin.assert:
+    that:
+      - chutes_vm_application_sha256 is match('^[0-9a-f]{64}$')
+  when: chutes_vm_application_src | length > 0
+- name: Validate the explicit application source tree before copying
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ role_path }}/files/validate-application-entrypoint.py"
+      - --application-dir
+      - "{{ chutes_vm_application_src }}"
+      - --expected-sha256
+      - "{{ chutes_vm_application_sha256 }}"
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  when: chutes_vm_application_src | length > 0
+- name: Create the immutable application directory
+  ansible.builtin.file:
+    path: /opt/application
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: chutes_vm_application_src | length > 0
+- name: Import only the explicitly selected application directory
+  ansible.builtin.copy:
+    src: "{{ chutes_vm_application_src }}/"
+    dest: /opt/application/
+    owner: root
+    group: root
+    mode: preserve
+    directory_mode: '0755'
+    local_follow: false
+    follow: false
+  when: chutes_vm_application_src | length > 0
+- name: Verify copied application bytes and modes against the build input
+  ansible.builtin.command:
+    argv:
+      - /opt/chutes-guest/venv/bin/python
+      - -c
+      - "{{ lookup('ansible.builtin.file', role_path + '/files/validate-application-entrypoint.py') }}"
+      - --application-dir
+      - /opt/application
+      - --expected-sha256
+      - "{{ chutes_vm_application_sha256 }}"
+  changed_when: false
+  when: chutes_vm_application_src | length > 0
+- name: Verify application entrypoint before measurement and sealing
+  ansible.builtin.command:
+    argv:
+      - /opt/chutes-guest/venv/bin/python
+      - -c
+      - "{{ lookup('ansible.builtin.file', role_path + '/files/validate-application-entrypoint.py') }}"
+      - "{{ chutes_vm_application_entrypoint }}"
+  changed_when: false
+- name: Create measured VM configuration directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop: [/etc/chutes-vm, /etc/chutes-vm/validator-launch.d, /opt/chutes-vm-guest, /opt/chutes-agent]
+- name: Copy guest integration and existing registration code
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: preserve
+  loop:
+    - src: "{{ playbook_dir }}/../../../src/chutes-vm-guest/chutes_vm_guest"
+      dest: /opt/chutes-vm-guest/
+    - src: "{{ playbook_dir }}/../../../src/chutes-agent/chutes_agent"
+      dest: /opt/chutes-agent/
+# Owner volumes are LUKS2 with integrity and chutes-vm-guest.service cannot load modules, so load
+# dm_crypt and dm_integrity at boot.
+- name: Load owner scratch and persistent SCSI disk drivers before lifecycle startup
+  ansible.builtin.copy:
+    content: "scsi_mod\nvirtio_scsi\nsd_mod\ndm_crypt\ndm_integrity\n"
+    dest: /etc/modules-load.d/chutes-vm-data.conf
+    owner: root
+    group: root
+    mode: '0644'
+- name: Create owner initramfs hook directory before normal sealing
+  ansible.builtin.file:
+    path: /etc/initramfs-tools/hooks
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+- name: Bundle and load owner SCSI drivers in the normally regenerated initramfs
+  ansible.builtin.copy:
+    src: chutes-vm-scsi-hook
+    dest: /etc/initramfs-tools/hooks/chutes-vm-scsi
+    owner: root
+    group: root
+    mode: '0755'
+- name: Bake validator launch key for offline boot verification
+  ansible.builtin.copy:
+    src: "{{ chutes_validator_pubkey_src }}"
+    dest: "/etc/chutes-vm/validator-launch.d/{{ chutes_vm_launch_key_id }}.pub"
+    owner: root
+    group: root
+    mode: '0644'
+- name: Bake independent managed TLS authority
+  ansible.builtin.copy:
+    src: "{{ chutes_vm_api_ca_src }}"
+    dest: /etc/chutes-vm/api-ca.pem
+    owner: root
+    group: root
+    mode: '0644'
+- name: Bake VM policy
+  ansible.builtin.copy:
+    content: "{{ {'managed_control_url':chutes_managed_control_url,'api_ca_path':'/etc/chutes-vm/api-ca.pem','launch_key_directory':'/etc/chutes-vm/validator-launch.d','minimum_key_epoch':chutes_vm_launch_key_epoch,'provision_public_key_path':'/etc/chutes-provision/validator.pub','dns_server':'8.8.8.8','ssh_enabled':chutes_vm_ssh_enabled | default(false) | bool,'private_mounts_enabled':private_mounts | default(false) | bool,'mount_key_timeout_seconds':1800} | combine({'gpu_enabled':true} if (gpu_artifact | default(false) | bool) else {}) | to_json }}\n"
+    dest: /etc/chutes-vm/config.json
+    mode: '0644'
+    owner: root
+    group: root
+- name: Ensure non-administrative GPU device groups exist
+  ansible.builtin.group:
+    name: "{{ item }}"
+    system: true
+    state: present
+  loop: [video, render]
+  when: gpu_artifact | default(false) | bool
+- name: Create application account without administrative groups
+  ansible.builtin.user:
+    name: chutes-vm-app
+    uid: 1000
+    non_unique: true
+    groups: "{{ 'video,render' if gpu_artifact | default(false) | bool else '' }}"
+    append: false
+    password_lock: false
+    password: "*"
+    shell: /bin/bash
+    create_home: true
+- name: Install VM lifecycle units
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: '0644'
+  loop: [chutes-vm-boot-gate.service, chutes-vm-guest.service, chutes-vm-ssh.service]
+- name: Install measured application sandbox
+  ansible.builtin.template:
+    src: chutes-vm-app.service.j2
+    dest: /etc/systemd/system/chutes-vm-app.service
+    mode: '0644'
+- name: Mask alternative agent and provisioning identities after their installers
+  # systemctl mask cannot replace regular unit files in /etc/systemd/system; keep the build SSH
+  # connection up until finalization.
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}"
+    src: /dev/null
+    state: link
+    force: true
+    follow: false
+    owner: root
+    group: root
+  loop: [chutes-agent.service, chutes-provision.service, attestation-service.service, attestation-service-init.service, chutes-config-volume.service, chutes-ingress-policy.service, chutes-scratch.service, ssh.service, ssh.socket]
+- name: Mask every alternative GPU platform lifecycle on an owner image
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}"
+    src: /dev/null
+    state: link
+    force: true
+    follow: false
+    owner: root
+    group: root
+  loop:
+    - chutes-gpu-config-mount.service
+    - chutes-gpu-mode-gate.service
+    - chutes-gpu-device-cdi.service
+    - chutes-gpu-attestation-ready.service
+    - chutes-gpu-online-registration.service
+    - chutes-gpu-prerequisites.target
+    - chutes-gpu-platform.target
+  when: gpu_artifact | default(false) | bool
+- name: Create the owner GPU lifecycle dependency directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/chutes-vm-guest.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: gpu_artifact | default(false) | bool
+- name: Order owner GPU verification after the normal NVIDIA driver services
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/chutes-vm-guest.service.d/40-gpu-driver.conf
+    content: |
+      [Unit]
+      Requires=nvidia-persistenced.service
+      After=nvidia-persistenced.service nvidia-fabricmanager.service
+    owner: root
+    group: root
+    mode: '0644'
+  when: gpu_artifact | default(false) | bool
+- name: Enable VM lifecycle without starting it in the builder
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    daemon_reload: true
+  loop: [chutes-vm-boot-gate.service, chutes-vm-guest.service]

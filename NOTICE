@@ -1,0 +1,101 @@
+chutes-vm-images
+Copyright Chutes Global Corp (https://chutes.ai)
+
+This repository is licensed under the PolyForm Shield License 1.0.0 (LICENSE,
+https://polyformproject.org/licenses/shield/1.0.0), except the parts below, which keep their own
+licence. The paths that come from other Chutes repositories link into the git submodules under
+external/, whose recorded commits name the source repository and commit of each.
+
+nvevidence/
+    The GPU evidence command-line tool, based on work by Kyle Widmann.
+    MIT License, Copyright (c) 2025 Kyle Widmann: nvevidence/LICENSE.
+
+src/chutes-guest-common/chutes_guest_common/bip39_english.txt
+tests/fixtures/key-vault-guest-common/bip39_english.txt
+    The BIP-39 English wordlist, bip-0039/english.txt of https://github.com/bitcoin/bips,
+    unmodified. BIP 39, by Marek Palatinus, Pavol Rusnak, Aaron Voisine and Sean Bowe, is
+    published under the MIT License:
+
+    Copyright (c) 2013 Marek Palatinus, Pavol Rusnak, Aaron Voisine, Sean Bowe
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+    and associated documentation files (the "Software"), to deal in the Software without
+    restriction, including without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+    Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all copies or
+    substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+    BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+    NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+    DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+firmware/patches/amd-sev-checked/
+    Changes to EDK II (https://github.com/tianocore/edk2, tag edk2-stable202605), from
+    chutes-guest-boot (https://github.com/chutesai/chutes-guest-boot).
+    BSD-2-Clause-Patent, EDK II's licence: LICENSES/BSD-2-Clause-Patent.txt.
+
+firmware/OVMF.inteltdx.fd, firmware/OVMF.amdsev.fd, firmware/OVMF.amdsev.1g.fd
+    Builds of EDK II (the two OVMF.amdsev files with the patches above).
+    BSD-2-Clause-Patent: LICENSES/BSD-2-Clause-Patent.txt. They also contain:
+    - OpenSSL (CryptoPkg/Library/OpensslLib/openssl, commit
+      aea7aaf2abb04789f5868cbabec406ea43aa84bf), which all three builds compile
+      (OpensslLibCrypto): Apache License 2.0, LICENSES/Apache-2.0-OpenSSL.txt (the LICENSE.txt
+      of that commit);
+    - the LZMA SDK decompressor (MdeModulePkg/Library/LzmaCustomDecompressLib): public domain.
+
+guest-tools/kernel/patches/
+    Changes to the Linux kernel as Ubuntu packages it (linux 7.0.0-30.30, linux-hwe-7.0
+    7.0.0-28.28~24.04.1), from chutes-guest-boot.
+    GPL-2.0-only, the Linux kernel's licence: LICENSES/GPL-2.0-only.txt.
+
+guest-tools/tdx-measure/
+    The platform predictor of chutes-tdx-measure (https://github.com/chutesai/chutes-tdx-measure,
+    platform-predictor/), a fork of fortanix/tdx-measure.
+    Apache License 2.0: guest-tools/tdx-measure/LICENSE and guest-tools/tdx-measure/NOTICE.
+
+src/chutes-attest/
+    chutes-attest (https://github.com/chutesai/chutes-attest). Chutes code under the PolyForm
+    Shield License 1.0.0, except the three certificates its publishers issued, embedded unchanged
+    as the verifier's trust roots (src/chutes-attest/NOTICE):
+    - intel_root.py: the Intel SGX Provisioning Certification Root CA certificate, published by
+      Intel;
+    - gcp_vtpm.py: the GCE EK/AK CA root certificate, published by Google;
+    - gce_endorsement.py: the GCE confidential-computing TCB root certificate
+      (GCE-cc-tcb-root_1), published by Google.
+
+tests/fixtures/containers_common_seccomp/seccomp.json
+    The default seccomp profile of containers/common (https://github.com/containers/common), as
+    Ubuntu's golang-github-containers-common 0.66.0+ds2-3 package ships it (PROVENANCE.json in
+    the same directory names the package and its digest), included unchanged as a test vector.
+    Apache License 2.0.
+
+tests/fixtures/gcp_platform_profiles/, tests/fixtures/gcp_vtpm_logs/
+    Event logs (CCEL and vTPM logs) captured from Chutes' Google Cloud Confidential VM instances.
+    They record measurements of Google's guest firmware and are included unchanged as test
+    vectors.
+
+tests/fixtures/gcp_dbx/dbxupdate_x64.bin
+    The UEFI forbidden-signature database update that Ubuntu ships, signed by Microsoft, included
+    unchanged as a test vector.
+
+src/chutes-sandbox*/, and the sandbox test helpers and fixtures under tests/unit/sandbox/ and
+tests/fixtures/ that link into external/chutes-sandbox-runtime
+    chutes-sandbox-runtime (https://github.com/chutesai/chutes-sandbox-runtime). Chutes code under
+    the PolyForm Shield License 1.0.0, except the third-party test vectors its NOTICE names
+    (external/chutes-sandbox-runtime/NOTICE), among them
+    tests/fixtures/gvisor/workload-seccomp-1.21.0.json, the workload seccomp profile that
+    prepare-workload-seccomp.py derives from the containers/common profile above (Apache License
+    2.0).
+
+tests/assets/snp/
+    SEV-SNP attestation reports and certificate tables captured from Chutes' Google Cloud
+    Confidential VM instances; the tables hold the VCEK, ASK and ARK certificates published by AMD.
+    Included unchanged as test vectors.
+
+The images these recipes build also contain Ubuntu, the Python packages pinned in src/poetry.lock
+and the build-input locks, NVIDIA's GPU software on GPU images, and the other packages the locks
+pin, each under its own licence.

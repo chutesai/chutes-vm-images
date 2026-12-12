@@ -1,0 +1,114 @@
+#!/bin/sh
+# Mount an encrypted, integrity-protected, ephemeral scratch volume for chute container storage.
+# LUKS2 aes-xts-plain64 + hmac(sha256) with a per-boot key and detached header in guest memory only:
+# the host sees ciphertext, tampering reads as EIO, data is gone after reboot. No freshness within a
+# boot (a replayed sector is not detected) unless CHUTES_SCRATCH_TAGS=memory, which keeps the
+# dm-integrity tags in guest memory (32 bytes per 4 KiB block written).
+log() {
+    echo "chutes-scratch: $*" >&2
+}
+
+log "starting encrypted scratch setup"
+
+case "${CHUTES_SCRATCH_TAGS:-}" in
+    "")
+        TAGS_FLAG=""
+        ;;
+    memory)
+        TAGS_FLAG="--in-memory-tags"
+        log "integrity tags in guest memory (CHUTES_SCRATCH_TAGS=memory)"
+        # A missing loop driver surfaces as the helper's refusal.
+        modprobe loop 2>/dev/null || true
+        ;;
+    *)
+        log "FAILED: CHUTES_SCRATCH_TAGS=${CHUTES_SCRATCH_TAGS} is neither unset nor memory"
+        exit 1
+        ;;
+esac
+
+# dm-crypt and dm-integrity, best-effort: a missing module surfaces as the helper's refusal.
+if modprobe dm_crypt 2>/dev/null; then
+    log "dm_crypt module loaded"
+else
+    log "warning: modprobe dm_crypt non-zero (built-in, or module missing - cryptsetup will tell us)"
+fi
+if modprobe dm_integrity 2>/dev/null; then
+    log "dm_integrity module loaded"
+else
+    log "warning: modprobe dm_integrity non-zero (built-in, or module missing - cryptsetup will tell us)"
+fi
+
+# Scratch device, first match: the host launcher's disk (virtio-chutes-storage), a sandbox-class
+# GCP data disk (google-chutes-scratch), then the in-image chutes-scratch partition.
+udevadm settle --timeout=30 2>/dev/null || true
+SCRATCH=""
+i=0
+while [ "$i" -lt 10 ]; do
+    if [ -b /dev/disk/by-id/virtio-chutes-storage ]; then
+        SCRATCH="/dev/disk/by-id/virtio-chutes-storage"
+        break
+    fi
+    if [ -f /etc/chutes-gpu/artifact-source.json ]; then
+        udevadm settle --timeout=5 2>/dev/null || sleep 1
+        i=$((i + 1))
+        continue
+    fi
+    if [ -b /dev/disk/by-id/google-chutes-scratch ]; then
+        SCRATCH="/dev/disk/by-id/google-chutes-scratch"
+        break
+    fi
+    if [ -b /dev/disk/by-partlabel/chutes-scratch ]; then
+        SCRATCH="/dev/disk/by-partlabel/chutes-scratch"
+        break
+    fi
+    SCRATCH="$(blkid -t PARTLABEL=chutes-scratch -o device 2>/dev/null || true)"
+    [ -n "$SCRATCH" ] && [ -b "$SCRATCH" ] && break
+    SCRATCH=""
+    udevadm settle --timeout=5 2>/dev/null || sleep 1
+    i=$((i + 1))
+done
+if [ -z "$SCRATCH" ] || [ ! -b "$SCRATCH" ]; then
+    log "FAILED: no scratch device (no virtio-chutes-storage disk, google-chutes-scratch disk or chutes-scratch partition)"
+    log "lsblk: $(lsblk -o NAME,SIZE,TYPE,PARTLABEL,FSTYPE 2>/dev/null | tr '\n' ';')"
+    log "by-id: $(ls /dev/disk/by-id/ 2>/dev/null | tr '\n' ' ')"
+    log "by-partlabel: $(ls /dev/disk/by-partlabel/ 2>/dev/null | tr '\n' ' ')"
+    exit 1
+fi
+log "scratch device = $SCRATCH"
+
+# On bare metal the in-image partition sits on the read-only shared root disk: refuse it here.
+if [ "$(blockdev --getro "$SCRATCH" 2>/dev/null || echo 1)" != "0" ]; then
+    log "FAILED: scratch device $SCRATCH is read-only (per-TD writable disk not attached?)"
+    exit 1
+fi
+
+# The helper formats and opens the device (per-boot key, memfd header) and asserts the mappings.
+# -B: no __pycache__ in the measured /opt tree before rtmr3-extend runs.
+if ! out=$(/opt/chutes-guest/venv/bin/python -B -m chutes_guest_common.ephemeral_volume --device "$SCRATCH" --mapper chutes-scratch $TAGS_FLAG 2>&1); then
+    log "FAILED: ephemeral volume: ${out}"
+    exit 1
+fi
+log "integrity dm-crypt opened at /dev/mapper/chutes-scratch"
+
+# Fresh ext4 each boot (the scratch is ephemeral). lazy_itable_init=0 writes every inode table now,
+# so ext4 never reads a never-written (untagged) block of this integrity volume.
+if ! out=$(mkfs.ext4 -q -F -O project,quota -E quotatype=prjquota,lazy_itable_init=0 /dev/mapper/chutes-scratch 2>&1); then
+    log "FAILED: mkfs.ext4: ${out}"
+    exit 1
+fi
+log "mkfs.ext4 done"
+
+mkdir -p /var/lib/containers
+if ! out=$(mount -o nosuid,nodev,prjquota,errors=remount-ro /dev/mapper/chutes-scratch /var/lib/containers 2>&1); then
+    log "FAILED: mount: ${out}"
+    exit 1
+fi
+log "encrypted integrity scratch mounted at /var/lib/containers"
+
+# Podman's image-copy directory (the default /var/tmp is RAM), charged to the image-store quota.
+# 0711 outside the 0700 graph root: runc opens a user-namespaced container root from it.
+if ! out=$(install -d -m 0711 -o root -g root /var/lib/containers/tmp 2>&1); then
+    log "FAILED: image-copy directory: ${out}"
+    exit 1
+fi
+log "image-copy directory /var/lib/containers/tmp on the scratch"

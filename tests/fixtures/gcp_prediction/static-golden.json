@@ -1,0 +1,226 @@
+{
+ "PCR8": [
+  {
+   "digest": "EEDF20EE43B93D1954265A54665B30E6D13561181083FE94324EB1BC95A742F6",
+   "type": 13,
+   "what": "grub_cmd: search.fs_uuid 58730f49-a379-4a4c-9b3e-89878d8e74e9 root"
+  },
+  {
+   "digest": "97A14107305BBDB5EEA84815AB8DDFF21028CFAF65F09178EBF3CAB85803B6A2",
+   "type": 13,
+   "what": "grub_cmd: set prefix=(hd0,gpt16)/grub"
+  },
+  {
+   "digest": "7BAB9FBE716A627D300C67B6C28F2B6CD0ACA9B3182B76C992F23D40D2466B67",
+   "type": 13,
+   "what": "grub_cmd: configfile (hd0,gpt16)/grub/grub.cfg"
+  },
+  {
+   "digest": "D3A793F471B6BFE8D783F5E629314CAD4763D48986A8CD4DF25475334B40F49B",
+   "type": 13,
+   "what": "grub_cmd: set timeout=0"
+  },
+  {
+   "digest": "3A118940BF2675007DF3368CB6D45CF2756F328D3E75DAF69A971DD21BD1BC58",
+   "type": 13,
+   "what": "grub_cmd: set default=0"
+  },
+  {
+   "digest": "8C805752EE0B207FDE560DD97724123C420A0D41CD9B2E96D265FE3AFB04F417",
+   "type": 13,
+   "what": "grub_cmd: menuentry chutes {\n\tlinux /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity module.sig_enforce=1 systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\tinitrd /initrd.img-7.0.0-28-generic\n}"
+  },
+  {
+   "digest": "A856720A5ED9F96D7108529D581633E5513BBC792B773E854DEEC33D45112786",
+   "type": 13,
+   "what": "grub_cmd: setparams chutes"
+  },
+  {
+   "digest": "3E09F590235EC9AFF8DF7E7E00D68BFBAFC8CF02E144D50874BF5FE024BB9658",
+   "type": 13,
+   "what": "grub_cmd: linux /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity module.sig_enforce=1 systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service"
+  },
+  {
+   "digest": "062923BCA24E238BEF6A643699C06C03C4BE436CB7F4A693BFAC618F5555E89C",
+   "type": 13,
+   "what": "kernel_cmdline: /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity module.sig_enforce=1 systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service"
+  },
+  {
+   "digest": "60FF94707DD4ADB0EC5BD886C20C4BB9547BF9E485143949A2FA398F36458157",
+   "type": 13,
+   "what": "grub_cmd: initrd /initrd.img-7.0.0-28-generic"
+  }
+ ],
+ "PCR9": [
+  {
+   "digest": "7B25CA19BD9943380D63B0D90B58F85D4614703C3682591E271729A028EE7142",
+   "type": 13,
+   "what": "(hd0,gpt15)/EFI/ubuntu/grub.cfg"
+  },
+  {
+   "digest": "7B25CA19BD9943380D63B0D90B58F85D4614703C3682591E271729A028EE7142",
+   "type": 13,
+   "what": "(hd0,gpt15)/EFI/ubuntu/grub.cfg"
+  },
+  {
+   "digest": "AEF695413D1A1B9EAFF753A15512D0BA79E23E5524033EEC20C7A1C7C20EB1C4",
+   "type": 13,
+   "what": "(hd0,gpt16)/grub/x86_64-efi/command.lst"
+  },
+  {
+   "digest": "32FC7F5DE8C0A5DC0B1E7EB609CA31A77EB3475539E1D97A4543DCA1B9B26C57",
+   "type": 13,
+   "what": "(hd0,gpt16)/grub/x86_64-efi/fs.lst"
+  },
+  {
+   "digest": "1B766F38A94927FE9B7BC1E809F0363E778E14C601E800FAEA271A2E75D3FC43",
+   "type": 13,
+   "what": "(hd0,gpt16)/grub/x86_64-efi/crypto.lst"
+  },
+  {
+   "digest": "46F888C52F36BAF9B62D60BC8D06426A314AAD5A0FF86A4362A91C2512A1DF9C",
+   "type": 13,
+   "what": "(hd0,gpt16)/grub/x86_64-efi/terminal.lst"
+  },
+  {
+   "digest": "68A39F4D0A3D5FC5304488FE71968FF5D5267DE4866A036184A8DE01FD41D629",
+   "type": 13,
+   "what": "(hd0,gpt16)/grub/grub.cfg"
+  },
+  {
+   "digest": "A2E220A57C0B38CA5434BA8373B140BB4C45C201644BCA2287DD4254EA0408DA",
+   "type": 13,
+   "what": "/vmlinuz-7.0.0-28-generic"
+  },
+  {
+   "digest": "CE1BB2C8E240923EE4DFDC2E9A5A9195F2335F748C7EBDD48A945BFF46194939",
+   "type": 13,
+   "what": "/initrd.img-7.0.0-28-generic"
+  },
+  {
+   "digest": "510A1D2A2B1E61F2CAD4A9D8B291D302D59A365C8CC9556EFA6101B096914622",
+   "type": 6,
+   "what": "Linux EFI stub: LoadOptions"
+  },
+  {
+   "digest": "CE1BB2C8E240923EE4DFDC2E9A5A9195F2335F748C7EBDD48A945BFF46194939",
+   "type": 6,
+   "what": "Linux EFI stub: Linux initrd"
+  }
+ ],
+ "RTMR2": [
+  {
+   "digest": "053357EA65185F010B8CAA1FC265CFD5E80C7CC781254FA3F1E5EA9D345A87003CF761472A2F0423F15297F55CFE248F",
+   "type": 13,
+   "what": "MokList"
+  },
+  {
+   "digest": "80EE2571334A57BF90238D21964447E542079D4805FA87887817A97DCB720906683A09B1AC634C76C0C0BE1177F76110",
+   "type": 13,
+   "what": "MokListX"
+  },
+  {
+   "digest": "8D2CE87D86F55FCFAB770A047B090DA23270FA206832DFEA7E0C946FFF451F819ADD242374BE551B0D6318ED6C7D41D8",
+   "type": 13,
+   "what": "MokListTrusted"
+  },
+  {
+   "digest": "9183D3C00A0E1BBA381E08E32481AADE12E3B11B0472DCCBD9F569A7C988434DA1FA543ED7FE6F3DEE8CB2AA5D7D614E",
+   "type": 13,
+   "what": "(hd0,gpt15)/EFI/ubuntu/grub.cfg"
+  },
+  {
+   "digest": "9183D3C00A0E1BBA381E08E32481AADE12E3B11B0472DCCBD9F569A7C988434DA1FA543ED7FE6F3DEE8CB2AA5D7D614E",
+   "type": 13,
+   "what": "(hd0,gpt15)/EFI/ubuntu/grub.cfg"
+  },
+  {
+   "digest": "AF4512F55CE5FF9CB80B6EA95925F80ABC203E39E9F3EEE2C36B0026BC982AD66AB16E58908D8838678B32A9A1DA6CA2",
+   "type": 13,
+   "what": "grub_cmd: search.fs_uuid 58730f49-a379-4a4c-9b3e-89878d8e74e9 root"
+  },
+  {
+   "digest": "3998B46AA4561C52C3E3B07E57C03127A4ACC2B65A72764F9EE9DAF3AE0EDC64CEE435A0BC1254E074D86E0E7E68E59C",
+   "type": 13,
+   "what": "grub_cmd: set prefix=(hd0,gpt16)/grub"
+  },
+  {
+   "digest": "EB772B276DC07EE8822910FF74EE3D36D2AF0A66C0202046EC5AED537BCDD2373E7468C6DDA47C1E38CC6A6B70B3673C",
+   "type": 13,
+   "what": "(hd0,gpt16)/grub/x86_64-efi/command.lst"
+  },
+  {
+   "digest": "73E17C3EA36DEA576F107728630B937F74006954F2BE9143EB124B76706173D7D9A68C32E7C90F74B0FF5CED89603914",
+   "type": 13,
+   "what": "(hd0,gpt16)/grub/x86_64-efi/fs.lst"
+  },
+  {
+   "digest": "C7D01AE51404411A65B0D26A601A01D63B914E7477825D5ECD87840A36434C6BD956725441B82A66B6581C36BD38FAD4",
+   "type": 13,
+   "what": "(hd0,gpt16)/grub/x86_64-efi/crypto.lst"
+  },
+  {
+   "digest": "800824FD124DF10EEAFD6BBA36C596C33AFBB527E3006B58C19FADCED47B03C8AE92F89EF3CAEF2346B3BD545CFDD8DE",
+   "type": 13,
+   "what": "(hd0,gpt16)/grub/x86_64-efi/terminal.lst"
+  },
+  {
+   "digest": "35976C7215488F26B8F07C250919CECDB5DDAABA8A27D7402E30533488152E7A8392BEBDD55F401B2D12554F6A6E7D96",
+   "type": 13,
+   "what": "grub_cmd: configfile (hd0,gpt16)/grub/grub.cfg"
+  },
+  {
+   "digest": "B5D55AA2B63AF003FB1083D757F194AEE08238A709C572A81C67F652B83C574F8D7C511B7176A9A87DB859BF204B7A13",
+   "type": 13,
+   "what": "(hd0,gpt16)/grub/grub.cfg"
+  },
+  {
+   "digest": "54836D3465339DB08F1FC8C7CC2630918A486CA4447F416DD5A267E337308F07B898C6DD7A2586A382AC40917F1AC222",
+   "type": 13,
+   "what": "grub_cmd: set timeout=0"
+  },
+  {
+   "digest": "6BF6242F8EB0CA7217C6E3A5D4C6A62E5858440264E84696CD67306EF2DB8CF625952D5FD9061DAADEFD181039479740",
+   "type": 13,
+   "what": "grub_cmd: set default=0"
+  },
+  {
+   "digest": "CE3A033973641D57F14A15F3B4EF0852F031276032CF322E419FE0D48A56638DE1F5FE47C10C792B0B880F37F47E4DDD",
+   "type": 13,
+   "what": "grub_cmd: menuentry chutes {\n\tlinux /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity module.sig_enforce=1 systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\tinitrd /initrd.img-7.0.0-28-generic\n}"
+  },
+  {
+   "digest": "B9D1DD83FEDE172FCFA05FE760B863E10CF7F8AE585C4042B3BE6129C7DC94E9E59FFBD9F7E6EA04159FFA5684642E05",
+   "type": 13,
+   "what": "grub_cmd: setparams chutes"
+  },
+  {
+   "digest": "6EEBC243202C6FE211E8111FD2D6511C12C9D319267420DB8F49E8930D0CC8EA07BB41046AB7512001F90F0CD5D8723E",
+   "type": 13,
+   "what": "grub_cmd: linux /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity module.sig_enforce=1 systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service"
+  },
+  {
+   "digest": "CF8A735E4AB802E2997B79C010DD119332C9BABA4B819332B7C0914849E3DFC1B33F97A3E34CCB25B481E07785CD4317",
+   "type": 13,
+   "what": "/vmlinuz-7.0.0-28-generic"
+  },
+  {
+   "digest": "2DD3D06F840318012274CCD7AF35E377D393D7CF31F42359CB70369C4854AD5F82FCE3F7621F17394DCF1575C235B828",
+   "type": 13,
+   "what": "kernel_cmdline: /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity module.sig_enforce=1 systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service"
+  },
+  {
+   "digest": "F5E12670D36F7BAB03DBA2A31F90FD3343863C1BF1A9FF2E5A2F82F75F83F1CF6A341C87CFED722CA94792DC110E62E7",
+   "type": 13,
+   "what": "grub_cmd: initrd /initrd.img-7.0.0-28-generic"
+  },
+  {
+   "digest": "D61E25B9409CDFC9DB0431AD5F4AF0A45F876B8D8B619F608ACCE3AAA6BE30E63BF390BDFE9E3033A0C0D0FC65B966F0",
+   "type": 13,
+   "what": "/initrd.img-7.0.0-28-generic"
+  }
+ ],
+ "grub_cfg": "set timeout=0\nset default=0\nmenuentry 'chutes' {\n\tlinux /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity module.sig_enforce=1 systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\tinitrd /initrd.img-7.0.0-28-generic\n}\n",
+ "kernel_cmdline": "root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity module.sig_enforce=1 systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service",
+ "kernel_release": "7.0.0-28-generic"
+}

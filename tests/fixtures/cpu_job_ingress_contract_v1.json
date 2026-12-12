@@ -1,0 +1,87 @@
+{
+  "chute_ports": {
+    "attestation": 8002,
+    "logging": 8001,
+    "primary": 8000
+  },
+  "env": {
+    "CHUTES_PORT_HTTP_8888": "8888",
+    "CHUTES_PORT_TCP_2202": "2202",
+    "CHUTES_PORT_TCP_8080": "8080",
+    "CHUTES_PORT_UDP_9999": "9999"
+  },
+  "expected_port_mappings": [
+    {
+      "default": false,
+      "external_port": 8888,
+      "internal_port": 8888,
+      "proto": "HTTP"
+    },
+    {
+      "default": false,
+      "external_port": 2202,
+      "internal_port": 2202,
+      "proto": "TCP"
+    },
+    {
+      "default": false,
+      "external_port": 8080,
+      "internal_port": 8080,
+      "proto": "TCP"
+    },
+    {
+      "default": false,
+      "external_port": 9999,
+      "internal_port": 9999,
+      "proto": "UDP"
+    }
+  ],
+  "job_ports": [
+    {
+      "port": 8888,
+      "proto": "http"
+    },
+    {
+      "port": 9999,
+      "proto": "udp"
+    },
+    {
+      "port": 2202,
+      "proto": "tcp"
+    },
+    {
+      "port": 8080,
+      "proto": "tcp"
+    }
+  ],
+  "overlay_ip": "10.66.0.1",
+  "owner_secrets_response": {
+    "secrets": {
+      "jupyter_token": "fixture-token"
+    },
+    "server_id": "chute-fixture"
+  },
+  "publish_args": [
+    "-p",
+    "10.66.0.1:2202:2202/tcp",
+    "-p",
+    "10.66.0.1:8080:8080/tcp",
+    "-p",
+    "10.66.0.1:8888:8888/tcp",
+    "-p",
+    "10.66.0.1:9999:9999/udp"
+  ],
+  "publish_args_unenforced": [
+    "-p",
+    "127.0.0.1:2202:2202/tcp",
+    "-p",
+    "127.0.0.1:8080:8080/tcp",
+    "-p",
+    "127.0.0.1:8888:8888/tcp",
+    "-p",
+    "127.0.0.1:9999:9999/udp"
+  ],
+  "schema": "chutes.cpu-job-ingress-contract",
+  "version": 1,
+  "workload_rules": "flush set inet chutes_ingress workload_tcp\nflush set inet chutes_ingress workload_udp\nadd element inet chutes_ingress workload_tcp { 2202, 8080, 8888 }\nadd element inet chutes_ingress workload_udp { 9999 }\n"
+}

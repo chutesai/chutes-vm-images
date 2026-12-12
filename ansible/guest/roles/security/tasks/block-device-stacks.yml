@@ -1,0 +1,47 @@
+---
+# The block-device stacks owner-VM stage 0 also purges (lvm2, mdadm, btrfs-progs, bcache-tools,
+# multipath-tools, open-iscsi): their udev rules and units would assemble, scan or activate whatever
+# metadata the host puts on an attached disk. No managed image uses them. The purge refuses to run
+# when apt would remove anything besides them and the ubuntu-server metapackages that name them.
+- name: Purge the block-device stacks a managed image does not use
+  ansible.builtin.shell: |
+    set -euo pipefail
+    stacks=(lvm2 mdadm btrfs-progs bcache-tools multipath-tools open-iscsi)
+    installed=()
+    for package in "${stacks[@]}"; do
+      status=$(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null || true)
+      if [ "$status" = installed ]; then installed+=("$package"); fi
+    done
+    if [ -z "${installed[*]-}" ]; then
+      echo "none installed"
+      exit 0
+    fi
+    removals=$(apt-get -s purge "${installed[@]}" | awk '$1 == "Purg" {print $2}' | sort -u)
+    extra=$(comm -23 <(printf '%s\n' "$removals") \
+      <(printf '%s\n' "${stacks[@]}" ubuntu-server ubuntu-server-minimal | sort -u))
+    if [ -n "$extra" ]; then
+      echo "the purge would also remove: $(printf '%s ' $extra)" >&2
+      exit 1
+    fi
+    DEBIAN_FRONTEND=noninteractive apt-get -y purge "${installed[@]}"
+    echo "purged: ${installed[*]}"
+  args:
+    executable: /bin/bash
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  register: security_block_device_purge
+  changed_when: "'purged:' in security_block_device_purge.stdout"
+
+- name: Require none of the block-device stacks to remain installed
+  ansible.builtin.shell: |
+    set -euo pipefail
+    for package in lvm2 mdadm btrfs-progs bcache-tools multipath-tools open-iscsi; do
+      status=$(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null || true)
+      if [ -n "$status" ] && [ "$status" != not-installed ]; then
+        echo "$package is still present ($status)" >&2
+        exit 1
+      fi
+    done
+  args:
+    executable: /bin/bash
+  changed_when: false

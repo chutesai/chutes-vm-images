@@ -1,0 +1,22 @@
+[tool.poetry]
+name = "chutes-guest-common"
+version = "0.1.0"
+description = "Shared modules of the Chutes guest packages"
+authors = ["Chutes <support@chutes.ai>"]
+license = "LicenseRef-PolyForm-Shield-1.0.0"
+readme = "README.md"
+packages = [{include = "chutes_guest_common"}]
+
+[tool.poetry.dependencies]
+python = ">=3.12,<3.15"
+pydantic = "^2.11.7"
+pydantic-settings = "^2.10.1"
+fastapi = ">=0.110.1,<0.111.0"
+uvicorn = "^0.37.0"
+loguru = "^0.7.3"
+orjson = "^3.11.3"
+bittensor-wallet = "^4.0.1"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

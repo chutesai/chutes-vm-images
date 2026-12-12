@@ -1,0 +1,43 @@
+---
+# owner-vm-seed: the Ubuntu 26.04 owner-OS seed in the stage-0 verity root
+# (/usr/share/chutes-owner-vm/seed.ext4), which a first claim copies into the owner volume. systemd
+# networking, openssh-server, Docker, AppArmor and apt; no Chutes agent, cloud-init or kernel.
+
+owner_vm_seed_suite: resolute
+owner_vm_seed_os: ubuntu-26.04
+owner_vm_seed_epoch: 1700000000
+owner_vm_seed_work: /var/tmp/owner-vm-seed
+owner_vm_seed_output: /usr/share/chutes-owner-vm/seed.ext4
+# Free space for the copy itself (the seed is grown to the owner volume at a first claim).
+owner_vm_seed_headroom_percent: 15
+owner_vm_seed_packages:
+  - systemd
+  - systemd-sysv
+  - systemd-resolved
+  - systemd-timesyncd
+  - udev
+  - dbus
+  - netplan.io
+  - openssh-server
+  - docker.io
+  - apparmor
+  - ca-certificates
+  - iproute2
+  - iptables
+  - nftables
+  - iputils-ping
+  - kmod
+  - apt
+  - gnupg
+  - curl
+  - less
+  - vim-tiny
+  - tzdata
+  - bash-completion
+  - e2fsprogs
+  - ubuntu-keyring
+  # Without the device-mapper udev rules the owner OS's udev drops /dev/mapper/owner-root (its root).
+  - dmsetup
+# The owner's apt sources (the public archive, not the build's snapshot).
+owner_vm_seed_archive: http://archive.ubuntu.com/ubuntu
+owner_vm_seed_security: http://security.ubuntu.com/ubuntu

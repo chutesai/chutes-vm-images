@@ -1,0 +1,12 @@
+---
+# cleanup-build-vm: cloud-init state, the infiniband config service and a filesystem trim, for every
+# build.
+
+- name: Cleanup infiniband-config service
+  ansible.builtin.include_tasks: cleanup-infiniband-config-service.yml
+
+- name: Cleanup cloud-init
+  ansible.builtin.include_tasks: cleanup-cloud-init.yml
+
+- name: Cleanup build artefacts and trim filesystem
+  ansible.builtin.include_tasks: cleanup-build.yml

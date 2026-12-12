@@ -1,0 +1,99 @@
+#!/bin/sh
+# /etc/initramfs-tools/scripts/init-premount/verity-open
+# Open the dm-verity root before the real root mounts (root hash from the measured cmdline); any
+# failure powers off. This script is outside the verity root: verifiers must pin RTMR1/RTMR2 (SNP:
+# the launch digest) as well as RTMR3.
+
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case $1 in prereqs) prereqs; exit 0;; esac
+
+. /scripts/functions
+
+handle_failure() {
+    log_failure_msg "dm-verity open failed: $1"
+    echo "VERITY-OPEN-FAILED: $1" > /dev/kmsg 2>/dev/null || true
+    sleep 10
+    poweroff -f
+    # poweroff -f never returns in the initramfs; if it did, park rather than fall through.
+    while :; do
+        sleep 60
+    done
+}
+
+log_begin_msg "dm-verity: opening verified root"
+
+modprobe dm-verity 2>/dev/null || true
+
+# Root hash from the measured cmdline.
+ROOTHASH=""
+for arg in $(cat /proc/cmdline); do
+    case "$arg" in
+        verity.roothash=*) ROOTHASH="${arg#verity.roothash=}" ;;
+    esac
+done
+[ -n "$ROOTHASH" ] || handle_failure "verity.roothash missing from kernel cmdline"
+
+# Give udev a moment to populate by-label / by-partlabel symlinks.
+udevadm settle --timeout=10 2>/dev/null || sleep 2
+
+DATA_DEV="$(blkid -L chutes-root 2>/dev/null || true)"
+HASH_DEV="/dev/disk/by-partlabel/chutes-hash"
+[ -b "$HASH_DEV" ] || HASH_DEV="$(blkid -t PARTLABEL=chutes-hash -o device 2>/dev/null || true)"
+
+[ -b "$DATA_DEV" ] || handle_failure "verity data partition (label chutes-root) not found"
+[ -b "$HASH_DEV" ] || handle_failure "verity hash partition (partlabel chutes-hash) not found"
+
+# --panic-on-corruption is required, never downgraded (the build checks the bundled veritysetup).
+veritysetup open --help 2>&1 | grep -q -- '--panic-on-corruption' \
+    || handle_failure "veritysetup lacks --panic-on-corruption (refusing weaker non-panic open)"
+# I/O errors must be fatal too: --error-as-corruption, else --panic-on-error, else the kernel table
+# step below, else power off.
+VERITY_HELP="$(veritysetup open --help 2>&1 || true)"
+if printf '%s\n' "$VERITY_HELP" | grep -q -- '--error-as-corruption'; then
+    ERROR_FLAG="--error-as-corruption"
+elif printf '%s\n' "$VERITY_HELP" | grep -q -- '--panic-on-error'; then
+    ERROR_FLAG="--panic-on-error"
+else
+    ERROR_FLAG=""
+fi
+if [ -n "$ERROR_FLAG" ]; then
+    veritysetup open "$DATA_DEV" verity-root "$HASH_DEV" "$ROOTHASH" --panic-on-corruption "$ERROR_FLAG" \
+        || handle_failure "veritysetup open (panic-on-corruption, $ERROR_FLAG) failed (root hash mismatch or device error)"
+else
+    # Kernel table step: reload the opened table with panic_on_corruption panic_on_error (Linux 6.12+)
+    # and read it back; it must be exactly the expected table. Every refusal powers off.
+    command -v dmsetup >/dev/null 2>&1 \
+        || handle_failure "veritysetup lacks --error-as-corruption and --panic-on-error and dmsetup is missing (refusing an open where I/O errors are not fatal)"
+    veritysetup open "$DATA_DEV" verity-root "$HASH_DEV" "$ROOTHASH" --panic-on-corruption \
+        || handle_failure "veritysetup open (panic-on-corruption, kernel table step) failed (root hash mismatch or device error)"
+    VERITY_TABLE="$(dmsetup table verity-root)" \
+        || handle_failure "dmsetup table verity-root failed (kernel table step)"
+    set -f
+    # Word-split on purpose: <start> <length> verity <version> <data> <hash> <data block size>
+    # <hash block size> <data blocks> <hash start> <algorithm> <root hash> <salt> 1 panic_on_corruption
+    set -- $VERITY_TABLE
+    set +f
+    [ "$#" -eq 15 ] && [ "$1" = 0 ] && [ "$3" = verity ] && [ "${12}" = "$ROOTHASH" ] \
+        && [ "${14}" = 1 ] && [ "${15}" = panic_on_corruption ] \
+        || handle_failure "verity-root is not the expected panic-on-corruption open (kernel table step): $VERITY_TABLE"
+    EXPECTED_TABLE="$1 $2 verity $4 $5 $6 $7 $8 $9 ${10} ${11} $ROOTHASH ${13} 2 panic_on_corruption panic_on_error"
+    dmsetup reload verity-root --readonly \
+        --table "$1 $2 verity $4 $DATA_DEV $HASH_DEV $7 $8 $9 ${10} ${11} $ROOTHASH ${13} 2 panic_on_corruption panic_on_error" \
+        || handle_failure "dmsetup reload verity-root failed (kernel table step: the kernel refused the panic_on_error table or its devices)"
+    dmsetup resume verity-root \
+        || handle_failure "dmsetup resume verity-root failed (kernel table step)"
+    VERITY_TABLE="$(dmsetup table verity-root)" \
+        || handle_failure "dmsetup table verity-root failed after the reload (kernel table step)"
+    set -f
+    set -- $VERITY_TABLE
+    set +f
+    [ "$*" = "$EXPECTED_TABLE" ] \
+        || handle_failure "the live verity-root table is not the expected panic_on_corruption panic_on_error table (kernel table step): $VERITY_TABLE"
+    log_success_msg "dm-verity: kernel table step: verity-root carries panic_on_corruption panic_on_error"
+fi
+
+[ -b /dev/mapper/verity-root ] || handle_failure "/dev/mapper/verity-root not created"
+
+log_success_msg "dm-verity: verified root opened"
+exit 0

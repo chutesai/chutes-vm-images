@@ -1,0 +1,87 @@
+- name: Download exact Intel TDX attestation runtime
+  ansible.builtin.get_url:
+    url: "https://download.01.org/intel-sgx/sgx_repo/ubuntu/pool/main/libs/libtdx-attest/libtdx-attest_1.26.100.1-resolute1_amd64.deb"
+    dest: /tmp/libtdx-attest.deb
+    checksum: "sha256:aca96adcf3a652a3685cd07be1748cfd1f4a976f21e56dda629ac00e6e3af36d"
+    mode: '0644'
+
+- name: Download exact Intel TDX attestation development package
+  ansible.builtin.get_url:
+    url: "https://download.01.org/intel-sgx/sgx_repo/ubuntu/pool/main/devel/libtdx-attest-dev/libtdx-attest-dev_1.26.100.1-resolute1_amd64.deb"
+    dest: /tmp/libtdx-attest-dev.deb
+    checksum: "sha256:585a7f76fd2411a78bfc4e70848e4d0b58406dcc96f02bacc1d73ce9b99428fa"
+    mode: '0644'
+
+- name: Install exact Intel TDX attestation runtime
+  ansible.builtin.apt:
+    deb: /tmp/libtdx-attest.deb
+    state: present
+
+- name: Install exact Intel TDX attestation headers
+  ansible.builtin.apt:
+    deb: /tmp/libtdx-attest-dev.deb
+    state: present
+
+- name: Install quote generator build toolchain from the Ubuntu snapshot
+  ansible.builtin.apt:
+    name: build-essential
+    state: present
+
+- name: Configure TDX attestation port
+  ansible.builtin.lineinfile:
+    path: /etc/tdx-attest.conf
+    line: "port=4050"
+    create: yes
+    mode: '0644'
+
+- name: Create TDX quote generator source file
+  ansible.builtin.copy:
+    content: |
+      {{ lookup('file', 'files/tdx-quote-generator.c') }}
+    dest: "/tmp/tdx-quote-generator.c"
+    mode: '0644'
+
+- name: Compile TDX quote generator with TDX libraries
+  ansible.builtin.shell: |
+    gcc -o tdx-quote-generator tdx-quote-generator.c \
+      -I/usr/include \
+      -ltdx_attest \
+      -L/usr/lib/x86_64-linux-gnu
+  args:
+    chdir: /tmp
+    creates: /tmp/tdx-quote-generator
+
+- name: Install TDX quote generator binary
+  ansible.builtin.copy:
+    src: /tmp/tdx-quote-generator
+    dest: /usr/bin/tdx-quote-generator
+    mode: '0755'
+    group: tdx-attest
+    remote_src: yes
+
+- name: Remove temporary source and binary files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /tmp/libtdx-attest.deb
+    - /tmp/libtdx-attest-dev.deb
+    - /tmp/tdx-quote-generator.c
+    - /tmp/tdx-quote-generator
+
+- name: Add udev rule for tdx_guest device
+  ansible.builtin.lineinfile:
+    path: /etc/udev/rules.d/99-tdx-guest.rules
+    line: 'KERNEL=="tdx_guest", GROUP="tdx-attest", MODE="0660"'
+    create: yes
+    mode: '0644'
+
+- name: Reload udev rules (will only apply at runtime when device exists)
+  ansible.builtin.command: udevadm control --reload-rules
+  changed_when: false
+  failed_when: false  # Don't fail if udev service isn't available
+
+- name: Trigger udev to apply rules (will only apply at runtime when device exists)
+  ansible.builtin.command: udevadm trigger
+  changed_when: false
+  failed_when: false  # Don't fail if device doesn't exist yet

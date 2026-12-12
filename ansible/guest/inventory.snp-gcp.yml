@@ -1,0 +1,36 @@
+---
+# inventory.snp-gcp.yml: AMD SEV-SNP CPU-only guest image for Google Cloud (N2D/Milan).
+# Use with: ansible-playbook -i inventory.snp-gcp.yml playbooks/cpu-tee-vm.yml
+#
+# Disk-boot dm-verity image with the vTPM quoter built in: the SNP report on GCP measures only
+# Google's firmware, so image identity is the vTPM PCRs, predicted from the sealed disk.
+# host-tools/scripts/export-gce-image.sh exports it as a GCE image.
+all:
+  children:
+    vm:
+      hosts: # Dynamically populated by the run-vm role
+    host:
+      hosts:
+        localhost:
+          ansible_connection: local
+
+  vars:
+    ansible_user: "{{ lookup('env', 'USER') }}"
+
+    cpu_only: true
+    apt_mirror: "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z"
+    attestation_standalone: true
+    build_env: "snp-gcp"
+    debug_build: false
+
+    # --- AMD SEV-SNP on GCP ---
+    tee_type: "sev-snp"
+    provider: "gcp"
+
+    guest_ssh_keys: []
+
+    # The measured validator identity (build inputs, never host-supplied).
+    validator_socket_url: "wss://ws.chutes.ai"
+    validator_registry: "registry.chutes.ai"
+    validator: "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+    prime_wait_timeout: 300

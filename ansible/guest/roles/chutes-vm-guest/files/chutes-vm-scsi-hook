@@ -1,0 +1,11 @@
+#!/bin/sh
+# Owner scratch and data disks share the measured SCSI controller.
+set -e
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case $1 in prereqs) prereqs; exit 0;; esac
+
+. /usr/share/initramfs-tools/hook-functions
+force_load scsi_mod
+force_load virtio_scsi
+force_load sd_mod

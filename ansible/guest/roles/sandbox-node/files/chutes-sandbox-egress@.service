@@ -1,0 +1,39 @@
+[Unit]
+Description=Chutes sandbox %i egress service (allowlist, DoT, SNI/Host-checked broker)
+Requires=chutes-sandbox-egress@%i.socket
+# %i is the sandbox's object key: its sandbox id, whose sandboxd is chutes-sandboxd@%i, or a
+# prepared slot's token, whose sandboxd is chutes-sandboxd-warm@%i. Only one of the two exists for
+# any key; ordering after a unit that is not loaded is a no-op.
+After=chutes-sandbox-egress@%i.socket chutes-sandboxd@%i.service chutes-sandboxd-warm@%i.service
+
+[Service]
+# READY=1 only once sandboxd has accepted the link (its peer check) and recorded the service's first
+# health: the agent's start waits for it. A prepared slot's instance (a slot token) starts with the
+# slot and is READY once it waits, fenced, on the link socket its waiting sandboxd bound; that
+# sandboxd answers the start's handoff only once it accepted the link and recorded the first health.
+Type=notify
+NotifyAccess=main
+TimeoutStartSec=30
+Environment=PYTHONPATH=/opt/chutes-sandbox
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_sandbox_egress %i
+DynamicUser=yes
+SupplementaryGroups=chutes-sbx-egress
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# The service needs no device: a private /dev hides the TEE guest devices. The boot key, the
+# whole of configfs (as sandboxd), the TDX RTMR sysfs directory, the SEV-SNP guest device's sysfs
+# directory and each TPM's sysfs device directory (its PCRs; as sandboxd) are hidden too.
+PrivateDevices=yes
+InaccessiblePaths=/etc/attestation-service/certs /sys/kernel/config -/sys/class/misc/tdx_guest -/sys/class/misc/sev-guest -/sys/class/tpm/tpm0 -/sys/class/tpmrm/tpmrm0
+LimitCORE=0
+Restart=on-failure
+Slice=chutes-sandbox-egress.slice
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=chutes-sandbox-egress

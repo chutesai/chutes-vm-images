@@ -1,0 +1,5 @@
+---
+# Optional explicit application import. CPU images may retain a pre-baked app;
+# GPU owner builds supply the directory and its pipeline-derived binding.
+chutes_vm_application_src: ""
+chutes_vm_application_sha256: ""

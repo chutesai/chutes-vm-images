@@ -1,0 +1,237 @@
+---
+# chutes-provision for an owner-attestable instance: the owner pushes an SSH key and secrets over
+# the attested TLS channel. Runs from the guest venv; enabled, not started at build.
+
+- name: Require the validator public key (trust anchor for provisioning tokens)
+  ansible.builtin.assert:
+    that:
+      - chutes_validator_pubkey_src | length > 0
+    fail_msg: >-
+      chutes_validator_pubkey_src must point to the validator's launch-config PUBLIC key (PEM) to
+      build a user-instance image; provisioning tokens are verified against it (fail-closed).
+
+- name: Create chutes-provision application directory
+  ansible.builtin.file:
+    path: /opt/chutes-provision
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# The source travels as one tar packed from a controller copy with directories at 0755, so the
+# checkout's umask-dependent directory modes never reach the image.
+- name: Create a controller directory for the chutes-provision source archive
+  delegate_to: localhost
+  become: false
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: chutes-provision-source
+  register: chutes_provision_source_archive_dir
+
+- name: Stage the chutes-provision source on the controller (file modes kept)
+  delegate_to: localhost
+  become: false
+  ansible.builtin.command:
+    argv:
+      - cp
+      - -R
+      - --preserve=mode,timestamps
+      - --
+      - "{{ playbook_dir }}/../../../src/chutes-provision/chutes_provision"
+      - "{{ chutes_provision_source_archive_dir.path }}/"
+  changed_when: true
+
+- name: Set every staged chutes-provision directory to 0755 (the copy's directory mode)
+  delegate_to: localhost
+  become: false
+  ansible.builtin.command:
+    argv:
+      - find
+      - "{{ chutes_provision_source_archive_dir.path }}/chutes_provision"
+      - -type
+      - d
+      - -exec
+      - chmod
+      - "0755"
+      - "{}"
+      - +
+  changed_when: true
+
+- name: Pack the chutes-provision source on the controller
+  delegate_to: localhost
+  become: false
+  ansible.builtin.command:
+    argv:
+      - tar
+      - --owner=0
+      - --group=0
+      - --numeric-owner
+      - -cf
+      - "{{ chutes_provision_source_archive_dir.path }}/chutes-provision-source.tar"
+      - -C
+      - "{{ chutes_provision_source_archive_dir.path }}"
+      - chutes_provision
+  changed_when: true
+
+- name: Copy chutes-provision source
+  ansible.builtin.unarchive:
+    src: "{{ chutes_provision_source_archive_dir.path }}/chutes-provision-source.tar"
+    dest: /opt/chutes-provision/
+
+- name: Remove the controller's chutes-provision source archive
+  delegate_to: localhost
+  become: false
+  ansible.builtin.file:
+    path: "{{ chutes_provision_source_archive_dir.path }}"
+    state: absent
+
+- name: Validate chutes-provision imports against the guest venv
+  ansible.builtin.command:
+    cmd: >-
+      /opt/chutes-guest/venv/bin/python -c
+      "import chutes_provision.service, chutes_provision.token, chutes_provision.config, chutes_guest_common.wg_peer_state"
+  environment:
+    PYTHONPATH: /opt/chutes-provision
+  changed_when: false
+
+- name: Create chutes-provision config directory
+  ansible.builtin.file:
+    path: /etc/chutes-provision
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Provisioning tokens verify against this baked key, never one from metadata.
+- name: Bake the validator launch public key
+  ansible.builtin.copy:
+    src: "{{ chutes_validator_pubkey_src }}"
+    dest: /etc/chutes-provision/validator.pub
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install chutes-provision env file + systemd unit
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - { src: provision.env, dest: /etc/chutes-provision/provision.env }
+    - { src: chutes-provision.service, dest: /etc/systemd/system/chutes-provision.service }
+
+- name: Install guest administration only on the explicit maintenance-capable image
+  ansible.builtin.include_tasks: guest-login.yml
+  when: guest_login | default(false) | bool
+
+- name: Bake workload-only provisioning mode
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-provision/provision.env
+    regexp: '^PROVISION_WORKLOAD_ONLY='
+    line: "PROVISION_WORKLOAD_ONLY={{ 'true' if chutes_provision_workload_only | default(false) | bool else 'false' }}"
+
+# The service accepts a guest_ops token only with PROVISION_GUEST_LOGIN=true (its default is
+# false). A workload-only image refuses them already (PROVISION_WORKLOAD_ONLY).
+- name: Bake whether the image carries the guest login
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-provision/provision.env
+    regexp: '^PROVISION_GUEST_LOGIN='
+    line: "PROVISION_GUEST_LOGIN={{ 'true' if guest_login | default(false) | bool else 'false' }}"
+  when: not (chutes_provision_workload_only | default(false) | bool)
+
+# Handle absent/custom units without stopping the active build SSH connection.
+- name: Mask every guest SSH listener on a managed GPU workload image
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}"
+    src: /dev/null
+    state: link
+    force: true
+    follow: false
+    owner: root
+    group: root
+  loop:
+    - ssh.service
+    - ssh.socket
+    - chutes-ssh-hostkeys.service
+  when:
+    - gpu_artifact | default(false) | bool
+    - chutes_provision_workload_only | default(false) | bool
+
+- name: Create the GPU provisioning registration dependency directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/chutes-provision.service.d
+    state: directory
+    mode: "0755"
+  when:
+    - gpu_artifact | default(false) | bool
+    - chutes_provision_workload_only | default(false) | bool
+
+- name: Require authenticated GPU registration before owner provisioning starts
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/chutes-provision.service.d/30-gpu-registration.conf
+    content: |
+      [Unit]
+      Requires=chutes-gpu-online-registration.service
+      After=chutes-gpu-online-registration.service
+      [Service]
+      Environment=PROVISION_WORKLOAD_ONLY=true
+    mode: "0644"
+  when:
+    - gpu_artifact | default(false) | bool
+    - chutes_provision_workload_only | default(false) | bool
+
+# The chutes-ingress-policy role admits 8443, 8444 and, with the guest login, :22; ufw is never
+# enabled.
+
+- name: Install and check WireGuard userspace and tools (unless pinned)
+  ansible.builtin.include_tasks: wireguard.yml
+  when: not (cpu_pinned_runtime_installed | default(false) | bool)
+
+- name: Create the AppArmor local policy directory
+  ansible.builtin.file:
+    path: /etc/apparmor.d/local
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# AppArmor confines wg to /etc/wireguard; the boot key is in tmpfs and wireguard-go's socket in /run/wireguard.
+- name: Allow wg to use the guest boot key and userspace control sockets
+  ansible.builtin.blockinfile:
+    path: /etc/apparmor.d/local/wg
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+    marker: "# {mark} Chutes guest WireGuard"
+    block: |
+      owner @{run}/chutes-wg/private r,
+      owner @{run}/wireguard/ r,
+      owner @{run}/wireguard/*.sock rw,
+
+- name: Install the in-TEE WireGuard bring-up script + unit
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { src: chutes-wireguard-up.sh, dest: /opt/chutes-provision/chutes-wireguard-up.sh, mode: "0755" }
+    - { src: chutes-wireguard.service, dest: /etc/systemd/system/chutes-wireguard.service, mode: "0644" }
+
+# The WireGuard UDP port is admitted on the NIC by the chutes-ingress-policy ruleset.
+
+- name: Enable the in-TEE WireGuard endpoint (starts on boot, not during build)
+  ansible.builtin.systemd:
+    name: chutes-wireguard.service
+    enabled: true
+    daemon_reload: true
+
+- name: Enable chutes-provision (starts on boot, not during build)
+  ansible.builtin.systemd:
+    name: chutes-provision.service
+    enabled: true
+    daemon_reload: true

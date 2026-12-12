@@ -1,0 +1,928 @@
+{
+  "claims": [
+    {
+      "name": "protected-pcie-switch-slots",
+      "set": {
+        "expected_guest_nvswitch_slots": [
+          "0000:c1:00.0",
+          "0000:c2:00.0",
+          "0000:c3:00.0",
+          "0000:c4:00.0"
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "nvle-mode",
+      "set": {
+        "expected_multi_gpu_mode": "nvle"
+      },
+      "valid": true
+    },
+    {
+      "name": "switch-slots-with-nvle-mode",
+      "set": {
+        "expected_guest_nvswitch_slots": [
+          "0000:c1:00.0",
+          "0000:c2:00.0",
+          "0000:c3:00.0",
+          "0000:c4:00.0"
+        ],
+        "expected_multi_gpu_mode": "nvle"
+      },
+      "valid": false
+    },
+    {
+      "name": "mode-protected-pcie",
+      "set": {
+        "expected_multi_gpu_mode": "protected-pcie"
+      },
+      "valid": false
+    },
+    {
+      "name": "mode-none",
+      "set": {
+        "expected_multi_gpu_mode": "none"
+      },
+      "valid": false
+    },
+    {
+      "name": "switch-slots-empty",
+      "set": {
+        "expected_guest_nvswitch_slots": []
+      },
+      "valid": false
+    },
+    {
+      "name": "switch-slots-off-the-plan",
+      "set": {
+        "expected_guest_nvswitch_slots": [
+          "0000:c2:00.0",
+          "0000:c3:00.0"
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "switch-slots-overlapping-gpu-slots",
+      "set": {
+        "expected_guest_nvswitch_slots": [
+          "0000:81:00.0"
+        ]
+      },
+      "valid": false
+    }
+  ],
+  "multi_gpu_modes": [
+    "none",
+    "protected-pcie",
+    "nvle"
+  ],
+  "nvle_baseboard_gpu_count": 8,
+  "nvswitch_slot_plans": [
+    {
+      "nvswitch_count": 1,
+      "slots": [
+        "0000:c1:00.0"
+      ]
+    },
+    {
+      "nvswitch_count": 2,
+      "slots": [
+        "0000:c1:00.0",
+        "0000:c2:00.0"
+      ]
+    },
+    {
+      "nvswitch_count": 3,
+      "slots": [
+        "0000:c1:00.0",
+        "0000:c2:00.0",
+        "0000:c3:00.0"
+      ]
+    },
+    {
+      "nvswitch_count": 4,
+      "slots": [
+        "0000:c1:00.0",
+        "0000:c2:00.0",
+        "0000:c3:00.0",
+        "0000:c4:00.0"
+      ]
+    },
+    {
+      "nvswitch_count": 31,
+      "slots": [
+        "0000:c1:00.0",
+        "0000:c2:00.0",
+        "0000:c3:00.0",
+        "0000:c4:00.0",
+        "0000:c5:00.0",
+        "0000:c6:00.0",
+        "0000:c7:00.0",
+        "0000:c8:00.0",
+        "0000:c9:00.0",
+        "0000:ca:00.0",
+        "0000:cb:00.0",
+        "0000:cc:00.0",
+        "0000:cd:00.0",
+        "0000:ce:00.0",
+        "0000:cf:00.0",
+        "0000:d0:00.0",
+        "0000:d1:00.0",
+        "0000:d2:00.0",
+        "0000:d3:00.0",
+        "0000:d4:00.0",
+        "0000:d5:00.0",
+        "0000:d6:00.0",
+        "0000:d7:00.0",
+        "0000:d8:00.0",
+        "0000:d9:00.0",
+        "0000:da:00.0",
+        "0000:db:00.0",
+        "0000:dc:00.0",
+        "0000:dd:00.0",
+        "0000:de:00.0",
+        "0000:df:00.0"
+      ]
+    }
+  ],
+  "owner_claims": [
+    {
+      "name": "owner-switch-slots",
+      "set": {
+        "expected_guest_nvswitch_slots": [
+          "0000:c1:00.0"
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "owner-nvle-mode",
+      "set": {
+        "expected_multi_gpu_mode": "nvle"
+      },
+      "valid": false
+    }
+  ],
+  "profiles": [
+    {
+      "effective_multi_gpu_mode": "none",
+      "name": "none-pcie-only-active",
+      "profile": {
+        "candidate_gpu_counts": [
+          1,
+          2,
+          4,
+          8
+        ],
+        "fabric_manager_required": false,
+        "gpu_identifier": "rtxpro6000",
+        "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "pcie_only": true,
+        "profile_id": "rtxpro6000-8gpu",
+        "shapes": [
+          {
+            "gpu_count": 1,
+            "guest_pci_slot_map": [
+              "0000:81:00.0"
+            ],
+            "measurement_name": "gpu-platform-tdx-1.14.0-rtxpro6000-8gpu-1gpu-n0",
+            "memory_mib": 114688,
+            "mmio64_mib": 131072,
+            "scratch_gb": 350,
+            "shape_id": "rtxpro6000-8gpu-1gpu-n0",
+            "vcpus": 14
+          }
+        ],
+        "status": "active"
+      },
+      "valid": true
+    },
+    {
+      "effective_multi_gpu_mode": "protected-pcie",
+      "name": "protected-pcie-inactive",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": false,
+        "gpu_identifier": "h200",
+        "model": "NVIDIA H200",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitch_count": 4,
+        "pcie_only": false,
+        "profile_id": "h200-8gpu",
+        "shapes": [],
+        "status": "inactive"
+      },
+      "valid": true
+    },
+    {
+      "effective_multi_gpu_mode": "protected-pcie",
+      "name": "protected-pcie-active",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": false,
+        "gpu_identifier": "h200",
+        "model": "NVIDIA H200",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitch_count": 4,
+        "pcie_only": false,
+        "profile_id": "h200-8gpu",
+        "shapes": [
+          {
+            "gpu_count": 8,
+            "guest_nvswitch_slot_map": [
+              "0000:c1:00.0",
+              "0000:c2:00.0",
+              "0000:c3:00.0",
+              "0000:c4:00.0"
+            ],
+            "guest_pci_slot_map": [
+              "0000:81:00.0",
+              "0000:82:00.0",
+              "0000:83:00.0",
+              "0000:84:00.0",
+              "0000:a1:00.0",
+              "0000:a2:00.0",
+              "0000:a3:00.0",
+              "0000:a4:00.0"
+            ],
+            "measurement_name": "gpu-platform-tdx-1.14.0-h200-8gpu-8gpu-n00001111",
+            "memory_mib": 1990656,
+            "mmio64_mib": 2097152,
+            "scratch_gb": 2800,
+            "shape_id": "h200-8gpu-8gpu-n00001111",
+            "vcpus": 176
+          }
+        ],
+        "status": "active"
+      },
+      "valid": true
+    },
+    {
+      "effective_multi_gpu_mode": "nvle",
+      "name": "nvle-inactive",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": true,
+        "gpu_identifier": "b200",
+        "model": "NVIDIA B200",
+        "pcie_only": false,
+        "profile_id": "b200-8gpu",
+        "shapes": [],
+        "status": "inactive"
+      },
+      "valid": true
+    },
+    {
+      "effective_multi_gpu_mode": "nvle",
+      "name": "nvle-active",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": true,
+        "gpu_identifier": "b200",
+        "model": "NVIDIA B200",
+        "pcie_only": false,
+        "profile_id": "b200-8gpu",
+        "shapes": [
+          {
+            "gpu_count": 8,
+            "guest_pci_slot_map": [
+              "0000:81:00.0",
+              "0000:82:00.0",
+              "0000:83:00.0",
+              "0000:84:00.0",
+              "0000:a1:00.0",
+              "0000:a2:00.0",
+              "0000:a3:00.0",
+              "0000:a4:00.0"
+            ],
+            "measurement_name": "gpu-platform-tdx-1.14.0-b200-8gpu-8gpu-n00001111",
+            "memory_mib": 1990656,
+            "mmio64_mib": 2097152,
+            "scratch_gb": 2800,
+            "shape_id": "b200-8gpu-8gpu-n00001111",
+            "vcpus": 176
+          }
+        ],
+        "status": "active"
+      },
+      "valid": true
+    },
+    {
+      "name": "protected-pcie-pcie-only",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": false,
+        "gpu_identifier": "h200",
+        "model": "NVIDIA H200",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitch_count": 4,
+        "pcie_only": true,
+        "profile_id": "h200-8gpu",
+        "shapes": [],
+        "status": "inactive"
+      },
+      "rule": "a19",
+      "scope": "profile",
+      "valid": false
+    },
+    {
+      "name": "protected-pcie-host-fabric-manager",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": true,
+        "gpu_identifier": "h200",
+        "model": "NVIDIA H200",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitch_count": 4,
+        "pcie_only": false,
+        "profile_id": "h200-8gpu",
+        "shapes": [],
+        "status": "inactive"
+      },
+      "rule": "a19",
+      "scope": "profile",
+      "valid": false
+    },
+    {
+      "name": "protected-pcie-without-nvswitch-count",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": false,
+        "gpu_identifier": "h200",
+        "model": "NVIDIA H200",
+        "multi_gpu_mode": "protected-pcie",
+        "pcie_only": false,
+        "profile_id": "h200-8gpu",
+        "shapes": [],
+        "status": "inactive"
+      },
+      "rule": "a19",
+      "scope": "profile",
+      "valid": false
+    },
+    {
+      "name": "protected-pcie-nvswitch-count-beyond-the-plan",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": false,
+        "gpu_identifier": "h200",
+        "model": "NVIDIA H200",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitch_count": 32,
+        "pcie_only": false,
+        "profile_id": "h200-8gpu",
+        "shapes": [],
+        "status": "inactive"
+      },
+      "rule": "a19",
+      "scope": "profile",
+      "valid": false
+    },
+    {
+      "name": "protected-pcie-two-candidate-counts",
+      "profile": {
+        "candidate_gpu_counts": [
+          4,
+          8
+        ],
+        "fabric_manager_required": false,
+        "gpu_identifier": "h200",
+        "model": "NVIDIA H200",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitch_count": 4,
+        "pcie_only": false,
+        "profile_id": "h200-8gpu",
+        "shapes": [],
+        "status": "inactive"
+      },
+      "rule": "a19",
+      "scope": "profile",
+      "valid": false
+    },
+    {
+      "name": "protected-pcie-4gpu-shape",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": false,
+        "gpu_identifier": "h200",
+        "model": "NVIDIA H200",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitch_count": 4,
+        "pcie_only": false,
+        "profile_id": "h200-8gpu",
+        "shapes": [
+          {
+            "gpu_count": 4,
+            "guest_nvswitch_slot_map": [
+              "0000:c1:00.0",
+              "0000:c2:00.0",
+              "0000:c3:00.0",
+              "0000:c4:00.0"
+            ],
+            "guest_pci_slot_map": [
+              "0000:81:00.0",
+              "0000:82:00.0",
+              "0000:83:00.0",
+              "0000:84:00.0"
+            ],
+            "measurement_name": "gpu-platform-tdx-1.14.0-h200-8gpu-4gpu-n0000",
+            "memory_mib": 995328,
+            "mmio64_mib": 1048576,
+            "scratch_gb": 1400,
+            "shape_id": "h200-8gpu-4gpu-n0000",
+            "vcpus": 88
+          }
+        ],
+        "status": "active"
+      },
+      "rule": "a19",
+      "scope": "shape",
+      "valid": false
+    },
+    {
+      "name": "protected-pcie-shape-without-switch-map",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": false,
+        "gpu_identifier": "h200",
+        "model": "NVIDIA H200",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitch_count": 4,
+        "pcie_only": false,
+        "profile_id": "h200-8gpu",
+        "shapes": [
+          {
+            "gpu_count": 8,
+            "guest_pci_slot_map": [
+              "0000:81:00.0",
+              "0000:82:00.0",
+              "0000:83:00.0",
+              "0000:84:00.0",
+              "0000:a1:00.0",
+              "0000:a2:00.0",
+              "0000:a3:00.0",
+              "0000:a4:00.0"
+            ],
+            "measurement_name": "gpu-platform-tdx-1.14.0-h200-8gpu-8gpu-n00001111",
+            "memory_mib": 1990656,
+            "mmio64_mib": 2097152,
+            "scratch_gb": 2800,
+            "shape_id": "h200-8gpu-8gpu-n00001111",
+            "vcpus": 176
+          }
+        ],
+        "status": "active"
+      },
+      "rule": "a19",
+      "scope": "shape",
+      "valid": false
+    },
+    {
+      "name": "protected-pcie-switch-map-wrong-length",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": false,
+        "gpu_identifier": "h200",
+        "model": "NVIDIA H200",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitch_count": 4,
+        "pcie_only": false,
+        "profile_id": "h200-8gpu",
+        "shapes": [
+          {
+            "gpu_count": 8,
+            "guest_nvswitch_slot_map": [
+              "0000:c1:00.0",
+              "0000:c2:00.0",
+              "0000:c3:00.0"
+            ],
+            "guest_pci_slot_map": [
+              "0000:81:00.0",
+              "0000:82:00.0",
+              "0000:83:00.0",
+              "0000:84:00.0",
+              "0000:a1:00.0",
+              "0000:a2:00.0",
+              "0000:a3:00.0",
+              "0000:a4:00.0"
+            ],
+            "measurement_name": "gpu-platform-tdx-1.14.0-h200-8gpu-8gpu-n00001111",
+            "memory_mib": 1990656,
+            "mmio64_mib": 2097152,
+            "scratch_gb": 2800,
+            "shape_id": "h200-8gpu-8gpu-n00001111",
+            "vcpus": 176
+          }
+        ],
+        "status": "active"
+      },
+      "rule": "a19",
+      "scope": "shape",
+      "valid": false
+    },
+    {
+      "name": "protected-pcie-switch-map-off-the-plan",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": false,
+        "gpu_identifier": "h200",
+        "model": "NVIDIA H200",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitch_count": 4,
+        "pcie_only": false,
+        "profile_id": "h200-8gpu",
+        "shapes": [
+          {
+            "gpu_count": 8,
+            "guest_nvswitch_slot_map": [
+              "0000:c2:00.0",
+              "0000:c3:00.0",
+              "0000:c4:00.0",
+              "0000:c5:00.0"
+            ],
+            "guest_pci_slot_map": [
+              "0000:81:00.0",
+              "0000:82:00.0",
+              "0000:83:00.0",
+              "0000:84:00.0",
+              "0000:a1:00.0",
+              "0000:a2:00.0",
+              "0000:a3:00.0",
+              "0000:a4:00.0"
+            ],
+            "measurement_name": "gpu-platform-tdx-1.14.0-h200-8gpu-8gpu-n00001111",
+            "memory_mib": 1990656,
+            "mmio64_mib": 2097152,
+            "scratch_gb": 2800,
+            "shape_id": "h200-8gpu-8gpu-n00001111",
+            "vcpus": 176
+          }
+        ],
+        "status": "active"
+      },
+      "rule": "a19",
+      "scope": "shape",
+      "valid": false
+    },
+    {
+      "name": "protected-pcie-switch-map-overlapping-gpu-slots",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": false,
+        "gpu_identifier": "h200",
+        "model": "NVIDIA H200",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitch_count": 4,
+        "pcie_only": false,
+        "profile_id": "h200-8gpu",
+        "shapes": [
+          {
+            "gpu_count": 8,
+            "guest_nvswitch_slot_map": [
+              "0000:81:00.0",
+              "0000:c2:00.0",
+              "0000:c3:00.0",
+              "0000:c4:00.0"
+            ],
+            "guest_pci_slot_map": [
+              "0000:81:00.0",
+              "0000:82:00.0",
+              "0000:83:00.0",
+              "0000:84:00.0",
+              "0000:a1:00.0",
+              "0000:a2:00.0",
+              "0000:a3:00.0",
+              "0000:a4:00.0"
+            ],
+            "measurement_name": "gpu-platform-tdx-1.14.0-h200-8gpu-8gpu-n00001111",
+            "memory_mib": 1990656,
+            "mmio64_mib": 2097152,
+            "scratch_gb": 2800,
+            "shape_id": "h200-8gpu-8gpu-n00001111",
+            "vcpus": 176
+          }
+        ],
+        "status": "active"
+      },
+      "rule": "a19",
+      "scope": "shape",
+      "valid": false
+    },
+    {
+      "name": "nvswitch-count-on-a-none-profile",
+      "profile": {
+        "candidate_gpu_counts": [
+          1,
+          2,
+          4,
+          8
+        ],
+        "fabric_manager_required": false,
+        "gpu_identifier": "rtxpro6000",
+        "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "nvswitch_count": 4,
+        "pcie_only": true,
+        "profile_id": "rtxpro6000-8gpu",
+        "shapes": [
+          {
+            "gpu_count": 1,
+            "guest_pci_slot_map": [
+              "0000:81:00.0"
+            ],
+            "measurement_name": "gpu-platform-tdx-1.14.0-rtxpro6000-8gpu-1gpu-n0",
+            "memory_mib": 114688,
+            "mmio64_mib": 131072,
+            "scratch_gb": 350,
+            "shape_id": "rtxpro6000-8gpu-1gpu-n0",
+            "vcpus": 14
+          }
+        ],
+        "status": "active"
+      },
+      "rule": "a19",
+      "scope": "profile",
+      "valid": false
+    },
+    {
+      "name": "switch-map-on-a-none-shape",
+      "profile": {
+        "candidate_gpu_counts": [
+          1,
+          2,
+          4,
+          8
+        ],
+        "fabric_manager_required": false,
+        "gpu_identifier": "rtxpro6000",
+        "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "pcie_only": true,
+        "profile_id": "rtxpro6000-8gpu",
+        "shapes": [
+          {
+            "gpu_count": 1,
+            "guest_nvswitch_slot_map": [
+              "0000:c1:00.0"
+            ],
+            "guest_pci_slot_map": [
+              "0000:81:00.0"
+            ],
+            "measurement_name": "gpu-platform-tdx-1.14.0-rtxpro6000-8gpu-1gpu-n0",
+            "memory_mib": 114688,
+            "mmio64_mib": 131072,
+            "scratch_gb": 350,
+            "shape_id": "rtxpro6000-8gpu-1gpu-n0",
+            "vcpus": 14
+          }
+        ],
+        "status": "active"
+      },
+      "rule": "a19",
+      "scope": "shape",
+      "valid": false
+    },
+    {
+      "name": "explicit-none",
+      "profile": {
+        "candidate_gpu_counts": [
+          1,
+          2,
+          4,
+          8
+        ],
+        "fabric_manager_required": false,
+        "gpu_identifier": "rtxpro6000",
+        "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "multi_gpu_mode": "none",
+        "pcie_only": true,
+        "profile_id": "rtxpro6000-8gpu",
+        "shapes": [
+          {
+            "gpu_count": 1,
+            "guest_pci_slot_map": [
+              "0000:81:00.0"
+            ],
+            "measurement_name": "gpu-platform-tdx-1.14.0-rtxpro6000-8gpu-1gpu-n0",
+            "memory_mib": 114688,
+            "mmio64_mib": 131072,
+            "scratch_gb": 350,
+            "shape_id": "rtxpro6000-8gpu-1gpu-n0",
+            "vcpus": 14
+          }
+        ],
+        "status": "active"
+      },
+      "rule": "a19",
+      "scope": "profile",
+      "valid": false
+    },
+    {
+      "name": "explicit-nvle",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": true,
+        "gpu_identifier": "b200",
+        "model": "NVIDIA B200",
+        "multi_gpu_mode": "nvle",
+        "pcie_only": false,
+        "profile_id": "b200-8gpu",
+        "shapes": [],
+        "status": "inactive"
+      },
+      "rule": "a19",
+      "scope": "profile",
+      "valid": false
+    },
+    {
+      "name": "unknown-mode",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": true,
+        "gpu_identifier": "b200",
+        "model": "NVIDIA B200",
+        "multi_gpu_mode": "nvlink",
+        "pcie_only": false,
+        "profile_id": "b200-8gpu",
+        "shapes": [],
+        "status": "inactive"
+      },
+      "rule": "a19",
+      "scope": "profile",
+      "valid": false
+    },
+    {
+      "name": "nvle-without-host-fabric-manager",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": false,
+        "gpu_identifier": "b200",
+        "model": "NVIDIA B200",
+        "pcie_only": false,
+        "profile_id": "b200-8gpu",
+        "shapes": [],
+        "status": "inactive"
+      },
+      "rule": "d26-n1",
+      "scope": "profile",
+      "valid": false
+    },
+    {
+      "name": "nvle-candidate-counts-4-8",
+      "profile": {
+        "candidate_gpu_counts": [
+          4,
+          8
+        ],
+        "fabric_manager_required": true,
+        "gpu_identifier": "b200",
+        "model": "NVIDIA B200",
+        "pcie_only": false,
+        "profile_id": "b200-8gpu",
+        "shapes": [],
+        "status": "inactive"
+      },
+      "rule": "d26-n2",
+      "scope": "profile",
+      "valid": false
+    },
+    {
+      "name": "nvle-candidate-counts-4",
+      "profile": {
+        "candidate_gpu_counts": [
+          4
+        ],
+        "fabric_manager_required": true,
+        "gpu_identifier": "b200",
+        "model": "NVIDIA B200",
+        "pcie_only": false,
+        "profile_id": "b200-8gpu",
+        "shapes": [],
+        "status": "inactive"
+      },
+      "rule": "d26-n2",
+      "scope": "profile",
+      "valid": false
+    },
+    {
+      "name": "nvle-candidate-counts-16",
+      "profile": {
+        "candidate_gpu_counts": [
+          16
+        ],
+        "fabric_manager_required": true,
+        "gpu_identifier": "b200",
+        "model": "NVIDIA B200",
+        "pcie_only": false,
+        "profile_id": "b200-8gpu",
+        "shapes": [],
+        "status": "inactive"
+      },
+      "rule": "d26-n2",
+      "scope": "profile",
+      "valid": false
+    },
+    {
+      "name": "nvle-with-nvswitch-count",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": true,
+        "gpu_identifier": "b200",
+        "model": "NVIDIA B200",
+        "nvswitch_count": 2,
+        "pcie_only": false,
+        "profile_id": "b200-8gpu",
+        "shapes": [],
+        "status": "inactive"
+      },
+      "rule": "d26-n3",
+      "scope": "profile",
+      "valid": false
+    },
+    {
+      "name": "nvle-shape-with-switch-map",
+      "profile": {
+        "candidate_gpu_counts": [
+          8
+        ],
+        "fabric_manager_required": true,
+        "gpu_identifier": "b200",
+        "model": "NVIDIA B200",
+        "pcie_only": false,
+        "profile_id": "b200-8gpu",
+        "shapes": [
+          {
+            "gpu_count": 8,
+            "guest_nvswitch_slot_map": [
+              "0000:c1:00.0",
+              "0000:c2:00.0"
+            ],
+            "guest_pci_slot_map": [
+              "0000:81:00.0",
+              "0000:82:00.0",
+              "0000:83:00.0",
+              "0000:84:00.0",
+              "0000:a1:00.0",
+              "0000:a2:00.0",
+              "0000:a3:00.0",
+              "0000:a4:00.0"
+            ],
+            "measurement_name": "gpu-platform-tdx-1.14.0-b200-8gpu-8gpu-n00001111",
+            "memory_mib": 1990656,
+            "mmio64_mib": 2097152,
+            "scratch_gb": 2800,
+            "shape_id": "b200-8gpu-8gpu-n00001111",
+            "vcpus": 176
+          }
+        ],
+        "status": "active"
+      },
+      "rule": "d26-n3",
+      "scope": "shape",
+      "valid": false
+    }
+  ],
+  "refused_nvswitch_counts": [
+    0,
+    32,
+    -1,
+    true,
+    "4"
+  ],
+  "schema": "chutes.gpu-platform-fabric-vectors",
+  "version": 1
+}

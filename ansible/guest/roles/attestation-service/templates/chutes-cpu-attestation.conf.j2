@@ -1,0 +1,32 @@
+{#- Runtime events (chutes-runtime-events/v1): on an image with them and a platform with a runtime
+    register (TDX; Google Cloud SEV-SNP's vTPM), the front also serves /runtime-events/event-log.
+    Without them the file renders exactly as it did before the route existed. -#}
+{%- set runtime_events_route = (chutes_runtime_events | default(false) | string | lower) == 'true'
+      and ((tee_type | default('tdx')) == 'tdx' or (provider | default('')) == 'gcp') -%}
+# Managed CPU images: the measured TCP front of the attestation socket. Owner/verifier routes only
+# (/health and the TEE's public quote routes{{ ' and the runtime event log' if runtime_events_route else '' }}) over TLS 1.3 with the per-boot attested
+# certificate; GET only, 1 request/s per client (burst 3), 1 KiB bodies, 5 s timeouts; else 404.
+limit_req_zone $binary_remote_addr zone=chutes_cpu_attestation:1m rate=1r/s;
+server {
+    listen 0.0.0.0:{{ attestation_user_port | default(8443) }} ssl;
+    listen [::]:{{ attestation_user_port | default(8443) }} ssl;
+    ssl_certificate /etc/attestation-service/certs/server.crt;
+    ssl_certificate_key /etc/attestation-service/certs/server.key;
+    ssl_protocols TLSv1.3;
+    client_max_body_size 1k;
+    client_header_timeout 5s;
+    client_body_timeout 5s;
+    keepalive_timeout 5s;
+    access_log off;
+    location ~ ^/(health|{{ 'tdx/(quote|event-log)' if (tee_type | default('tdx')) == 'tdx' else ('snp/(report|cert-chain)' ~ ('|vtpm/(quote|event-log)' if (provider | default('')) == 'gcp' else '')) }}{{ '|runtime-events/event-log' if runtime_events_route else '' }})$ {
+        limit_except GET { deny all; }
+        limit_req zone=chutes_cpu_attestation burst=3 nodelay;
+        proxy_pass http://unix:/run/attestation-service/attestation.sock;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 120s;
+        proxy_send_timeout 5s;
+    }
+    location / { return 404; }
+}

@@ -1,0 +1,25 @@
+{
+  "observations": [
+    {
+      "date": "2026-11-01",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "1b3762f1282bb0a4164c4259497ed12e35957b1aecf3355db0706f2f28811970",
+      "observed_uefi_sha384": "624ac419f063f0d17a261e6ba512174cd174194ffd06e72531dce3514ec7e148aa876331b95dfa20cd4341004b280fb1",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-a"
+    },
+    {
+      "date": "2026-11-01",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "1b3762f1282bb0a4164c4259497ed12e35957b1aecf3355db0706f2f28811970",
+      "observed_uefi_sha384": "624ac419f063f0d17a261e6ba512174cd174194ffd06e72531dce3514ec7e148aa876331b95dfa20cd4341004b280fb1",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-c"
+    }
+  ],
+  "schema": "chutes.gcp-platform-stock-qualification.v1",
+  "subject": "tdx-c3-standard-4-acpi3-pd1-detached",
+  "subject_sha256": "43888adbad4d3bb8243a5f19154648f123bdf26a733b0578bfd9ff98f2250c7c"
+}

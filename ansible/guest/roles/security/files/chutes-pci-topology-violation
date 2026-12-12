@@ -1,0 +1,14 @@
+#!/bin/bash
+# /usr/local/sbin/chutes-pci-topology-violation: udev RUN+= target of the PCI topology lock; an
+# NVIDIA add/remove after arming is a host re-plug, so power off.
+# systemctl --force poweroff, because udevd's sandbox lets AF_UNIX through but kills reboot(2);
+# poweroff -f remains for a non-udev invocation.
+ACTION_SEEN="${ACTION:-unknown}"
+DEVPATH_SEEN="${DEVPATH:-unknown}"
+PCI_ID_SEEN="${PCI_ID:-unknown}"
+echo "CHUTES-PCI-TOPOLOGY-VIOLATION: action=${ACTION_SEEN} devpath=${DEVPATH_SEEN} pci_id=${PCI_ID_SEEN}: powering off" > /dev/kmsg 2>/dev/null || true
+if systemctl --no-block --force poweroff; then
+    exit 0
+fi
+poweroff -f
+exit 1

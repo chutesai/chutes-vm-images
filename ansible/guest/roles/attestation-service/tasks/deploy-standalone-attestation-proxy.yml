@@ -1,0 +1,59 @@
+---
+# GPU images: nginx serves the bounded owner/verifier allowlist on TCP 8443 in front of the Unix socket.
+- name: Remove the nginx default site (nothing else is served on this image)
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+
+# Per TEE: TDX serves tdx/(quote|event-log), SEV-SNP snp/report; never both.
+- name: Install bounded independent owner evidence endpoint on the same boot TLS key
+  ansible.builtin.copy:
+    src: "{{ 'sev-snp/chutes-owner-evidence.conf' if (tee_type | default('tdx')) == 'sev-snp' else 'standalone-proxy/chutes-owner-evidence.conf' }}"
+    dest: /etc/nginx/conf.d/chutes-owner-evidence.conf
+    owner: root
+    group: root
+    mode: '0644'
+  when: attestation_owner_access | default(false)
+
+- name: Ensure the nginx drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/system/nginx.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Order nginx after the boot-time attestation cert and service
+  ansible.builtin.copy:
+    src: standalone-proxy/nginx-chutes-attestation-proxy.conf
+    dest: /etc/systemd/system/nginx.service.d/10-chutes-attestation-proxy.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Enable nginx for the standalone attestation proxy
+  ansible.builtin.systemd:
+    name: nginx
+    enabled: true
+    daemon_reload: true
+
+# Validate the server block against a throwaway cert so a syntax error fails the build: the IPv4
+# listen moves to a loopback test port and the [::] line is deleted (nginx refuses a duplicate listen).
+- name: Validate the standalone attestation proxy nginx configuration
+  ansible.builtin.shell: |
+    set -euo pipefail
+    d=$(mktemp -d)
+    trap 'rm -rf "$d"' EXIT
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 \
+      -subj /CN=attestation-proxy-test -keyout "$d/k.pem" -out "$d/c.pem" >/dev/null 2>&1
+    sed -e "s#/etc/attestation-service/certs/server.crt#$d/c.pem#" \
+        -e "s#/etc/attestation-service/certs/server.key#$d/k.pem#" \
+        -e 's#listen 0.0.0.0:8443 ssl;#listen 127.0.0.1:18443 ssl;#' \
+        -e '/listen \[::\]:8443 ssl;/d' \
+        /etc/nginx/conf.d/chutes-owner-evidence.conf > "$d/proxy.conf"
+    printf 'pid %s/nginx.pid;\nerror_log stderr;\nevents {}\nhttp { include %s/proxy.conf; }\n' "$d" "$d" > "$d/nginx.conf"
+    nginx -t -q -c "$d/nginx.conf" -p "$d"
+  args:
+    executable: /bin/bash
+  changed_when: false
+  when: attestation_owner_access | default(false)

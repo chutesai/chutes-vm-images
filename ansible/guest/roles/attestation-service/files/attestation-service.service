@@ -1,0 +1,31 @@
+[Unit]
+Description=Attestation Service
+Wants=network-online.target attestation-service-init.service
+After=network-online.target attestation-service-init.service
+Requires=attestation-service-init.service
+
+[Service]
+# READY=1 only after uvicorn has bound the Unix socket, so After= units start once it accepts.
+Type=notify
+NotifyAccess=main
+User=tdx-attest
+Group=tdx-attest
+WorkingDirectory=/opt/chutes-guest
+
+Environment="PATH=/opt/chutes-guest/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="VIRTUAL_ENV=/opt/chutes-guest/venv"
+EnvironmentFile=/etc/attestation-service/attestation-service.env
+
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_guest_services.services.attestation
+
+Restart=always
+RestartSec=5
+StartLimitInterval=300
+StartLimitBurst=5
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=attestation-service
+
+[Install]
+WantedBy=multi-user.target

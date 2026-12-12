@@ -1,0 +1,3661 @@
+{
+ "aug-snp-quotes": {
+  "boot-1": {
+   "PCR0": "50597A27846E91D025EEF597ABBC89F72BFF9AF849094DB97B0684D8BC4C515E",
+   "PCR4": "5B65D2D390D40A5DFFB29675A90939615B25AAF164A8B493743242E6F5E84389",
+   "PCR7": "E3835278EBE464D2BDF924C68826E714D08D0220876F198DED45ED2D872AA278",
+   "PCR8": "F672D78C4BA8F97B87117ED59558F6E2BD6DF41AAFFED17D1A996734D34F6C59",
+   "PCR9": "DE73BB83938D022D3FB272C8CDE01BBF3C458B6EE0AC36C10D9B1F3035C8AE53"
+  },
+  "boot-2": {
+   "PCR0": "50597A27846E91D025EEF597ABBC89F72BFF9AF849094DB97B0684D8BC4C515E",
+   "PCR4": "5B65D2D390D40A5DFFB29675A90939615B25AAF164A8B493743242E6F5E84389",
+   "PCR7": "77818D4B4CFAD748B385F644D609E161BEF1D82B60724DA679EB9666546FB6D9",
+   "PCR8": "F672D78C4BA8F97B87117ED59558F6E2BD6DF41AAFFED17D1A996734D34F6C59",
+   "PCR9": "DE73BB83938D022D3FB272C8CDE01BBF3C458B6EE0AC36C10D9B1F3035C8AE53"
+  },
+  "boot-3": {
+   "PCR0": "50597A27846E91D025EEF597ABBC89F72BFF9AF849094DB97B0684D8BC4C515E",
+   "PCR4": "5B65D2D390D40A5DFFB29675A90939615B25AAF164A8B493743242E6F5E84389",
+   "PCR7": "77818D4B4CFAD748B385F644D609E161BEF1D82B60724DA679EB9666546FB6D9",
+   "PCR8": "F672D78C4BA8F97B87117ED59558F6E2BD6DF41AAFFED17D1A996734D34F6C59",
+   "PCR9": "DE73BB83938D022D3FB272C8CDE01BBF3C458B6EE0AC36C10D9B1F3035C8AE53"
+  }
+ },
+ "aug-tdx-dumps": {
+  "boot-1": {
+   "RTMR0": [
+    [
+     2147483659,
+     "D587EDD195019C7D650A7F6D2DF37275"
+    ],
+    [
+     2147483658,
+     "4E1221CF6F7815BEEC39A994BFF99142"
+    ],
+    [
+     2147483649,
+     "CFA4E2C606F572627BF06D5669CC2AB1"
+    ],
+    [
+     2147483649,
+     "A763553C9606770CD3A5E607F8E0C1EF"
+    ],
+    [
+     2147483649,
+     "FD111537E6C0F7CA64FD189EE784CDE8"
+    ],
+    [
+     2147483649,
+     "0968B4CF1DDE5DF9983F718588E67ECA"
+    ],
+    [
+     2147483649,
+     "4285252D954A0241A9788EE5C54EA6E0"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     10,
+     "F60C35E53BB21B4675CFA8DB310EC88E"
+    ],
+    [
+     10,
+     "509DCFE10BEB5D470C40F25E30895370"
+    ],
+    [
+     10,
+     "0BB0AFA008873BDC20DEE0F741DA7896"
+    ],
+    [
+     2147483650,
+     "7D89F01E0A18C425EF834051C46DF703"
+    ],
+    [
+     2147483650,
+     "216125F7216FF205392E2277D3A7AF25"
+    ],
+    [
+     2147483650,
+     "A25333C7AEC2E0993034938C7F11893B"
+    ],
+    [
+     2147483650,
+     "23ADA07F5261F12F34A0BD8E46760962"
+    ],
+    [
+     2147483872,
+     "F143E2948D63FCD3442E841BB36A7E18"
+    ]
+   ],
+   "RTMR1": [
+    [
+     2147483655,
+     "77A0DAB2312B4E1E57A84D865A21E5B2"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     2147483654,
+     "6967468784EA5AA8E2FF7C6EA9C1AE8D"
+    ],
+    [
+     2147483651,
+     "4637FB5CD30847E5F09AE24F8A50CE16"
+    ],
+    [
+     2147483651,
+     "D9C40784E214BB829477F46245758E74"
+    ],
+    [
+     2147483655,
+     "214B0BEF1379756011344877743FDC2A"
+    ],
+    [
+     2147483655,
+     "0A2E01C85DEAE718A530AD8C6D20A840"
+    ]
+   ]
+  },
+  "boot-2": {
+   "RTMR0": [
+    [
+     2147483659,
+     "D587EDD195019C7D650A7F6D2DF37275"
+    ],
+    [
+     2147483658,
+     "4E1221CF6F7815BEEC39A994BFF99142"
+    ],
+    [
+     2147483649,
+     "CFA4E2C606F572627BF06D5669CC2AB1"
+    ],
+    [
+     2147483649,
+     "A763553C9606770CD3A5E607F8E0C1EF"
+    ],
+    [
+     2147483649,
+     "FD111537E6C0F7CA64FD189EE784CDE8"
+    ],
+    [
+     2147483649,
+     "0968B4CF1DDE5DF9983F718588E67ECA"
+    ],
+    [
+     2147483649,
+     "956AF340A1FF13FE9FB7069D9329CFA5"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     10,
+     "F60C35E53BB21B4675CFA8DB310EC88E"
+    ],
+    [
+     10,
+     "509DCFE10BEB5D470C40F25E30895370"
+    ],
+    [
+     10,
+     "0BB0AFA008873BDC20DEE0F741DA7896"
+    ],
+    [
+     2147483650,
+     "7D89F01E0A18C425EF834051C46DF703"
+    ],
+    [
+     2147483650,
+     "216125F7216FF205392E2277D3A7AF25"
+    ],
+    [
+     2147483650,
+     "A25333C7AEC2E0993034938C7F11893B"
+    ],
+    [
+     2147483650,
+     "23ADA07F5261F12F34A0BD8E46760962"
+    ],
+    [
+     2147483872,
+     "F143E2948D63FCD3442E841BB36A7E18"
+    ]
+   ],
+   "RTMR1": [
+    [
+     2147483655,
+     "77A0DAB2312B4E1E57A84D865A21E5B2"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     2147483654,
+     "6967468784EA5AA8E2FF7C6EA9C1AE8D"
+    ],
+    [
+     2147483651,
+     "4637FB5CD30847E5F09AE24F8A50CE16"
+    ],
+    [
+     2147483651,
+     "D9C40784E214BB829477F46245758E74"
+    ],
+    [
+     2147483655,
+     "214B0BEF1379756011344877743FDC2A"
+    ],
+    [
+     2147483655,
+     "0A2E01C85DEAE718A530AD8C6D20A840"
+    ]
+   ]
+  },
+  "boot-3": {
+   "RTMR0": [
+    [
+     2147483659,
+     "D587EDD195019C7D650A7F6D2DF37275"
+    ],
+    [
+     2147483658,
+     "4E1221CF6F7815BEEC39A994BFF99142"
+    ],
+    [
+     2147483649,
+     "CFA4E2C606F572627BF06D5669CC2AB1"
+    ],
+    [
+     2147483649,
+     "A763553C9606770CD3A5E607F8E0C1EF"
+    ],
+    [
+     2147483649,
+     "FD111537E6C0F7CA64FD189EE784CDE8"
+    ],
+    [
+     2147483649,
+     "0968B4CF1DDE5DF9983F718588E67ECA"
+    ],
+    [
+     2147483649,
+     "956AF340A1FF13FE9FB7069D9329CFA5"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     10,
+     "F60C35E53BB21B4675CFA8DB310EC88E"
+    ],
+    [
+     10,
+     "509DCFE10BEB5D470C40F25E30895370"
+    ],
+    [
+     10,
+     "0BB0AFA008873BDC20DEE0F741DA7896"
+    ],
+    [
+     2147483650,
+     "7D89F01E0A18C425EF834051C46DF703"
+    ],
+    [
+     2147483650,
+     "216125F7216FF205392E2277D3A7AF25"
+    ],
+    [
+     2147483650,
+     "A25333C7AEC2E0993034938C7F11893B"
+    ],
+    [
+     2147483650,
+     "23ADA07F5261F12F34A0BD8E46760962"
+    ],
+    [
+     2147483872,
+     "F143E2948D63FCD3442E841BB36A7E18"
+    ]
+   ],
+   "RTMR1": [
+    [
+     2147483655,
+     "77A0DAB2312B4E1E57A84D865A21E5B2"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     2147483654,
+     "6967468784EA5AA8E2FF7C6EA9C1AE8D"
+    ],
+    [
+     2147483651,
+     "4637FB5CD30847E5F09AE24F8A50CE16"
+    ],
+    [
+     2147483651,
+     "D9C40784E214BB829477F46245758E74"
+    ],
+    [
+     2147483655,
+     "214B0BEF1379756011344877743FDC2A"
+    ],
+    [
+     2147483655,
+     "0A2E01C85DEAE718A530AD8C6D20A840"
+    ]
+   ]
+  },
+  "boot-4": {
+   "RTMR0": [
+    [
+     2147483659,
+     "D587EDD195019C7D650A7F6D2DF37275"
+    ],
+    [
+     2147483658,
+     "4E1221CF6F7815BEEC39A994BFF99142"
+    ],
+    [
+     2147483649,
+     "CFA4E2C606F572627BF06D5669CC2AB1"
+    ],
+    [
+     2147483649,
+     "A763553C9606770CD3A5E607F8E0C1EF"
+    ],
+    [
+     2147483649,
+     "FD111537E6C0F7CA64FD189EE784CDE8"
+    ],
+    [
+     2147483649,
+     "0968B4CF1DDE5DF9983F718588E67ECA"
+    ],
+    [
+     2147483649,
+     "956AF340A1FF13FE9FB7069D9329CFA5"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     10,
+     "F60C35E53BB21B4675CFA8DB310EC88E"
+    ],
+    [
+     10,
+     "509DCFE10BEB5D470C40F25E30895370"
+    ],
+    [
+     10,
+     "0BB0AFA008873BDC20DEE0F741DA7896"
+    ],
+    [
+     2147483650,
+     "7D89F01E0A18C425EF834051C46DF703"
+    ],
+    [
+     2147483650,
+     "216125F7216FF205392E2277D3A7AF25"
+    ],
+    [
+     2147483650,
+     "A25333C7AEC2E0993034938C7F11893B"
+    ],
+    [
+     2147483650,
+     "23ADA07F5261F12F34A0BD8E46760962"
+    ],
+    [
+     2147483872,
+     "F143E2948D63FCD3442E841BB36A7E18"
+    ]
+   ],
+   "RTMR1": [
+    [
+     2147483655,
+     "77A0DAB2312B4E1E57A84D865A21E5B2"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     2147483654,
+     "6967468784EA5AA8E2FF7C6EA9C1AE8D"
+    ],
+    [
+     2147483651,
+     "4637FB5CD30847E5F09AE24F8A50CE16"
+    ],
+    [
+     2147483651,
+     "D9C40784E214BB829477F46245758E74"
+    ],
+    [
+     2147483655,
+     "214B0BEF1379756011344877743FDC2A"
+    ],
+    [
+     2147483655,
+     "0A2E01C85DEAE718A530AD8C6D20A840"
+    ]
+   ]
+  },
+  "boot-5": {
+   "RTMR0": [
+    [
+     2147483659,
+     "D587EDD195019C7D650A7F6D2DF37275"
+    ],
+    [
+     2147483658,
+     "4E1221CF6F7815BEEC39A994BFF99142"
+    ],
+    [
+     2147483649,
+     "CFA4E2C606F572627BF06D5669CC2AB1"
+    ],
+    [
+     2147483649,
+     "A763553C9606770CD3A5E607F8E0C1EF"
+    ],
+    [
+     2147483649,
+     "FD111537E6C0F7CA64FD189EE784CDE8"
+    ],
+    [
+     2147483649,
+     "0968B4CF1DDE5DF9983F718588E67ECA"
+    ],
+    [
+     2147483649,
+     "956AF340A1FF13FE9FB7069D9329CFA5"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     10,
+     "F60C35E53BB21B4675CFA8DB310EC88E"
+    ],
+    [
+     10,
+     "509DCFE10BEB5D470C40F25E30895370"
+    ],
+    [
+     10,
+     "0BB0AFA008873BDC20DEE0F741DA7896"
+    ],
+    [
+     2147483650,
+     "7D89F01E0A18C425EF834051C46DF703"
+    ],
+    [
+     2147483650,
+     "216125F7216FF205392E2277D3A7AF25"
+    ],
+    [
+     2147483650,
+     "A25333C7AEC2E0993034938C7F11893B"
+    ],
+    [
+     2147483650,
+     "23ADA07F5261F12F34A0BD8E46760962"
+    ],
+    [
+     2147483872,
+     "F143E2948D63FCD3442E841BB36A7E18"
+    ]
+   ],
+   "RTMR1": [
+    [
+     2147483655,
+     "77A0DAB2312B4E1E57A84D865A21E5B2"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     2147483654,
+     "6967468784EA5AA8E2FF7C6EA9C1AE8D"
+    ],
+    [
+     2147483651,
+     "4637FB5CD30847E5F09AE24F8A50CE16"
+    ],
+    [
+     2147483651,
+     "D9C40784E214BB829477F46245758E74"
+    ],
+    [
+     2147483655,
+     "214B0BEF1379756011344877743FDC2A"
+    ],
+    [
+     2147483655,
+     "0A2E01C85DEAE718A530AD8C6D20A840"
+    ]
+   ]
+  },
+  "boot-6": {
+   "RTMR0": [
+    [
+     2147483659,
+     "D587EDD195019C7D650A7F6D2DF37275"
+    ],
+    [
+     2147483658,
+     "4E1221CF6F7815BEEC39A994BFF99142"
+    ],
+    [
+     2147483649,
+     "CFA4E2C606F572627BF06D5669CC2AB1"
+    ],
+    [
+     2147483649,
+     "A763553C9606770CD3A5E607F8E0C1EF"
+    ],
+    [
+     2147483649,
+     "FD111537E6C0F7CA64FD189EE784CDE8"
+    ],
+    [
+     2147483649,
+     "0968B4CF1DDE5DF9983F718588E67ECA"
+    ],
+    [
+     2147483649,
+     "956AF340A1FF13FE9FB7069D9329CFA5"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     10,
+     "F60C35E53BB21B4675CFA8DB310EC88E"
+    ],
+    [
+     10,
+     "509DCFE10BEB5D470C40F25E30895370"
+    ],
+    [
+     10,
+     "0BB0AFA008873BDC20DEE0F741DA7896"
+    ],
+    [
+     2147483650,
+     "7D89F01E0A18C425EF834051C46DF703"
+    ],
+    [
+     2147483650,
+     "216125F7216FF205392E2277D3A7AF25"
+    ],
+    [
+     2147483650,
+     "A25333C7AEC2E0993034938C7F11893B"
+    ],
+    [
+     2147483650,
+     "23ADA07F5261F12F34A0BD8E46760962"
+    ],
+    [
+     2147483872,
+     "F143E2948D63FCD3442E841BB36A7E18"
+    ]
+   ],
+   "RTMR1": [
+    [
+     2147483655,
+     "77A0DAB2312B4E1E57A84D865A21E5B2"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     2147483654,
+     "6967468784EA5AA8E2FF7C6EA9C1AE8D"
+    ],
+    [
+     2147483651,
+     "4637FB5CD30847E5F09AE24F8A50CE16"
+    ],
+    [
+     2147483651,
+     "D9C40784E214BB829477F46245758E74"
+    ],
+    [
+     2147483655,
+     "214B0BEF1379756011344877743FDC2A"
+    ],
+    [
+     2147483655,
+     "0A2E01C85DEAE718A530AD8C6D20A840"
+    ]
+   ]
+  },
+  "boot-7": {
+   "RTMR0": [
+    [
+     2147483659,
+     "D587EDD195019C7D650A7F6D2DF37275"
+    ],
+    [
+     2147483658,
+     "4E1221CF6F7815BEEC39A994BFF99142"
+    ],
+    [
+     2147483649,
+     "CFA4E2C606F572627BF06D5669CC2AB1"
+    ],
+    [
+     2147483649,
+     "A763553C9606770CD3A5E607F8E0C1EF"
+    ],
+    [
+     2147483649,
+     "FD111537E6C0F7CA64FD189EE784CDE8"
+    ],
+    [
+     2147483649,
+     "0968B4CF1DDE5DF9983F718588E67ECA"
+    ],
+    [
+     2147483649,
+     "956AF340A1FF13FE9FB7069D9329CFA5"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     10,
+     "F60C35E53BB21B4675CFA8DB310EC88E"
+    ],
+    [
+     10,
+     "509DCFE10BEB5D470C40F25E30895370"
+    ],
+    [
+     10,
+     "0BB0AFA008873BDC20DEE0F741DA7896"
+    ],
+    [
+     2147483650,
+     "7D89F01E0A18C425EF834051C46DF703"
+    ],
+    [
+     2147483650,
+     "216125F7216FF205392E2277D3A7AF25"
+    ],
+    [
+     2147483650,
+     "A25333C7AEC2E0993034938C7F11893B"
+    ],
+    [
+     2147483650,
+     "23ADA07F5261F12F34A0BD8E46760962"
+    ],
+    [
+     2147483872,
+     "F143E2948D63FCD3442E841BB36A7E18"
+    ]
+   ],
+   "RTMR1": [
+    [
+     2147483655,
+     "77A0DAB2312B4E1E57A84D865A21E5B2"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     2147483654,
+     "6967468784EA5AA8E2FF7C6EA9C1AE8D"
+    ],
+    [
+     2147483651,
+     "4637FB5CD30847E5F09AE24F8A50CE16"
+    ],
+    [
+     2147483651,
+     "D9C40784E214BB829477F46245758E74"
+    ],
+    [
+     2147483655,
+     "214B0BEF1379756011344877743FDC2A"
+    ],
+    [
+     2147483655,
+     "0A2E01C85DEAE718A530AD8C6D20A840"
+    ]
+   ]
+  },
+  "boot-8": {
+   "RTMR0": [
+    [
+     2147483659,
+     "D587EDD195019C7D650A7F6D2DF37275"
+    ],
+    [
+     2147483658,
+     "4E1221CF6F7815BEEC39A994BFF99142"
+    ],
+    [
+     2147483649,
+     "CFA4E2C606F572627BF06D5669CC2AB1"
+    ],
+    [
+     2147483649,
+     "A763553C9606770CD3A5E607F8E0C1EF"
+    ],
+    [
+     2147483649,
+     "FD111537E6C0F7CA64FD189EE784CDE8"
+    ],
+    [
+     2147483649,
+     "0968B4CF1DDE5DF9983F718588E67ECA"
+    ],
+    [
+     2147483649,
+     "956AF340A1FF13FE9FB7069D9329CFA5"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     10,
+     "F60C35E53BB21B4675CFA8DB310EC88E"
+    ],
+    [
+     10,
+     "509DCFE10BEB5D470C40F25E30895370"
+    ],
+    [
+     10,
+     "0BB0AFA008873BDC20DEE0F741DA7896"
+    ],
+    [
+     2147483650,
+     "7D89F01E0A18C425EF834051C46DF703"
+    ],
+    [
+     2147483650,
+     "216125F7216FF205392E2277D3A7AF25"
+    ],
+    [
+     2147483650,
+     "A25333C7AEC2E0993034938C7F11893B"
+    ],
+    [
+     2147483650,
+     "23ADA07F5261F12F34A0BD8E46760962"
+    ],
+    [
+     2147483872,
+     "F143E2948D63FCD3442E841BB36A7E18"
+    ]
+   ],
+   "RTMR1": [
+    [
+     2147483655,
+     "77A0DAB2312B4E1E57A84D865A21E5B2"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     2147483654,
+     "6967468784EA5AA8E2FF7C6EA9C1AE8D"
+    ],
+    [
+     2147483651,
+     "4637FB5CD30847E5F09AE24F8A50CE16"
+    ],
+    [
+     2147483651,
+     "D9C40784E214BB829477F46245758E74"
+    ],
+    [
+     2147483655,
+     "214B0BEF1379756011344877743FDC2A"
+    ],
+    [
+     2147483655,
+     "0A2E01C85DEAE718A530AD8C6D20A840"
+    ]
+   ]
+  },
+  "capture-1": {
+   "RTMR0": [
+    [
+     2147483659,
+     "D587EDD195019C7D650A7F6D2DF37275"
+    ],
+    [
+     2147483658,
+     "4E1221CF6F7815BEEC39A994BFF99142"
+    ],
+    [
+     2147483649,
+     "CFA4E2C606F572627BF06D5669CC2AB1"
+    ],
+    [
+     2147483649,
+     "A763553C9606770CD3A5E607F8E0C1EF"
+    ],
+    [
+     2147483649,
+     "FD111537E6C0F7CA64FD189EE784CDE8"
+    ],
+    [
+     2147483649,
+     "0968B4CF1DDE5DF9983F718588E67ECA"
+    ],
+    [
+     2147483649,
+     "4285252D954A0241A9788EE5C54EA6E0"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     10,
+     "F60C35E53BB21B4675CFA8DB310EC88E"
+    ],
+    [
+     10,
+     "509DCFE10BEB5D470C40F25E30895370"
+    ],
+    [
+     10,
+     "0BB0AFA008873BDC20DEE0F741DA7896"
+    ],
+    [
+     2147483650,
+     "7D89F01E0A18C425EF834051C46DF703"
+    ],
+    [
+     2147483650,
+     "216125F7216FF205392E2277D3A7AF25"
+    ],
+    [
+     2147483650,
+     "A25333C7AEC2E0993034938C7F11893B"
+    ],
+    [
+     2147483650,
+     "23ADA07F5261F12F34A0BD8E46760962"
+    ],
+    [
+     2147483872,
+     "F143E2948D63FCD3442E841BB36A7E18"
+    ]
+   ],
+   "RTMR1": [
+    [
+     2147483655,
+     "77A0DAB2312B4E1E57A84D865A21E5B2"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     2147483654,
+     "6967468784EA5AA8E2FF7C6EA9C1AE8D"
+    ],
+    [
+     2147483651,
+     "4637FB5CD30847E5F09AE24F8A50CE16"
+    ],
+    [
+     2147483651,
+     "D9C40784E214BB829477F46245758E74"
+    ],
+    [
+     2147483655,
+     "214B0BEF1379756011344877743FDC2A"
+    ],
+    [
+     2147483655,
+     "0A2E01C85DEAE718A530AD8C6D20A840"
+    ]
+   ]
+  },
+  "capture-2": {
+   "RTMR0": [
+    [
+     2147483659,
+     "D587EDD195019C7D650A7F6D2DF37275"
+    ],
+    [
+     2147483658,
+     "4E1221CF6F7815BEEC39A994BFF99142"
+    ],
+    [
+     2147483649,
+     "CFA4E2C606F572627BF06D5669CC2AB1"
+    ],
+    [
+     2147483649,
+     "A763553C9606770CD3A5E607F8E0C1EF"
+    ],
+    [
+     2147483649,
+     "FD111537E6C0F7CA64FD189EE784CDE8"
+    ],
+    [
+     2147483649,
+     "0968B4CF1DDE5DF9983F718588E67ECA"
+    ],
+    [
+     2147483649,
+     "4285252D954A0241A9788EE5C54EA6E0"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     10,
+     "F60C35E53BB21B4675CFA8DB310EC88E"
+    ],
+    [
+     10,
+     "509DCFE10BEB5D470C40F25E30895370"
+    ],
+    [
+     10,
+     "0BB0AFA008873BDC20DEE0F741DA7896"
+    ],
+    [
+     2147483650,
+     "7D89F01E0A18C425EF834051C46DF703"
+    ],
+    [
+     2147483650,
+     "216125F7216FF205392E2277D3A7AF25"
+    ],
+    [
+     2147483650,
+     "A25333C7AEC2E0993034938C7F11893B"
+    ],
+    [
+     2147483650,
+     "23ADA07F5261F12F34A0BD8E46760962"
+    ],
+    [
+     2147483872,
+     "F143E2948D63FCD3442E841BB36A7E18"
+    ]
+   ],
+   "RTMR1": [
+    [
+     2147483655,
+     "77A0DAB2312B4E1E57A84D865A21E5B2"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     2147483654,
+     "6967468784EA5AA8E2FF7C6EA9C1AE8D"
+    ],
+    [
+     2147483651,
+     "4637FB5CD30847E5F09AE24F8A50CE16"
+    ],
+    [
+     2147483651,
+     "D9C40784E214BB829477F46245758E74"
+    ],
+    [
+     2147483655,
+     "214B0BEF1379756011344877743FDC2A"
+    ],
+    [
+     2147483655,
+     "0A2E01C85DEAE718A530AD8C6D20A840"
+    ]
+   ]
+  },
+  "capture-3": {
+   "RTMR0": [
+    [
+     2147483659,
+     "D587EDD195019C7D650A7F6D2DF37275"
+    ],
+    [
+     2147483658,
+     "4E1221CF6F7815BEEC39A994BFF99142"
+    ],
+    [
+     2147483649,
+     "CFA4E2C606F572627BF06D5669CC2AB1"
+    ],
+    [
+     2147483649,
+     "A763553C9606770CD3A5E607F8E0C1EF"
+    ],
+    [
+     2147483649,
+     "FD111537E6C0F7CA64FD189EE784CDE8"
+    ],
+    [
+     2147483649,
+     "0968B4CF1DDE5DF9983F718588E67ECA"
+    ],
+    [
+     2147483649,
+     "4285252D954A0241A9788EE5C54EA6E0"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     10,
+     "F60C35E53BB21B4675CFA8DB310EC88E"
+    ],
+    [
+     10,
+     "509DCFE10BEB5D470C40F25E30895370"
+    ],
+    [
+     10,
+     "0BB0AFA008873BDC20DEE0F741DA7896"
+    ],
+    [
+     2147483650,
+     "7D89F01E0A18C425EF834051C46DF703"
+    ],
+    [
+     2147483650,
+     "216125F7216FF205392E2277D3A7AF25"
+    ],
+    [
+     2147483650,
+     "A25333C7AEC2E0993034938C7F11893B"
+    ],
+    [
+     2147483650,
+     "23ADA07F5261F12F34A0BD8E46760962"
+    ],
+    [
+     2147483872,
+     "F143E2948D63FCD3442E841BB36A7E18"
+    ]
+   ],
+   "RTMR1": [
+    [
+     2147483655,
+     "77A0DAB2312B4E1E57A84D865A21E5B2"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     2147483654,
+     "6967468784EA5AA8E2FF7C6EA9C1AE8D"
+    ],
+    [
+     2147483651,
+     "4637FB5CD30847E5F09AE24F8A50CE16"
+    ],
+    [
+     2147483651,
+     "D9C40784E214BB829477F46245758E74"
+    ],
+    [
+     2147483655,
+     "214B0BEF1379756011344877743FDC2A"
+    ],
+    [
+     2147483655,
+     "0A2E01C85DEAE718A530AD8C6D20A840"
+    ]
+   ]
+  },
+  "capture-4": {
+   "RTMR0": [
+    [
+     2147483659,
+     "D587EDD195019C7D650A7F6D2DF37275"
+    ],
+    [
+     2147483658,
+     "4E1221CF6F7815BEEC39A994BFF99142"
+    ],
+    [
+     2147483649,
+     "CFA4E2C606F572627BF06D5669CC2AB1"
+    ],
+    [
+     2147483649,
+     "A763553C9606770CD3A5E607F8E0C1EF"
+    ],
+    [
+     2147483649,
+     "FD111537E6C0F7CA64FD189EE784CDE8"
+    ],
+    [
+     2147483649,
+     "0968B4CF1DDE5DF9983F718588E67ECA"
+    ],
+    [
+     2147483649,
+     "4285252D954A0241A9788EE5C54EA6E0"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     10,
+     "F60C35E53BB21B4675CFA8DB310EC88E"
+    ],
+    [
+     10,
+     "509DCFE10BEB5D470C40F25E30895370"
+    ],
+    [
+     10,
+     "0BB0AFA008873BDC20DEE0F741DA7896"
+    ],
+    [
+     2147483650,
+     "7D89F01E0A18C425EF834051C46DF703"
+    ],
+    [
+     2147483650,
+     "216125F7216FF205392E2277D3A7AF25"
+    ],
+    [
+     2147483650,
+     "A25333C7AEC2E0993034938C7F11893B"
+    ],
+    [
+     2147483650,
+     "23ADA07F5261F12F34A0BD8E46760962"
+    ],
+    [
+     2147483872,
+     "F143E2948D63FCD3442E841BB36A7E18"
+    ]
+   ],
+   "RTMR1": [
+    [
+     2147483655,
+     "77A0DAB2312B4E1E57A84D865A21E5B2"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDF"
+    ],
+    [
+     2147483654,
+     "6967468784EA5AA8E2FF7C6EA9C1AE8D"
+    ],
+    [
+     2147483651,
+     "4637FB5CD30847E5F09AE24F8A50CE16"
+    ],
+    [
+     2147483651,
+     "D9C40784E214BB829477F46245758E74"
+    ],
+    [
+     2147483655,
+     "214B0BEF1379756011344877743FDC2A"
+    ],
+    [
+     2147483655,
+     "0A2E01C85DEAE718A530AD8C6D20A840"
+    ]
+   ]
+  }
+ },
+ "gcpred-snp-dbg-sboff": {
+  "events": {
+   "PCR0": [
+    [
+     8,
+     "FA129A8F82B65BCBCE8F9E8E5F6DE509BEFF9B1DF33714116BF918C5A3BBA45D",
+     "hex 47004300450020005600690072007400750061006c0020004600690072006d0077006100720065002000760032000000"
+    ],
+    [
+     17,
+     "AA1CAC024175DD47779C57E51248340B9629BB26138CE02B8B86C5ECC357D91B",
+     "hex 474345204e6f6e486f7374496e666f0004000000000000000000000000000000"
+    ],
+    [
+     4,
+     "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+     ""
+    ]
+   ],
+   "PCR4": [
+    [
+     2147483655,
+     "3D6772B4F84ED47595D72A2C4C5FFD15F5BB72C7507FE26F2AAEE2C69D5633BA",
+     "Calling EFI Application from Boot Option"
+    ],
+    [
+     4,
+     "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+     ""
+    ],
+    [
+     2147483651,
+     "724DE6844DD0FE618BA5776C7BCA0728BE38A6544E24E44EF259B987B7ABCE80",
+     "hex 183012bd0000000008c00e00000000000000000000000000840000000000000002010c00d041030a000000000101060000040317100001000000000000000000000004012a000f00000000280000000000000050030000000000dffc7ddac7e3684aae36fff55e31c6f30202040434005c004500460049005c007500620075006e00740075005c007300680069006d007800360034002e0065006600690000007fff0400"
+    ],
+    [
+     2147483651,
+     "4CAFFB530989433F184353C48D8150FCDCE6037933AB129249F50F0068CF1815",
+     "hex 1820dcbc00000000889728000000000000000000000000003800000000000000040434005c004500460049005c007500620075006e00740075005c0067007200750062007800360034002e0065006600690000007fff0400"
+    ]
+   ],
+   "PCR7": [
+    [
+     2147483649,
+     "115AA827DBCCFB44D216AD9ECFDA56BDEA620B860A94BED5B7A27BBA1C4D02D8",
+     "var SecureBoot"
+    ],
+    [
+     2147483649,
+     "0BDBBBE39766588565C5CC98A2AEB6E44A9178C9F1935BD241F38372448418BB",
+     "var PK"
+    ],
+    [
+     2147483649,
+     "6C52A69209207E360FAC12B87D6C3F17CD9350331E7937182136E59695ED823C",
+     "var KEK"
+    ],
+    [
+     2147483649,
+     "22194CD0CBFBC0815980FDC4030BAF8B795FED32452F5C5FEF85580701684B79",
+     "var db"
+    ],
+    [
+     2147483649,
+     "84A36B5691B9738D407B09A009221EB9AC5ECC5181D1FAE45FF43AE540C9BC9B",
+     "var dbx"
+    ],
+    [
+     4,
+     "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+     ""
+    ],
+    [
+     2147483872,
+     "922E939A5565798A5EF12FE09D8B49BF951A8E7F89A0CCA7A51636693D41A34D",
+     "var SbatLevel"
+    ]
+   ],
+   "PCR8": [
+    [
+     13,
+     "EEDF20EE43B93D1954265A54665B30E6D13561181083FE94324EB1BC95A742F6",
+     "grub_cmd: search.fs_uuid 58730f49-a379-4a4c-9b3e-89878d8e74e9 root"
+    ],
+    [
+     13,
+     "97A14107305BBDB5EEA84815AB8DDFF21028CFAF65F09178EBF3CAB85803B6A2",
+     "grub_cmd: set prefix=(hd0,gpt16)/grub"
+    ],
+    [
+     13,
+     "7BAB9FBE716A627D300C67B6C28F2B6CD0ACA9B3182B76C992F23D40D2466B67",
+     "grub_cmd: configfile (hd0,gpt16)/grub/grub.cfg"
+    ],
+    [
+     13,
+     "6AD77E4FDE8BF2232893CF4AC273A050FD0E1F3F4E4098C3511A52BD8BDA87F6",
+     "grub_cmd: [ -s (hd0,gpt16)/grub/grubenv ]"
+    ],
+    [
+     13,
+     "0E3A17E0C48E42D79F4D1576E7F787C911239510586505C326143B9B268BDD65",
+     "grub_cmd: set have_grubenv=true"
+    ],
+    [
+     13,
+     "F8B99F77983990E8804864CADE91F361B5B6600CC2832FEBAEF878AC8B44D27E",
+     "grub_cmd: load_env"
+    ],
+    [
+     13,
+     "D2B92983E66AFF99982FE5AF55E0F9277DC0F8879934E17B00147E1F4156179E",
+     "grub_cmd: [  = 2 ]"
+    ],
+    [
+     13,
+     "82A4A14E43A4F76118AE63285D0AF05AF139F260FAE57B2C20737A1C1DF3382B",
+     "grub_cmd: [  = 1 ]"
+    ],
+    [
+     13,
+     "CE8124BC1B0FBC0CB5CD47338CA0C7D5F5446D79936E443A201D96B192A7BD65",
+     "grub_cmd: [  ]"
+    ],
+    [
+     13,
+     "3A118940BF2675007DF3368CB6D45CF2756F328D3E75DAF69A971DD21BD1BC58",
+     "grub_cmd: set default=0"
+    ],
+    [
+     13,
+     "4568361FB7581B31A42D645AB534302FB9F742ADAA37B7FDE152215D69E259FB",
+     "grub_cmd: [ xy = xy ]"
+    ],
+    [
+     13,
+     "09F17D4DFB4B97F16246632C21B1AC2125C95C148899EEE5069FBB1B34365513",
+     "grub_cmd: menuentry_id_option=--id"
+    ],
+    [
+     13,
+     "4AF0BB370C9E3B7982027D02E04C935E32D52B528007476BFC50D36D1B86815E",
+     "grub_cmd: export menuentry_id_option"
+    ],
+    [
+     13,
+     "CE8124BC1B0FBC0CB5CD47338CA0C7D5F5446D79936E443A201D96B192A7BD65",
+     "grub_cmd: [  ]"
+    ],
+    [
+     13,
+     "DF24F1CAE6B428FDD09BC14B06DF255F93060FF05D56C3127724168596F73D5F",
+     "grub_cmd: terminal_input console"
+    ],
+    [
+     13,
+     "FED7C930939012174A23271F9FA177A39891CD1BAF6CCD22BCCCE96ACD0514D1",
+     "grub_cmd: terminal_output console"
+    ],
+    [
+     13,
+     "82A4A14E43A4F76118AE63285D0AF05AF139F260FAE57B2C20737A1C1DF3382B",
+     "grub_cmd: [  = 1 ]"
+    ],
+    [
+     13,
+     "4568361FB7581B31A42D645AB534302FB9F742ADAA37B7FDE152215D69E259FB",
+     "grub_cmd: [ xy = xy ]"
+    ],
+    [
+     13,
+     "61CAA54FC24BA8B3E79BE63F375A08F374244E4EDE8E0D6080060AA3FA5F7FBB",
+     "grub_cmd: set timeout_style=hidden"
+    ],
+    [
+     13,
+     "D3A793F471B6BFE8D783F5E629314CAD4763D48986A8CD4DF25475334B40F49B",
+     "grub_cmd: set timeout=0"
+    ],
+    [
+     13,
+     "CFA4676FFE751D1547E77A8D66A033B59B3EED3400D9B3A305D2601891AB0E59",
+     "grub_cmd: [ -n true ]"
+    ],
+    [
+     13,
+     "2436AFE3CB181454AB807D6CA526ED3132DC1759787F9ED3F2F148E86948E978",
+     "grub_cmd: [ -n  ]"
+    ],
+    [
+     13,
+     "EB97EE12D3F873AADA1C5CD0C844E3A80416B6AED3C42C9F573E4C4B809B89ED",
+     "grub_cmd: unset initrdless_boot_fallback_triggered"
+    ],
+    [
+     13,
+     "01FFA4A5EAE6BE98974C1B75E839F442EED9D9F5C1D65C03D355E04FC81D2873",
+     "grub_cmd: save_env initrdless_boot_fallback_triggered"
+    ],
+    [
+     13,
+     "207CDA95FD859189D016C7C2CC03B9C05672984589E4809E1DCEE665D629CF7D",
+     "grub_cmd: set menu_color_normal=white/black"
+    ],
+    [
+     13,
+     "6F18799FE0ECB5C4BB4C0695A3094DC9841C940C3B463E14C25E444246348A2A",
+     "grub_cmd: set menu_color_highlight=black/light-gray"
+    ],
+    [
+     13,
+     "F0B4B3C23103828EA2FA05044A2CFCE5EFC9D15E99FFB9C61D7349C1303741AF",
+     "grub_cmd: [  != 1 ]"
+    ],
+    [
+     13,
+     "5049802D85C95CC52A8D1495E21DB7C7DC2519A12202EA15A8CC1CC7B123BBF0",
+     "grub_cmd: [ -e (hd0,gpt16)/grub/gfxblacklist.txt ]"
+    ],
+    [
+     13,
+     "A1D598D76CD92CDF36EF379AAE43DED1CC512BD74A17E5B03FC901015B899755",
+     "grub_cmd: [ efi != pc ]"
+    ],
+    [
+     13,
+     "F249E761A7E37510F8ACF59142C117444C3AA1BC5A719AE7EAB60D3B7109180A",
+     "grub_cmd: set linux_gfx_mode=keep"
+    ],
+    [
+     13,
+     "22E041251EB54EEB3270245759AA3E8BD3B77A647DB988B681B1EAFC6960AA45",
+     "grub_cmd: export linux_gfx_mode"
+    ],
+    [
+     13,
+     "9E92CD0EFE0746A69CFEE0A113645E5001CF78BCEA00FD25E40E51711ABB6524",
+     "grub_cmd: menuentry Ubuntu --class ubuntu --class gnu-linux --class gnu --class os --id gnulinux-simple-6239d00e-fbe6-43e9-89d8-d80643d1e789 {\n\trecordfail\n\tload_video\n\tgfxmode $linux_gfx_mode\n\tinsmod gzio\n\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\tinsmod part_gpt\n\tinsmod ext2\n\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\tlinux\t/vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0 systemd.run=/boot/gcpred-dump.sh systemd.run_success_action=none systemd.run_failure_action=none\n\tinitrd\t/initrd.img-7.0.0-28-generic\n}"
+    ],
+    [
+     13,
+     "424332C4491D7C32D96EA03A1BD9FBDE11DCDCD106FC1E3D3E7ED3EB7CBF1CDA",
+     "grub_cmd: submenu Advanced options for Ubuntu --id gnulinux-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789 {\n\tmenuentry 'Ubuntu, with Linux 7.0.0-28-generic' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-7.0.0-28-generic-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tgfxmode $linux_gfx_mode\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 7.0.0-28-generic ...'\n\t\tlinux\t/vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-7.0.0-28-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 7.0.0-28-generic (recovery mode)' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-7.0.0-28-generic-recovery-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 7.0.0-28-generic ...'\n\t\tlinux\t/vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro recovery nomodeset dis_ucode_ldr systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-7.0.0-28-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-136-generic' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-136-generic-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tgfxmode $linux_gfx_mode\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-136-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-136-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-136-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-136-generic (recovery mode)' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-136-generic-recovery-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-136-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-136-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro recovery nomodeset dis_ucode_ldr systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-136-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-134-generic' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-134-generic-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tgfxmode $linux_gfx_mode\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-134-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-134-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-134-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-134-generic (recovery mode)' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-134-generic-recovery-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-134-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-134-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro recovery nomodeset dis_ucode_ldr systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-134-generic\n\t}\n}"
+    ],
+    [
+     13,
+     "5D487E285706B36D48EFF03E56383E4692DE24B867B38FCB3C5896FD222A5957",
+     "grub_cmd: [ efi = efi ]"
+    ],
+    [
+     13,
+     "2B632B145C9A0B3C13EBF6661AE3128D9EB8BC00AE7594C744EC6B590B906833",
+     "grub_cmd: insmod bli"
+    ],
+    [
+     13,
+     "5D487E285706B36D48EFF03E56383E4692DE24B867B38FCB3C5896FD222A5957",
+     "grub_cmd: [ efi = efi ]"
+    ],
+    [
+     13,
+     "8A0672215643524931DA9A98294D41F13A6E324ADF780E239EF0B5EA033255BD",
+     "grub_cmd: fwsetup --is-supported"
+    ],
+    [
+     13,
+     "D0B128DE61633EADED03EAF1923AAED67E1973FB10714AD91515906104CD640F",
+     "grub_cmd: [ 0 = 0 ]"
+    ],
+    [
+     13,
+     "BA0A0EBA7367337A506A6C7BB223356EE9D83BADD3C6EE91CCA8C977BFE23C5E",
+     "grub_cmd: menuentry UEFI Firmware Settings --id uefi-firmware {\n\t\t\tfwsetup\n\t\t}"
+    ],
+    [
+     13,
+     "4379E3A5FEA9CA2DE50FD7AE4CDB17C78CC42FB3C3744B270623F1519E2C2E4F",
+     "grub_cmd: [ -f (hd0,gpt16)/grub/custom.cfg ]"
+    ],
+    [
+     13,
+     "6F5599EE61F62C451A68931852F20CF7ED872583EE8B0F83E3DF702C65A77C99",
+     "grub_cmd: [ -z (hd0,gpt16)/grub -a -f (hd0,gpt16)/grub/custom.cfg ]"
+    ],
+    [
+     13,
+     "BF5D10A466C0F77818990A9D0FDCC8FA2C4561BA92912D5FBC9D4AC1E31A00FB",
+     "grub_cmd: setparams Ubuntu"
+    ],
+    [
+     13,
+     "A57E067E286EFC4EEA89659D40F13A38CC1792E4277BED820DED674C94BF2EAD",
+     "grub_cmd: recordfail"
+    ],
+    [
+     13,
+     "64BDA8F65B1585D7868248A292C449660CC8F75075C10D87AE59A4DB401CE119",
+     "grub_cmd: set recordfail=1"
+    ],
+    [
+     13,
+     "CFA4676FFE751D1547E77A8D66A033B59B3EED3400D9B3A305D2601891AB0E59",
+     "grub_cmd: [ -n true ]"
+    ],
+    [
+     13,
+     "4E7A22F96BAE467DF0F26975E0BF7614D6B92993301C65BAE6A85C6530E460BF",
+     "grub_cmd: [ -z  ]"
+    ],
+    [
+     13,
+     "CE2CC20777BA8D3BC75B662163C3ABE370344D4BAE17D75FB5BD408D1FB6BADF",
+     "grub_cmd: save_env recordfail"
+    ],
+    [
+     13,
+     "7626ABD8BE7442C2E575364A3E95CB3A3B533C58AFBBA402D2BDABDFF85D29C7",
+     "grub_cmd: load_video"
+    ],
+    [
+     13,
+     "4568361FB7581B31A42D645AB534302FB9F742ADAA37B7FDE152215D69E259FB",
+     "grub_cmd: [ xy = xy ]"
+    ],
+    [
+     13,
+     "D71353F5368EB2C1280590928128979BD96EA8DB1E8C81493F7878383B76AB3B",
+     "grub_cmd: insmod all_video"
+    ],
+    [
+     13,
+     "2FA8065D9EE309384D35F8D530186B776D26E1BB5632F89A46D56E93B140282B",
+     "grub_cmd: gfxmode keep"
+    ],
+    [
+     13,
+     "15A5018B0177CF9C49C0B97911DF67E7F2C193D3613E3FC4C9EB98A2B5D06FCC",
+     "grub_cmd: set gfxpayload=keep"
+    ],
+    [
+     13,
+     "B55D84BBB0A00F175EBBC6CA167F18DD6A9CB49B141535BFCC6C4EF9C53B1866",
+     "grub_cmd: [ keep = keep ]"
+    ],
+    [
+     13,
+     "141DCFD03B1736E86F617122E7F31CFFE89F7CF0FAA773F1BCED28F7F0C1FA13",
+     "grub_cmd: set vt_handoff=vt.handoff=7"
+    ],
+    [
+     13,
+     "6C4674D4C652EE67B98A6206D7541CCBF2D5DC0A18DAE31AD66E82C794C49784",
+     "grub_cmd: insmod gzio"
+    ],
+    [
+     13,
+     "18865468F2E4BD9F0CC4FFDDA1335F405D06DF8D6FF183B373F50E08E81F924D",
+     "grub_cmd: [ xefi = xxen ]"
+    ],
+    [
+     13,
+     "62CD76D31CA3D10D742E46C6FF171046CE19DD90F361A827FEC6571E59C24794",
+     "grub_cmd: insmod part_gpt"
+    ],
+    [
+     13,
+     "B838A4D2860C81058105FBB1907A1FB7F60B65591B099B3B000D9B31D8D2FB20",
+     "grub_cmd: insmod ext2"
+    ],
+    [
+     13,
+     "8CB81B7AD68401EAF3BF8E42DEB520AED06C21D9894A70FF1D4B2DE2DDE91286",
+     "grub_cmd: search --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9"
+    ],
+    [
+     13,
+     "D93D9BBEDFDBF2EFDE45D1966D298BBECA4F289C5530373C048CAB5C854D7704",
+     "grub_cmd: linux /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0 systemd.run=/boot/gcpred-dump.sh systemd.run_success_action=none systemd.run_failure_action=none"
+    ],
+    [
+     13,
+     "363F916776A4ACFC65F3980884EB3290F3DE4F155A1196535161EE4319E75F8D",
+     "kernel_cmdline: /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0 systemd.run=/boot/gcpred-dump.sh systemd.run_success_action=none systemd.run_failure_action=none"
+    ],
+    [
+     13,
+     "60FF94707DD4ADB0EC5BD886C20C4BB9547BF9E485143949A2FA398F36458157",
+     "grub_cmd: initrd /initrd.img-7.0.0-28-generic"
+    ]
+   ],
+   "PCR9": [
+    [
+     13,
+     "7B25CA19BD9943380D63B0D90B58F85D4614703C3682591E271729A028EE7142",
+     "(hd0,gpt15)/EFI/ubuntu/grub.cfg"
+    ],
+    [
+     13,
+     "7B25CA19BD9943380D63B0D90B58F85D4614703C3682591E271729A028EE7142",
+     "(hd0,gpt15)/EFI/ubuntu/grub.cfg"
+    ],
+    [
+     13,
+     "AEF695413D1A1B9EAFF753A15512D0BA79E23E5524033EEC20C7A1C7C20EB1C4",
+     "(hd0,gpt16)/grub/x86_64-efi/command.lst"
+    ],
+    [
+     13,
+     "32FC7F5DE8C0A5DC0B1E7EB609CA31A77EB3475539E1D97A4543DCA1B9B26C57",
+     "(hd0,gpt16)/grub/x86_64-efi/fs.lst"
+    ],
+    [
+     13,
+     "1B766F38A94927FE9B7BC1E809F0363E778E14C601E800FAEA271A2E75D3FC43",
+     "(hd0,gpt16)/grub/x86_64-efi/crypto.lst"
+    ],
+    [
+     13,
+     "46F888C52F36BAF9B62D60BC8D06426A314AAD5A0FF86A4362A91C2512A1DF9C",
+     "(hd0,gpt16)/grub/x86_64-efi/terminal.lst"
+    ],
+    [
+     13,
+     "22B00B7AA6FA4D0E8D250A174011DA6555826C253A9CC002882F03E362D5E867",
+     "(hd0,gpt16)/grub/grub.cfg"
+    ],
+    [
+     13,
+     "F64122858064885EF0733E42C6A3D2D3FD642671F714DB0D974B880C0F087430",
+     "(hd0,gpt16)/grub/grubenv"
+    ],
+    [
+     13,
+     "F64122858064885EF0733E42C6A3D2D3FD642671F714DB0D974B880C0F087430",
+     "(hd0,gpt16)/grub/grubenv"
+    ],
+    [
+     13,
+     "B49A7FD5EDC02F168F0DE51309313278DC2347C0F83A5CBEDCB8974790A5E7E8",
+     "(hd0,gpt16)/grub/x86_64-efi/bli.mod"
+    ],
+    [
+     13,
+     "A2E220A57C0B38CA5434BA8373B140BB4C45C201644BCA2287DD4254EA0408DA",
+     "/vmlinuz-7.0.0-28-generic"
+    ],
+    [
+     13,
+     "35FD110181CFCAB719156F4ECE86ECF2FE00EBF5C5E742A28D644CD4E1B76499",
+     "/initrd.img-7.0.0-28-generic"
+    ],
+    [
+     6,
+     "F9FDF7C267ACDD490D7F44268DA56BD009BC4A18577A8BC63E28C669A8FF1963",
+     "hex ed223b8f1a0000004c4f414445445f494d4147453a3a4c6f61644f7074696f6e7300"
+    ],
+    [
+     6,
+     "35FD110181CFCAB719156F4ECE86ECF2FE00EBF5C5E742A28D644CD4E1B76499",
+     "hex ec223b8f0d0000004c696e757820696e6974726400"
+    ]
+   ]
+  },
+  "registers": {
+   "PCR0": "50597A27846E91D025EEF597ABBC89F72BFF9AF849094DB97B0684D8BC4C515E",
+   "PCR4": "5B65D2D390D40A5DFFB29675A90939615B25AAF164A8B493743242E6F5E84389",
+   "PCR7": "E3835278EBE464D2BDF924C68826E714D08D0220876F198DED45ED2D872AA278",
+   "PCR8": "04B7143E33102B6B71D5FBD27B64381E16715E01F4772C893DAC71E05C329DAE",
+   "PCR9": "4E9851A16C952BE44246A68927A706D4543FF0D8D10BDF9C4DFFCF2125DEEC9D"
+  }
+ },
+ "gcpred-snp-dbg-sbon": {
+  "events": {
+   "PCR0": [
+    [
+     8,
+     "FA129A8F82B65BCBCE8F9E8E5F6DE509BEFF9B1DF33714116BF918C5A3BBA45D",
+     "hex 47004300450020005600690072007400750061006c0020004600690072006d0077006100720065002000760032000000"
+    ],
+    [
+     17,
+     "AA1CAC024175DD47779C57E51248340B9629BB26138CE02B8B86C5ECC357D91B",
+     "hex 474345204e6f6e486f7374496e666f0004000000000000000000000000000000"
+    ],
+    [
+     4,
+     "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+     ""
+    ]
+   ],
+   "PCR4": [
+    [
+     2147483655,
+     "3D6772B4F84ED47595D72A2C4C5FFD15F5BB72C7507FE26F2AAEE2C69D5633BA",
+     "Calling EFI Application from Boot Option"
+    ],
+    [
+     4,
+     "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+     ""
+    ],
+    [
+     2147483651,
+     "724DE6844DD0FE618BA5776C7BCA0728BE38A6544E24E44EF259B987B7ABCE80",
+     "hex 183012bd0000000008c00e00000000000000000000000000840000000000000002010c00d041030a000000000101060000040317100001000000000000000000000004012a000f00000000280000000000000050030000000000dffc7ddac7e3684aae36fff55e31c6f30202040434005c004500460049005c007500620075006e00740075005c007300680069006d007800360034002e0065006600690000007fff0400"
+    ],
+    [
+     2147483651,
+     "4CAFFB530989433F184353C48D8150FCDCE6037933AB129249F50F0068CF1815",
+     "hex 1860b7bc00000000889728000000000000000000000000003800000000000000040434005c004500460049005c007500620075006e00740075005c0067007200750062007800360034002e0065006600690000007fff0400"
+    ],
+    [
+     2147483651,
+     "AD581C90DBBC3FCD0992F1F89C3E53BEA07ECCDB78CC713F3800FECC2C58FA1F",
+     "hex c0827cba00000000886903010000000000000000000000000000000000000000"
+    ]
+   ],
+   "PCR7": [
+    [
+     2147483649,
+     "CCFC4BB32888A345BC8AEADABA552B627D99348C767681AB3141F5B01E40A40E",
+     "var SecureBoot"
+    ],
+    [
+     2147483649,
+     "0BDBBBE39766588565C5CC98A2AEB6E44A9178C9F1935BD241F38372448418BB",
+     "var PK"
+    ],
+    [
+     2147483649,
+     "6C52A69209207E360FAC12B87D6C3F17CD9350331E7937182136E59695ED823C",
+     "var KEK"
+    ],
+    [
+     2147483649,
+     "22194CD0CBFBC0815980FDC4030BAF8B795FED32452F5C5FEF85580701684B79",
+     "var db"
+    ],
+    [
+     2147483649,
+     "84A36B5691B9738D407B09A009221EB9AC5ECC5181D1FAE45FF43AE540C9BC9B",
+     "var dbx"
+    ],
+    [
+     4,
+     "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+     ""
+    ],
+    [
+     2147483872,
+     "0A3187160FAC192E37FC44E977CD209DF31D221C37D8A85AE8BD49656D01F8A2",
+     "var db"
+    ],
+    [
+     2147483872,
+     "E8E9578F5951EF16B1C1AA18EF02944B8375EC45ED4B5D8CDB30428DB4A31016",
+     "var SbatLevel"
+    ],
+    [
+     2147483872,
+     "68BDFF38E48C399326CA7356EB992693D13301F3925CAF10E7B39DC9240789CD",
+     "var MokListRT"
+    ]
+   ],
+   "PCR8": [
+    [
+     13,
+     "EEDF20EE43B93D1954265A54665B30E6D13561181083FE94324EB1BC95A742F6",
+     "grub_cmd: search.fs_uuid 58730f49-a379-4a4c-9b3e-89878d8e74e9 root"
+    ],
+    [
+     13,
+     "97A14107305BBDB5EEA84815AB8DDFF21028CFAF65F09178EBF3CAB85803B6A2",
+     "grub_cmd: set prefix=(hd0,gpt16)/grub"
+    ],
+    [
+     13,
+     "7BAB9FBE716A627D300C67B6C28F2B6CD0ACA9B3182B76C992F23D40D2466B67",
+     "grub_cmd: configfile (hd0,gpt16)/grub/grub.cfg"
+    ],
+    [
+     13,
+     "6AD77E4FDE8BF2232893CF4AC273A050FD0E1F3F4E4098C3511A52BD8BDA87F6",
+     "grub_cmd: [ -s (hd0,gpt16)/grub/grubenv ]"
+    ],
+    [
+     13,
+     "0E3A17E0C48E42D79F4D1576E7F787C911239510586505C326143B9B268BDD65",
+     "grub_cmd: set have_grubenv=true"
+    ],
+    [
+     13,
+     "F8B99F77983990E8804864CADE91F361B5B6600CC2832FEBAEF878AC8B44D27E",
+     "grub_cmd: load_env"
+    ],
+    [
+     13,
+     "D2B92983E66AFF99982FE5AF55E0F9277DC0F8879934E17B00147E1F4156179E",
+     "grub_cmd: [  = 2 ]"
+    ],
+    [
+     13,
+     "82A4A14E43A4F76118AE63285D0AF05AF139F260FAE57B2C20737A1C1DF3382B",
+     "grub_cmd: [  = 1 ]"
+    ],
+    [
+     13,
+     "CE8124BC1B0FBC0CB5CD47338CA0C7D5F5446D79936E443A201D96B192A7BD65",
+     "grub_cmd: [  ]"
+    ],
+    [
+     13,
+     "3A118940BF2675007DF3368CB6D45CF2756F328D3E75DAF69A971DD21BD1BC58",
+     "grub_cmd: set default=0"
+    ],
+    [
+     13,
+     "4568361FB7581B31A42D645AB534302FB9F742ADAA37B7FDE152215D69E259FB",
+     "grub_cmd: [ xy = xy ]"
+    ],
+    [
+     13,
+     "09F17D4DFB4B97F16246632C21B1AC2125C95C148899EEE5069FBB1B34365513",
+     "grub_cmd: menuentry_id_option=--id"
+    ],
+    [
+     13,
+     "4AF0BB370C9E3B7982027D02E04C935E32D52B528007476BFC50D36D1B86815E",
+     "grub_cmd: export menuentry_id_option"
+    ],
+    [
+     13,
+     "CE8124BC1B0FBC0CB5CD47338CA0C7D5F5446D79936E443A201D96B192A7BD65",
+     "grub_cmd: [  ]"
+    ],
+    [
+     13,
+     "DF24F1CAE6B428FDD09BC14B06DF255F93060FF05D56C3127724168596F73D5F",
+     "grub_cmd: terminal_input console"
+    ],
+    [
+     13,
+     "FED7C930939012174A23271F9FA177A39891CD1BAF6CCD22BCCCE96ACD0514D1",
+     "grub_cmd: terminal_output console"
+    ],
+    [
+     13,
+     "82A4A14E43A4F76118AE63285D0AF05AF139F260FAE57B2C20737A1C1DF3382B",
+     "grub_cmd: [  = 1 ]"
+    ],
+    [
+     13,
+     "4568361FB7581B31A42D645AB534302FB9F742ADAA37B7FDE152215D69E259FB",
+     "grub_cmd: [ xy = xy ]"
+    ],
+    [
+     13,
+     "61CAA54FC24BA8B3E79BE63F375A08F374244E4EDE8E0D6080060AA3FA5F7FBB",
+     "grub_cmd: set timeout_style=hidden"
+    ],
+    [
+     13,
+     "D3A793F471B6BFE8D783F5E629314CAD4763D48986A8CD4DF25475334B40F49B",
+     "grub_cmd: set timeout=0"
+    ],
+    [
+     13,
+     "CFA4676FFE751D1547E77A8D66A033B59B3EED3400D9B3A305D2601891AB0E59",
+     "grub_cmd: [ -n true ]"
+    ],
+    [
+     13,
+     "2436AFE3CB181454AB807D6CA526ED3132DC1759787F9ED3F2F148E86948E978",
+     "grub_cmd: [ -n  ]"
+    ],
+    [
+     13,
+     "EB97EE12D3F873AADA1C5CD0C844E3A80416B6AED3C42C9F573E4C4B809B89ED",
+     "grub_cmd: unset initrdless_boot_fallback_triggered"
+    ],
+    [
+     13,
+     "01FFA4A5EAE6BE98974C1B75E839F442EED9D9F5C1D65C03D355E04FC81D2873",
+     "grub_cmd: save_env initrdless_boot_fallback_triggered"
+    ],
+    [
+     13,
+     "207CDA95FD859189D016C7C2CC03B9C05672984589E4809E1DCEE665D629CF7D",
+     "grub_cmd: set menu_color_normal=white/black"
+    ],
+    [
+     13,
+     "6F18799FE0ECB5C4BB4C0695A3094DC9841C940C3B463E14C25E444246348A2A",
+     "grub_cmd: set menu_color_highlight=black/light-gray"
+    ],
+    [
+     13,
+     "F0B4B3C23103828EA2FA05044A2CFCE5EFC9D15E99FFB9C61D7349C1303741AF",
+     "grub_cmd: [  != 1 ]"
+    ],
+    [
+     13,
+     "5049802D85C95CC52A8D1495E21DB7C7DC2519A12202EA15A8CC1CC7B123BBF0",
+     "grub_cmd: [ -e (hd0,gpt16)/grub/gfxblacklist.txt ]"
+    ],
+    [
+     13,
+     "A1D598D76CD92CDF36EF379AAE43DED1CC512BD74A17E5B03FC901015B899755",
+     "grub_cmd: [ efi != pc ]"
+    ],
+    [
+     13,
+     "F249E761A7E37510F8ACF59142C117444C3AA1BC5A719AE7EAB60D3B7109180A",
+     "grub_cmd: set linux_gfx_mode=keep"
+    ],
+    [
+     13,
+     "22E041251EB54EEB3270245759AA3E8BD3B77A647DB988B681B1EAFC6960AA45",
+     "grub_cmd: export linux_gfx_mode"
+    ],
+    [
+     13,
+     "9E92CD0EFE0746A69CFEE0A113645E5001CF78BCEA00FD25E40E51711ABB6524",
+     "grub_cmd: menuentry Ubuntu --class ubuntu --class gnu-linux --class gnu --class os --id gnulinux-simple-6239d00e-fbe6-43e9-89d8-d80643d1e789 {\n\trecordfail\n\tload_video\n\tgfxmode $linux_gfx_mode\n\tinsmod gzio\n\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\tinsmod part_gpt\n\tinsmod ext2\n\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\tlinux\t/vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0 systemd.run=/boot/gcpred-dump.sh systemd.run_success_action=none systemd.run_failure_action=none\n\tinitrd\t/initrd.img-7.0.0-28-generic\n}"
+    ],
+    [
+     13,
+     "424332C4491D7C32D96EA03A1BD9FBDE11DCDCD106FC1E3D3E7ED3EB7CBF1CDA",
+     "grub_cmd: submenu Advanced options for Ubuntu --id gnulinux-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789 {\n\tmenuentry 'Ubuntu, with Linux 7.0.0-28-generic' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-7.0.0-28-generic-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tgfxmode $linux_gfx_mode\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 7.0.0-28-generic ...'\n\t\tlinux\t/vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-7.0.0-28-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 7.0.0-28-generic (recovery mode)' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-7.0.0-28-generic-recovery-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 7.0.0-28-generic ...'\n\t\tlinux\t/vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro recovery nomodeset dis_ucode_ldr systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-7.0.0-28-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-136-generic' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-136-generic-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tgfxmode $linux_gfx_mode\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-136-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-136-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-136-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-136-generic (recovery mode)' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-136-generic-recovery-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-136-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-136-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro recovery nomodeset dis_ucode_ldr systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-136-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-134-generic' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-134-generic-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tgfxmode $linux_gfx_mode\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-134-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-134-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-134-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-134-generic (recovery mode)' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-134-generic-recovery-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-134-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-134-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro recovery nomodeset dis_ucode_ldr systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-134-generic\n\t}\n}"
+    ],
+    [
+     13,
+     "5D487E285706B36D48EFF03E56383E4692DE24B867B38FCB3C5896FD222A5957",
+     "grub_cmd: [ efi = efi ]"
+    ],
+    [
+     13,
+     "2B632B145C9A0B3C13EBF6661AE3128D9EB8BC00AE7594C744EC6B590B906833",
+     "grub_cmd: insmod bli"
+    ],
+    [
+     13,
+     "5D487E285706B36D48EFF03E56383E4692DE24B867B38FCB3C5896FD222A5957",
+     "grub_cmd: [ efi = efi ]"
+    ],
+    [
+     13,
+     "8A0672215643524931DA9A98294D41F13A6E324ADF780E239EF0B5EA033255BD",
+     "grub_cmd: fwsetup --is-supported"
+    ],
+    [
+     13,
+     "D0B128DE61633EADED03EAF1923AAED67E1973FB10714AD91515906104CD640F",
+     "grub_cmd: [ 0 = 0 ]"
+    ],
+    [
+     13,
+     "BA0A0EBA7367337A506A6C7BB223356EE9D83BADD3C6EE91CCA8C977BFE23C5E",
+     "grub_cmd: menuentry UEFI Firmware Settings --id uefi-firmware {\n\t\t\tfwsetup\n\t\t}"
+    ],
+    [
+     13,
+     "4379E3A5FEA9CA2DE50FD7AE4CDB17C78CC42FB3C3744B270623F1519E2C2E4F",
+     "grub_cmd: [ -f (hd0,gpt16)/grub/custom.cfg ]"
+    ],
+    [
+     13,
+     "6F5599EE61F62C451A68931852F20CF7ED872583EE8B0F83E3DF702C65A77C99",
+     "grub_cmd: [ -z (hd0,gpt16)/grub -a -f (hd0,gpt16)/grub/custom.cfg ]"
+    ],
+    [
+     13,
+     "BF5D10A466C0F77818990A9D0FDCC8FA2C4561BA92912D5FBC9D4AC1E31A00FB",
+     "grub_cmd: setparams Ubuntu"
+    ],
+    [
+     13,
+     "A57E067E286EFC4EEA89659D40F13A38CC1792E4277BED820DED674C94BF2EAD",
+     "grub_cmd: recordfail"
+    ],
+    [
+     13,
+     "64BDA8F65B1585D7868248A292C449660CC8F75075C10D87AE59A4DB401CE119",
+     "grub_cmd: set recordfail=1"
+    ],
+    [
+     13,
+     "CFA4676FFE751D1547E77A8D66A033B59B3EED3400D9B3A305D2601891AB0E59",
+     "grub_cmd: [ -n true ]"
+    ],
+    [
+     13,
+     "4E7A22F96BAE467DF0F26975E0BF7614D6B92993301C65BAE6A85C6530E460BF",
+     "grub_cmd: [ -z  ]"
+    ],
+    [
+     13,
+     "CE2CC20777BA8D3BC75B662163C3ABE370344D4BAE17D75FB5BD408D1FB6BADF",
+     "grub_cmd: save_env recordfail"
+    ],
+    [
+     13,
+     "7626ABD8BE7442C2E575364A3E95CB3A3B533C58AFBBA402D2BDABDFF85D29C7",
+     "grub_cmd: load_video"
+    ],
+    [
+     13,
+     "4568361FB7581B31A42D645AB534302FB9F742ADAA37B7FDE152215D69E259FB",
+     "grub_cmd: [ xy = xy ]"
+    ],
+    [
+     13,
+     "D71353F5368EB2C1280590928128979BD96EA8DB1E8C81493F7878383B76AB3B",
+     "grub_cmd: insmod all_video"
+    ],
+    [
+     13,
+     "2FA8065D9EE309384D35F8D530186B776D26E1BB5632F89A46D56E93B140282B",
+     "grub_cmd: gfxmode keep"
+    ],
+    [
+     13,
+     "15A5018B0177CF9C49C0B97911DF67E7F2C193D3613E3FC4C9EB98A2B5D06FCC",
+     "grub_cmd: set gfxpayload=keep"
+    ],
+    [
+     13,
+     "B55D84BBB0A00F175EBBC6CA167F18DD6A9CB49B141535BFCC6C4EF9C53B1866",
+     "grub_cmd: [ keep = keep ]"
+    ],
+    [
+     13,
+     "141DCFD03B1736E86F617122E7F31CFFE89F7CF0FAA773F1BCED28F7F0C1FA13",
+     "grub_cmd: set vt_handoff=vt.handoff=7"
+    ],
+    [
+     13,
+     "6C4674D4C652EE67B98A6206D7541CCBF2D5DC0A18DAE31AD66E82C794C49784",
+     "grub_cmd: insmod gzio"
+    ],
+    [
+     13,
+     "18865468F2E4BD9F0CC4FFDDA1335F405D06DF8D6FF183B373F50E08E81F924D",
+     "grub_cmd: [ xefi = xxen ]"
+    ],
+    [
+     13,
+     "62CD76D31CA3D10D742E46C6FF171046CE19DD90F361A827FEC6571E59C24794",
+     "grub_cmd: insmod part_gpt"
+    ],
+    [
+     13,
+     "B838A4D2860C81058105FBB1907A1FB7F60B65591B099B3B000D9B31D8D2FB20",
+     "grub_cmd: insmod ext2"
+    ],
+    [
+     13,
+     "8CB81B7AD68401EAF3BF8E42DEB520AED06C21D9894A70FF1D4B2DE2DDE91286",
+     "grub_cmd: search --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9"
+    ],
+    [
+     13,
+     "D93D9BBEDFDBF2EFDE45D1966D298BBECA4F289C5530373C048CAB5C854D7704",
+     "grub_cmd: linux /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0 systemd.run=/boot/gcpred-dump.sh systemd.run_success_action=none systemd.run_failure_action=none"
+    ],
+    [
+     13,
+     "363F916776A4ACFC65F3980884EB3290F3DE4F155A1196535161EE4319E75F8D",
+     "kernel_cmdline: /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0 systemd.run=/boot/gcpred-dump.sh systemd.run_success_action=none systemd.run_failure_action=none"
+    ],
+    [
+     13,
+     "60FF94707DD4ADB0EC5BD886C20C4BB9547BF9E485143949A2FA398F36458157",
+     "grub_cmd: initrd /initrd.img-7.0.0-28-generic"
+    ]
+   ],
+   "PCR9": [
+    [
+     13,
+     "7B25CA19BD9943380D63B0D90B58F85D4614703C3682591E271729A028EE7142",
+     "(hd0,gpt15)/EFI/ubuntu/grub.cfg"
+    ],
+    [
+     13,
+     "7B25CA19BD9943380D63B0D90B58F85D4614703C3682591E271729A028EE7142",
+     "(hd0,gpt15)/EFI/ubuntu/grub.cfg"
+    ],
+    [
+     13,
+     "AEF695413D1A1B9EAFF753A15512D0BA79E23E5524033EEC20C7A1C7C20EB1C4",
+     "(hd0,gpt16)/grub/x86_64-efi/command.lst"
+    ],
+    [
+     13,
+     "32FC7F5DE8C0A5DC0B1E7EB609CA31A77EB3475539E1D97A4543DCA1B9B26C57",
+     "(hd0,gpt16)/grub/x86_64-efi/fs.lst"
+    ],
+    [
+     13,
+     "1B766F38A94927FE9B7BC1E809F0363E778E14C601E800FAEA271A2E75D3FC43",
+     "(hd0,gpt16)/grub/x86_64-efi/crypto.lst"
+    ],
+    [
+     13,
+     "46F888C52F36BAF9B62D60BC8D06426A314AAD5A0FF86A4362A91C2512A1DF9C",
+     "(hd0,gpt16)/grub/x86_64-efi/terminal.lst"
+    ],
+    [
+     13,
+     "22B00B7AA6FA4D0E8D250A174011DA6555826C253A9CC002882F03E362D5E867",
+     "(hd0,gpt16)/grub/grub.cfg"
+    ],
+    [
+     13,
+     "F64122858064885EF0733E42C6A3D2D3FD642671F714DB0D974B880C0F087430",
+     "(hd0,gpt16)/grub/grubenv"
+    ],
+    [
+     13,
+     "F64122858064885EF0733E42C6A3D2D3FD642671F714DB0D974B880C0F087430",
+     "(hd0,gpt16)/grub/grubenv"
+    ],
+    [
+     13,
+     "B49A7FD5EDC02F168F0DE51309313278DC2347C0F83A5CBEDCB8974790A5E7E8",
+     "(hd0,gpt16)/grub/x86_64-efi/bli.mod"
+    ],
+    [
+     13,
+     "A2E220A57C0B38CA5434BA8373B140BB4C45C201644BCA2287DD4254EA0408DA",
+     "/vmlinuz-7.0.0-28-generic"
+    ],
+    [
+     13,
+     "35FD110181CFCAB719156F4ECE86ECF2FE00EBF5C5E742A28D644CD4E1B76499",
+     "/initrd.img-7.0.0-28-generic"
+    ],
+    [
+     6,
+     "F9FDF7C267ACDD490D7F44268DA56BD009BC4A18577A8BC63E28C669A8FF1963",
+     "hex ed223b8f1a0000004c4f414445445f494d4147453a3a4c6f61644f7074696f6e7300"
+    ],
+    [
+     6,
+     "35FD110181CFCAB719156F4ECE86ECF2FE00EBF5C5E742A28D644CD4E1B76499",
+     "hex ec223b8f0d0000004c696e757820696e6974726400"
+    ]
+   ]
+  },
+  "registers": {
+   "PCR0": "50597A27846E91D025EEF597ABBC89F72BFF9AF849094DB97B0684D8BC4C515E",
+   "PCR4": "733F504BA91F40A49927E10D3049A83934C1F2174BC8FB40F08BA68FE667ADA8",
+   "PCR7": "70B97DEABDE498F433016D88DC3D63C4A1BB8E44EAD982B9BDC38230F3138893",
+   "PCR8": "04B7143E33102B6B71D5FBD27B64381E16715E01F4772C893DAC71E05C329DAE",
+   "PCR9": "4E9851A16C952BE44246A68927A706D4543FF0D8D10BDF9C4DFFCF2125DEEC9D"
+  }
+ },
+ "gcpred-snp-var-4": {
+  "events": {
+   "PCR0": [
+    [
+     8,
+     "FA129A8F82B65BCBCE8F9E8E5F6DE509BEFF9B1DF33714116BF918C5A3BBA45D",
+     "hex 47004300450020005600690072007400750061006c0020004600690072006d0077006100720065002000760032000000"
+    ],
+    [
+     17,
+     "AA1CAC024175DD47779C57E51248340B9629BB26138CE02B8B86C5ECC357D91B",
+     "hex 474345204e6f6e486f7374496e666f0004000000000000000000000000000000"
+    ],
+    [
+     4,
+     "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+     ""
+    ]
+   ],
+   "PCR4": [
+    [
+     2147483655,
+     "3D6772B4F84ED47595D72A2C4C5FFD15F5BB72C7507FE26F2AAEE2C69D5633BA",
+     "Calling EFI Application from Boot Option"
+    ],
+    [
+     4,
+     "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+     ""
+    ],
+    [
+     2147483651,
+     "724DE6844DD0FE618BA5776C7BCA0728BE38A6544E24E44EF259B987B7ABCE80",
+     "hex 18d010bd0000000008c00e00000000000000000000000000840000000000000002010c00d041030a000000000101060000040317100001000000000000000000000004012a000f00000000280000000000000050030000000000dffc7ddac7e3684aae36fff55e31c6f30202040434005c004500460049005c007500620075006e00740075005c007300680069006d007800360034002e0065006600690000007fff0400"
+    ],
+    [
+     2147483651,
+     "4CAFFB530989433F184353C48D8150FCDCE6037933AB129249F50F0068CF1815",
+     "hex 18c0dabc00000000889728000000000000000000000000003800000000000000040434005c004500460049005c007500620075006e00740075005c0067007200750062007800360034002e0065006600690000007fff0400"
+    ]
+   ],
+   "PCR7": [
+    [
+     2147483649,
+     "115AA827DBCCFB44D216AD9ECFDA56BDEA620B860A94BED5B7A27BBA1C4D02D8",
+     "var SecureBoot"
+    ],
+    [
+     2147483649,
+     "0BDBBBE39766588565C5CC98A2AEB6E44A9178C9F1935BD241F38372448418BB",
+     "var PK"
+    ],
+    [
+     2147483649,
+     "6C52A69209207E360FAC12B87D6C3F17CD9350331E7937182136E59695ED823C",
+     "var KEK"
+    ],
+    [
+     2147483649,
+     "22194CD0CBFBC0815980FDC4030BAF8B795FED32452F5C5FEF85580701684B79",
+     "var db"
+    ],
+    [
+     2147483649,
+     "84A36B5691B9738D407B09A009221EB9AC5ECC5181D1FAE45FF43AE540C9BC9B",
+     "var dbx"
+    ],
+    [
+     4,
+     "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+     ""
+    ],
+    [
+     2147483872,
+     "922E939A5565798A5EF12FE09D8B49BF951A8E7F89A0CCA7A51636693D41A34D",
+     "var SbatLevel"
+    ]
+   ],
+   "PCR8": [
+    [
+     13,
+     "EEDF20EE43B93D1954265A54665B30E6D13561181083FE94324EB1BC95A742F6",
+     "grub_cmd: search.fs_uuid 58730f49-a379-4a4c-9b3e-89878d8e74e9 root"
+    ],
+    [
+     13,
+     "97A14107305BBDB5EEA84815AB8DDFF21028CFAF65F09178EBF3CAB85803B6A2",
+     "grub_cmd: set prefix=(hd0,gpt16)/grub"
+    ],
+    [
+     13,
+     "7BAB9FBE716A627D300C67B6C28F2B6CD0ACA9B3182B76C992F23D40D2466B67",
+     "grub_cmd: configfile (hd0,gpt16)/grub/grub.cfg"
+    ],
+    [
+     13,
+     "6AD77E4FDE8BF2232893CF4AC273A050FD0E1F3F4E4098C3511A52BD8BDA87F6",
+     "grub_cmd: [ -s (hd0,gpt16)/grub/grubenv ]"
+    ],
+    [
+     13,
+     "0E3A17E0C48E42D79F4D1576E7F787C911239510586505C326143B9B268BDD65",
+     "grub_cmd: set have_grubenv=true"
+    ],
+    [
+     13,
+     "F8B99F77983990E8804864CADE91F361B5B6600CC2832FEBAEF878AC8B44D27E",
+     "grub_cmd: load_env"
+    ],
+    [
+     13,
+     "D2B92983E66AFF99982FE5AF55E0F9277DC0F8879934E17B00147E1F4156179E",
+     "grub_cmd: [  = 2 ]"
+    ],
+    [
+     13,
+     "82A4A14E43A4F76118AE63285D0AF05AF139F260FAE57B2C20737A1C1DF3382B",
+     "grub_cmd: [  = 1 ]"
+    ],
+    [
+     13,
+     "CE8124BC1B0FBC0CB5CD47338CA0C7D5F5446D79936E443A201D96B192A7BD65",
+     "grub_cmd: [  ]"
+    ],
+    [
+     13,
+     "3A118940BF2675007DF3368CB6D45CF2756F328D3E75DAF69A971DD21BD1BC58",
+     "grub_cmd: set default=0"
+    ],
+    [
+     13,
+     "4568361FB7581B31A42D645AB534302FB9F742ADAA37B7FDE152215D69E259FB",
+     "grub_cmd: [ xy = xy ]"
+    ],
+    [
+     13,
+     "09F17D4DFB4B97F16246632C21B1AC2125C95C148899EEE5069FBB1B34365513",
+     "grub_cmd: menuentry_id_option=--id"
+    ],
+    [
+     13,
+     "4AF0BB370C9E3B7982027D02E04C935E32D52B528007476BFC50D36D1B86815E",
+     "grub_cmd: export menuentry_id_option"
+    ],
+    [
+     13,
+     "CE8124BC1B0FBC0CB5CD47338CA0C7D5F5446D79936E443A201D96B192A7BD65",
+     "grub_cmd: [  ]"
+    ],
+    [
+     13,
+     "DF24F1CAE6B428FDD09BC14B06DF255F93060FF05D56C3127724168596F73D5F",
+     "grub_cmd: terminal_input console"
+    ],
+    [
+     13,
+     "FED7C930939012174A23271F9FA177A39891CD1BAF6CCD22BCCCE96ACD0514D1",
+     "grub_cmd: terminal_output console"
+    ],
+    [
+     13,
+     "82A4A14E43A4F76118AE63285D0AF05AF139F260FAE57B2C20737A1C1DF3382B",
+     "grub_cmd: [  = 1 ]"
+    ],
+    [
+     13,
+     "4568361FB7581B31A42D645AB534302FB9F742ADAA37B7FDE152215D69E259FB",
+     "grub_cmd: [ xy = xy ]"
+    ],
+    [
+     13,
+     "61CAA54FC24BA8B3E79BE63F375A08F374244E4EDE8E0D6080060AA3FA5F7FBB",
+     "grub_cmd: set timeout_style=hidden"
+    ],
+    [
+     13,
+     "D3A793F471B6BFE8D783F5E629314CAD4763D48986A8CD4DF25475334B40F49B",
+     "grub_cmd: set timeout=0"
+    ],
+    [
+     13,
+     "CFA4676FFE751D1547E77A8D66A033B59B3EED3400D9B3A305D2601891AB0E59",
+     "grub_cmd: [ -n true ]"
+    ],
+    [
+     13,
+     "2436AFE3CB181454AB807D6CA526ED3132DC1759787F9ED3F2F148E86948E978",
+     "grub_cmd: [ -n  ]"
+    ],
+    [
+     13,
+     "EB97EE12D3F873AADA1C5CD0C844E3A80416B6AED3C42C9F573E4C4B809B89ED",
+     "grub_cmd: unset initrdless_boot_fallback_triggered"
+    ],
+    [
+     13,
+     "01FFA4A5EAE6BE98974C1B75E839F442EED9D9F5C1D65C03D355E04FC81D2873",
+     "grub_cmd: save_env initrdless_boot_fallback_triggered"
+    ],
+    [
+     13,
+     "207CDA95FD859189D016C7C2CC03B9C05672984589E4809E1DCEE665D629CF7D",
+     "grub_cmd: set menu_color_normal=white/black"
+    ],
+    [
+     13,
+     "6F18799FE0ECB5C4BB4C0695A3094DC9841C940C3B463E14C25E444246348A2A",
+     "grub_cmd: set menu_color_highlight=black/light-gray"
+    ],
+    [
+     13,
+     "F0B4B3C23103828EA2FA05044A2CFCE5EFC9D15E99FFB9C61D7349C1303741AF",
+     "grub_cmd: [  != 1 ]"
+    ],
+    [
+     13,
+     "5049802D85C95CC52A8D1495E21DB7C7DC2519A12202EA15A8CC1CC7B123BBF0",
+     "grub_cmd: [ -e (hd0,gpt16)/grub/gfxblacklist.txt ]"
+    ],
+    [
+     13,
+     "A1D598D76CD92CDF36EF379AAE43DED1CC512BD74A17E5B03FC901015B899755",
+     "grub_cmd: [ efi != pc ]"
+    ],
+    [
+     13,
+     "F249E761A7E37510F8ACF59142C117444C3AA1BC5A719AE7EAB60D3B7109180A",
+     "grub_cmd: set linux_gfx_mode=keep"
+    ],
+    [
+     13,
+     "22E041251EB54EEB3270245759AA3E8BD3B77A647DB988B681B1EAFC6960AA45",
+     "grub_cmd: export linux_gfx_mode"
+    ],
+    [
+     13,
+     "9E92CD0EFE0746A69CFEE0A113645E5001CF78BCEA00FD25E40E51711ABB6524",
+     "grub_cmd: menuentry Ubuntu --class ubuntu --class gnu-linux --class gnu --class os --id gnulinux-simple-6239d00e-fbe6-43e9-89d8-d80643d1e789 {\n\trecordfail\n\tload_video\n\tgfxmode $linux_gfx_mode\n\tinsmod gzio\n\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\tinsmod part_gpt\n\tinsmod ext2\n\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\tlinux\t/vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0 systemd.run=/boot/gcpred-dump.sh systemd.run_success_action=none systemd.run_failure_action=none\n\tinitrd\t/initrd.img-7.0.0-28-generic\n}"
+    ],
+    [
+     13,
+     "424332C4491D7C32D96EA03A1BD9FBDE11DCDCD106FC1E3D3E7ED3EB7CBF1CDA",
+     "grub_cmd: submenu Advanced options for Ubuntu --id gnulinux-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789 {\n\tmenuentry 'Ubuntu, with Linux 7.0.0-28-generic' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-7.0.0-28-generic-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tgfxmode $linux_gfx_mode\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 7.0.0-28-generic ...'\n\t\tlinux\t/vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-7.0.0-28-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 7.0.0-28-generic (recovery mode)' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-7.0.0-28-generic-recovery-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 7.0.0-28-generic ...'\n\t\tlinux\t/vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro recovery nomodeset dis_ucode_ldr systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-7.0.0-28-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-136-generic' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-136-generic-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tgfxmode $linux_gfx_mode\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-136-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-136-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-136-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-136-generic (recovery mode)' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-136-generic-recovery-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-136-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-136-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro recovery nomodeset dis_ucode_ldr systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-136-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-134-generic' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-134-generic-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tgfxmode $linux_gfx_mode\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-134-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-134-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-134-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-134-generic (recovery mode)' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-134-generic-recovery-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-134-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-134-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro recovery nomodeset dis_ucode_ldr systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-134-generic\n\t}\n}"
+    ],
+    [
+     13,
+     "5D487E285706B36D48EFF03E56383E4692DE24B867B38FCB3C5896FD222A5957",
+     "grub_cmd: [ efi = efi ]"
+    ],
+    [
+     13,
+     "2B632B145C9A0B3C13EBF6661AE3128D9EB8BC00AE7594C744EC6B590B906833",
+     "grub_cmd: insmod bli"
+    ],
+    [
+     13,
+     "5D487E285706B36D48EFF03E56383E4692DE24B867B38FCB3C5896FD222A5957",
+     "grub_cmd: [ efi = efi ]"
+    ],
+    [
+     13,
+     "8A0672215643524931DA9A98294D41F13A6E324ADF780E239EF0B5EA033255BD",
+     "grub_cmd: fwsetup --is-supported"
+    ],
+    [
+     13,
+     "D0B128DE61633EADED03EAF1923AAED67E1973FB10714AD91515906104CD640F",
+     "grub_cmd: [ 0 = 0 ]"
+    ],
+    [
+     13,
+     "BA0A0EBA7367337A506A6C7BB223356EE9D83BADD3C6EE91CCA8C977BFE23C5E",
+     "grub_cmd: menuentry UEFI Firmware Settings --id uefi-firmware {\n\t\t\tfwsetup\n\t\t}"
+    ],
+    [
+     13,
+     "4379E3A5FEA9CA2DE50FD7AE4CDB17C78CC42FB3C3744B270623F1519E2C2E4F",
+     "grub_cmd: [ -f (hd0,gpt16)/grub/custom.cfg ]"
+    ],
+    [
+     13,
+     "6F5599EE61F62C451A68931852F20CF7ED872583EE8B0F83E3DF702C65A77C99",
+     "grub_cmd: [ -z (hd0,gpt16)/grub -a -f (hd0,gpt16)/grub/custom.cfg ]"
+    ],
+    [
+     13,
+     "BF5D10A466C0F77818990A9D0FDCC8FA2C4561BA92912D5FBC9D4AC1E31A00FB",
+     "grub_cmd: setparams Ubuntu"
+    ],
+    [
+     13,
+     "A57E067E286EFC4EEA89659D40F13A38CC1792E4277BED820DED674C94BF2EAD",
+     "grub_cmd: recordfail"
+    ],
+    [
+     13,
+     "64BDA8F65B1585D7868248A292C449660CC8F75075C10D87AE59A4DB401CE119",
+     "grub_cmd: set recordfail=1"
+    ],
+    [
+     13,
+     "CFA4676FFE751D1547E77A8D66A033B59B3EED3400D9B3A305D2601891AB0E59",
+     "grub_cmd: [ -n true ]"
+    ],
+    [
+     13,
+     "4E7A22F96BAE467DF0F26975E0BF7614D6B92993301C65BAE6A85C6530E460BF",
+     "grub_cmd: [ -z  ]"
+    ],
+    [
+     13,
+     "CE2CC20777BA8D3BC75B662163C3ABE370344D4BAE17D75FB5BD408D1FB6BADF",
+     "grub_cmd: save_env recordfail"
+    ],
+    [
+     13,
+     "7626ABD8BE7442C2E575364A3E95CB3A3B533C58AFBBA402D2BDABDFF85D29C7",
+     "grub_cmd: load_video"
+    ],
+    [
+     13,
+     "4568361FB7581B31A42D645AB534302FB9F742ADAA37B7FDE152215D69E259FB",
+     "grub_cmd: [ xy = xy ]"
+    ],
+    [
+     13,
+     "D71353F5368EB2C1280590928128979BD96EA8DB1E8C81493F7878383B76AB3B",
+     "grub_cmd: insmod all_video"
+    ],
+    [
+     13,
+     "2FA8065D9EE309384D35F8D530186B776D26E1BB5632F89A46D56E93B140282B",
+     "grub_cmd: gfxmode keep"
+    ],
+    [
+     13,
+     "15A5018B0177CF9C49C0B97911DF67E7F2C193D3613E3FC4C9EB98A2B5D06FCC",
+     "grub_cmd: set gfxpayload=keep"
+    ],
+    [
+     13,
+     "B55D84BBB0A00F175EBBC6CA167F18DD6A9CB49B141535BFCC6C4EF9C53B1866",
+     "grub_cmd: [ keep = keep ]"
+    ],
+    [
+     13,
+     "141DCFD03B1736E86F617122E7F31CFFE89F7CF0FAA773F1BCED28F7F0C1FA13",
+     "grub_cmd: set vt_handoff=vt.handoff=7"
+    ],
+    [
+     13,
+     "6C4674D4C652EE67B98A6206D7541CCBF2D5DC0A18DAE31AD66E82C794C49784",
+     "grub_cmd: insmod gzio"
+    ],
+    [
+     13,
+     "18865468F2E4BD9F0CC4FFDDA1335F405D06DF8D6FF183B373F50E08E81F924D",
+     "grub_cmd: [ xefi = xxen ]"
+    ],
+    [
+     13,
+     "62CD76D31CA3D10D742E46C6FF171046CE19DD90F361A827FEC6571E59C24794",
+     "grub_cmd: insmod part_gpt"
+    ],
+    [
+     13,
+     "B838A4D2860C81058105FBB1907A1FB7F60B65591B099B3B000D9B31D8D2FB20",
+     "grub_cmd: insmod ext2"
+    ],
+    [
+     13,
+     "8CB81B7AD68401EAF3BF8E42DEB520AED06C21D9894A70FF1D4B2DE2DDE91286",
+     "grub_cmd: search --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9"
+    ],
+    [
+     13,
+     "D93D9BBEDFDBF2EFDE45D1966D298BBECA4F289C5530373C048CAB5C854D7704",
+     "grub_cmd: linux /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0 systemd.run=/boot/gcpred-dump.sh systemd.run_success_action=none systemd.run_failure_action=none"
+    ],
+    [
+     13,
+     "363F916776A4ACFC65F3980884EB3290F3DE4F155A1196535161EE4319E75F8D",
+     "kernel_cmdline: /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=073496bca36e3f6a9b71ce3c88d68b3c9e98f21097fad46844371bb77517fadd fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0 systemd.run=/boot/gcpred-dump.sh systemd.run_success_action=none systemd.run_failure_action=none"
+    ],
+    [
+     13,
+     "60FF94707DD4ADB0EC5BD886C20C4BB9547BF9E485143949A2FA398F36458157",
+     "grub_cmd: initrd /initrd.img-7.0.0-28-generic"
+    ]
+   ],
+   "PCR9": [
+    [
+     13,
+     "7B25CA19BD9943380D63B0D90B58F85D4614703C3682591E271729A028EE7142",
+     "(hd0,gpt15)/EFI/ubuntu/grub.cfg"
+    ],
+    [
+     13,
+     "7B25CA19BD9943380D63B0D90B58F85D4614703C3682591E271729A028EE7142",
+     "(hd0,gpt15)/EFI/ubuntu/grub.cfg"
+    ],
+    [
+     13,
+     "AEF695413D1A1B9EAFF753A15512D0BA79E23E5524033EEC20C7A1C7C20EB1C4",
+     "(hd0,gpt16)/grub/x86_64-efi/command.lst"
+    ],
+    [
+     13,
+     "32FC7F5DE8C0A5DC0B1E7EB609CA31A77EB3475539E1D97A4543DCA1B9B26C57",
+     "(hd0,gpt16)/grub/x86_64-efi/fs.lst"
+    ],
+    [
+     13,
+     "1B766F38A94927FE9B7BC1E809F0363E778E14C601E800FAEA271A2E75D3FC43",
+     "(hd0,gpt16)/grub/x86_64-efi/crypto.lst"
+    ],
+    [
+     13,
+     "46F888C52F36BAF9B62D60BC8D06426A314AAD5A0FF86A4362A91C2512A1DF9C",
+     "(hd0,gpt16)/grub/x86_64-efi/terminal.lst"
+    ],
+    [
+     13,
+     "22B00B7AA6FA4D0E8D250A174011DA6555826C253A9CC002882F03E362D5E867",
+     "(hd0,gpt16)/grub/grub.cfg"
+    ],
+    [
+     13,
+     "F64122858064885EF0733E42C6A3D2D3FD642671F714DB0D974B880C0F087430",
+     "(hd0,gpt16)/grub/grubenv"
+    ],
+    [
+     13,
+     "F64122858064885EF0733E42C6A3D2D3FD642671F714DB0D974B880C0F087430",
+     "(hd0,gpt16)/grub/grubenv"
+    ],
+    [
+     13,
+     "B49A7FD5EDC02F168F0DE51309313278DC2347C0F83A5CBEDCB8974790A5E7E8",
+     "(hd0,gpt16)/grub/x86_64-efi/bli.mod"
+    ],
+    [
+     13,
+     "A2E220A57C0B38CA5434BA8373B140BB4C45C201644BCA2287DD4254EA0408DA",
+     "/vmlinuz-7.0.0-28-generic"
+    ],
+    [
+     13,
+     "35FD110181CFCAB719156F4ECE86ECF2FE00EBF5C5E742A28D644CD4E1B76499",
+     "/initrd.img-7.0.0-28-generic"
+    ],
+    [
+     6,
+     "F9FDF7C267ACDD490D7F44268DA56BD009BC4A18577A8BC63E28C669A8FF1963",
+     "hex ed223b8f1a0000004c4f414445445f494d4147453a3a4c6f61644f7074696f6e7300"
+    ],
+    [
+     6,
+     "35FD110181CFCAB719156F4ECE86ECF2FE00EBF5C5E742A28D644CD4E1B76499",
+     "hex ec223b8f0d0000004c696e757820696e6974726400"
+    ]
+   ]
+  },
+  "registers": {
+   "PCR0": "50597A27846E91D025EEF597ABBC89F72BFF9AF849094DB97B0684D8BC4C515E",
+   "PCR4": "5B65D2D390D40A5DFFB29675A90939615B25AAF164A8B493743242E6F5E84389",
+   "PCR7": "E3835278EBE464D2BDF924C68826E714D08D0220876F198DED45ED2D872AA278",
+   "PCR8": "04B7143E33102B6B71D5FBD27B64381E16715E01F4772C893DAC71E05C329DAE",
+   "PCR9": "4E9851A16C952BE44246A68927A706D4543FF0D8D10BDF9C4DFFCF2125DEEC9D"
+  }
+ },
+ "tdx-orig-1": {
+  "events": {
+   "RTMR0": [
+    [
+     2147483659,
+     "D587EDD195019C7D650A7F6D2DF37275E2FB2250D21770F02C4DF72457B74DCD659D9974F645D708446CA9AF192593B4",
+     "hex 095464785461626c65000100000000000000af96bb93f2b9b84e9462e0ba745642360090800000000000"
+    ],
+    [
+     2147483658,
+     "4E1221CF6F7815BEEC39A994BFF99142ED305210E2735B1134FC8EF363923CBDCCA91FA71E2E25EE8E689FB7D2C075BF",
+     "hex 2946762834384442354531372d373037432d343732442d393143442d31363133453745463531423029000000e0ff000000000000020000000000"
+    ],
+    [
+     2147483649,
+     "CFA4E2C606F572627BF06D5669CC2AB1128358D27B45BC63EE9EA56EC109CFAFB7194006F847A6A74B5EAED6B73332EC",
+     "var SecureBoot"
+    ],
+    [
+     2147483649,
+     "A763553C9606770CD3A5E607F8E0C1EF01CDF2555AF753FA3A1F6AFE43EB7B2A0AF4A6F80FD8E4DD10459668F3B011E0",
+     "var PK"
+    ],
+    [
+     2147483649,
+     "FD111537E6C0F7CA64FD189EE784CDE86214E8495DBC36CD0CCBB5006377D250AB352FE05378BAC5A81FA3132C58851E",
+     "var KEK"
+    ],
+    [
+     2147483649,
+     "0968B4CF1DDE5DF9983F718588E67ECA142BA481BA1E517E97C701E740641027AD891A7E9DA539CAE4E17DF0A9D22322",
+     "var db"
+    ],
+    [
+     2147483649,
+     "4285252D954A0241A9788EE5C54EA6E0F1E0DF7FF39C7C1EA81888CFD2D37A4B7888F38A2C0E0B6336DF972ED6CBADD9",
+     "var dbx"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDFD86136C4292B8E576573AD7ED9AE41019F5818B4B971C9EFFC60E1AD9F1289F0",
+     ""
+    ],
+    [
+     10,
+     "F60C35E53BB21B4675CFA8DB310EC88E38CD369D8D463ACDDE815122FA8B893B8896A5783B538856693ED7645DDB897E",
+     "ACPI DATA"
+    ],
+    [
+     10,
+     "509DCFE10BEB5D470C40F25E30895370948831B9CF79DB15D977E7BBA8EB42F7200212071AD8B19D6011759779ECED5A",
+     "ACPI DATA"
+    ],
+    [
+     10,
+     "0BB0AFA008873BDC20DEE0F741DA7896C2BFEEE94AE52E9BDBF94BC87C32D04A4B1F1D824490F1DAE574FF6D4E4BB0B3",
+     "ACPI DATA"
+    ],
+    [
+     2147483650,
+     "7D89F01E0A18C425EF834051C46DF703ADA56D44D6F990DCF66BA5AE61B7E5574FF5A67EFFF0774791F4332B2A7C2961",
+     "var BootOrder"
+    ],
+    [
+     2147483650,
+     "216125F7216FF205392E2277D3A7AF259AEB8DB70FAD4B3CDE7C7556DA94F1ADC1ACF0EC9984D08A23DCE14BA0C8F387",
+     "var Boot0002"
+    ],
+    [
+     2147483650,
+     "A25333C7AEC2E0993034938C7F11893B3C2BCAF67E88C342A3D586F6F7FAE2C6A1247A9ED86988080A6D4BE497D4FBB6",
+     "var Boot0001"
+    ],
+    [
+     2147483650,
+     "23ADA07F5261F12F34A0BD8E46760962D6B4D576A416F1FEA1C64BC656B1D28EACF7047AE6E967C58FD2A98BFA74C298",
+     "var Boot0000"
+    ],
+    [
+     2147483872,
+     "F143E2948D63FCD3442E841BB36A7E180871F0A8946541961FE9D12E70D0727874600956264DBA531E2EDD8729C5EB38",
+     "var SbatLevel"
+    ]
+   ],
+   "RTMR1": [
+    [
+     2147483655,
+     "77A0DAB2312B4E1E57A84D865A21E5B2EE8D677A21012ADA819D0A98988078D3D740F6346BFE0ABAA938CA20439A8D71",
+     "Calling EFI Application from Boot Option"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDFD86136C4292B8E576573AD7ED9AE41019F5818B4B971C9EFFC60E1AD9F1289F0",
+     ""
+    ],
+    [
+     2147483654,
+     "6967468784EA5AA8E2FF7C6EA9C1AE8D57530B0CD73D447CD897A604057048FEC18F97EB924E69C9296FC2B8F7029EDF",
+     "hex 4546492050415254000001005c000000626b7a3a000000000100000000000000ff7fa00f000000002200000000000000de7fa00f00000000303c57a8b1426a48af8f75da80ee82680200000000000000800000008000000070680d780600000000000000af3dc60f838472478e793d69d8477de4b0419b0304c4844aad0443bf635c8e100008200000000000deffef0c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000af3dc60f838472478e793d69d8477de4fc4a70fcc1676048aabeaa5e7d311e100000f00c00000000ffff1f0d0000000000000000000000006300680075007400650073002d0068006100730068000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000af3dc60f838472478e793d69d8477de41c34714ba4c21d488dfb1e1d40780af40000200d00000000ff77a00f0000000000000000000000006300680075007400650073002d00730063007200610074006300680000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004861682149646f6e744e6565644546496aadb8db99c3c249b4d8341cf7ab6a480008000000000000ff27000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000028732ac11ff8d211ba4b00a0c93ec93bdffc7ddac7e3684aae36fff55e31c6f30028000000000000ff770300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffc213bce6596242a352b275fd6f7172e9a7331b57816f4c8e77b51c9fa6ac63007803000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    ],
+    [
+     2147483651,
+     "4637FB5CD30847E5F09AE24F8A50CE1611C4D21AFD0ECB69C8EC40BC82DC11BC48ABDA1F8044FE340BFB70B29606EB47",
+     "hex 187035bd0000000008c00e00000000000000000000000000840000000000000002010c00d041030a000000000101060000040317100001000000000000000000000004012a000f00000000280000000000000050030000000000dffc7ddac7e3684aae36fff55e31c6f30202040434005c004500460049005c007500620075006e00740075005c007300680069006d007800360034002e0065006600690000007fff0400"
+    ],
+    [
+     2147483651,
+     "D9C40784E214BB829477F46245758E74F6B145DBF012960D4053C2FE27545738D89833297B4FD9EC348DDE75910BFA33",
+     "hex 1860ffbc00000000889728000000000000000000000000003800000000000000040434005c004500460049005c007500620075006e00740075005c0067007200750062007800360034002e0065006600690000007fff0400"
+    ],
+    [
+     2147483655,
+     "214B0BEF1379756011344877743FDC2A5382BAC6E70362D624CCF3F654407C1B4BADF7D8F9295DD3DABDEF65B27677E0",
+     "Exit Boot Services Invocation"
+    ],
+    [
+     2147483655,
+     "0A2E01C85DEAE718A530AD8C6D20A84009BABE6C8989269E950D8CF440C6E997695E64D455C4174A652CD080F6230B74",
+     "Exit Boot Services Returned with Success"
+    ]
+   ],
+   "RTMR2": [
+    [
+     13,
+     "053357EA65185F010B8CAA1FC265CFD5E80C7CC781254FA3F1E5EA9D345A87003CF761472A2F0423F15297F55CFE248F",
+     "MokList"
+    ],
+    [
+     13,
+     "80EE2571334A57BF90238D21964447E542079D4805FA87887817A97DCB720906683A09B1AC634C76C0C0BE1177F76110",
+     "MokListX"
+    ],
+    [
+     13,
+     "8D2CE87D86F55FCFAB770A047B090DA23270FA206832DFEA7E0C946FFF451F819ADD242374BE551B0D6318ED6C7D41D8",
+     "MokListTrusted"
+    ],
+    [
+     13,
+     "9183D3C00A0E1BBA381E08E32481AADE12E3B11B0472DCCBD9F569A7C988434DA1FA543ED7FE6F3DEE8CB2AA5D7D614E",
+     "(hd0,gpt15)/EFI/ubuntu/grub.cfg"
+    ],
+    [
+     13,
+     "9183D3C00A0E1BBA381E08E32481AADE12E3B11B0472DCCBD9F569A7C988434DA1FA543ED7FE6F3DEE8CB2AA5D7D614E",
+     "(hd0,gpt15)/EFI/ubuntu/grub.cfg"
+    ],
+    [
+     13,
+     "AF4512F55CE5FF9CB80B6EA95925F80ABC203E39E9F3EEE2C36B0026BC982AD66AB16E58908D8838678B32A9A1DA6CA2",
+     "grub_cmd: search.fs_uuid 58730f49-a379-4a4c-9b3e-89878d8e74e9 root"
+    ],
+    [
+     13,
+     "3998B46AA4561C52C3E3B07E57C03127A4ACC2B65A72764F9EE9DAF3AE0EDC64CEE435A0BC1254E074D86E0E7E68E59C",
+     "grub_cmd: set prefix=(hd0,gpt16)/grub"
+    ],
+    [
+     13,
+     "EB772B276DC07EE8822910FF74EE3D36D2AF0A66C0202046EC5AED537BCDD2373E7468C6DDA47C1E38CC6A6B70B3673C",
+     "(hd0,gpt16)/grub/x86_64-efi/command.lst"
+    ],
+    [
+     13,
+     "73E17C3EA36DEA576F107728630B937F74006954F2BE9143EB124B76706173D7D9A68C32E7C90F74B0FF5CED89603914",
+     "(hd0,gpt16)/grub/x86_64-efi/fs.lst"
+    ],
+    [
+     13,
+     "C7D01AE51404411A65B0D26A601A01D63B914E7477825D5ECD87840A36434C6BD956725441B82A66B6581C36BD38FAD4",
+     "(hd0,gpt16)/grub/x86_64-efi/crypto.lst"
+    ],
+    [
+     13,
+     "800824FD124DF10EEAFD6BBA36C596C33AFBB527E3006B58C19FADCED47B03C8AE92F89EF3CAEF2346B3BD545CFDD8DE",
+     "(hd0,gpt16)/grub/x86_64-efi/terminal.lst"
+    ],
+    [
+     13,
+     "35976C7215488F26B8F07C250919CECDB5DDAABA8A27D7402E30533488152E7A8392BEBDD55F401B2D12554F6A6E7D96",
+     "grub_cmd: configfile (hd0,gpt16)/grub/grub.cfg"
+    ],
+    [
+     13,
+     "AF81652F7B49EF6C7E02A6940B164484E09EBD7240142D4D5FCB8DDBD32E06F002FB2B38005C86E24E629B9039A25217",
+     "(hd0,gpt16)/grub/grub.cfg"
+    ],
+    [
+     13,
+     "085797486F51EF5ED2147001FB266EB663E9DB92B7CCBC3D4A82B92D5F2902F5252CA4232BA97B8FDABFF8161FA6688A",
+     "grub_cmd: [ -s (hd0,gpt16)/grub/grubenv ]"
+    ],
+    [
+     13,
+     "A6B13B11A752A7D69031E8F90FE728B237E212C88C5F5EA1DAC672F06472B15BC31333B32E62296311CF37DF45B90389",
+     "(hd0,gpt16)/grub/grubenv"
+    ],
+    [
+     13,
+     "541C82F4046719D9BDA2729278AF735F44E40D779DC860B69B6FC9E4DDC3D1233830FB101DC487F9524CCF5AA152F5F5",
+     "grub_cmd: set have_grubenv=true"
+    ],
+    [
+     13,
+     "B0F5C156E035813AEB78D5EC47D4A6C2D0651C884384987907340FD18B45384CDAB8CB460B5475427C848868B132887B",
+     "grub_cmd: load_env"
+    ],
+    [
+     13,
+     "A6B13B11A752A7D69031E8F90FE728B237E212C88C5F5EA1DAC672F06472B15BC31333B32E62296311CF37DF45B90389",
+     "(hd0,gpt16)/grub/grubenv"
+    ],
+    [
+     13,
+     "1B2D9A89F98D0D60EE47648B016DE86C2C7840B26BD31248BE74C3146A07E0C83E889887FE212A121943DDBDAB5D3246",
+     "grub_cmd: [  = 2 ]"
+    ],
+    [
+     13,
+     "AE1061C45B3C25C89CEA3F7DDEE4640F8E776086F7D62FB4B9C1D56148A1BE04BF11DE6A395344567B538C6DF06D079E",
+     "grub_cmd: [  = 1 ]"
+    ],
+    [
+     13,
+     "222E2570E52F72BB99F3EF97CB751DD4DE0F3A545583EA4D66015680673F74BB27031BD0CA5CB3B58A25EC78CE8F4851",
+     "grub_cmd: [  ]"
+    ],
+    [
+     13,
+     "6BF6242F8EB0CA7217C6E3A5D4C6A62E5858440264E84696CD67306EF2DB8CF625952D5FD9061DAADEFD181039479740",
+     "grub_cmd: set default=0"
+    ],
+    [
+     13,
+     "10B1F8D036AEFD32CE770311EA00426E147B3DAEE378DD0679AEDA81963B2C5389178787962CE9EA08E5571701CCE94A",
+     "grub_cmd: [ xy = xy ]"
+    ],
+    [
+     13,
+     "8661953F518C898CB9407C831FA60654FDAF9804D25D99CBC31FD15255B532BAD044C390B7A63B2961EED1E9BEAC6603",
+     "grub_cmd: menuentry_id_option=--id"
+    ],
+    [
+     13,
+     "952DCE390EA9E283EE7B3DEFB664FC8D7F942A9598BD8B6D20A9843B28786EC7C27F6BAFA28C0C16013CFB88DBB7B568",
+     "grub_cmd: export menuentry_id_option"
+    ],
+    [
+     13,
+     "222E2570E52F72BB99F3EF97CB751DD4DE0F3A545583EA4D66015680673F74BB27031BD0CA5CB3B58A25EC78CE8F4851",
+     "grub_cmd: [  ]"
+    ],
+    [
+     13,
+     "5CD34CEE9CE24CA6E401A80ECB4654031BFBCFE5C5B21C19F2D990676F8453E89A69ECF4A153C2B025FF7BA4B03A2E2A",
+     "grub_cmd: terminal_input console"
+    ],
+    [
+     13,
+     "A47D5422EF1405120A2246A55BC4E6F60DE6F4AA0410DC205D5E80BA9DCE7AB480AC93A026D1751202B2E68BA3A0694C",
+     "grub_cmd: terminal_output console"
+    ],
+    [
+     13,
+     "AE1061C45B3C25C89CEA3F7DDEE4640F8E776086F7D62FB4B9C1D56148A1BE04BF11DE6A395344567B538C6DF06D079E",
+     "grub_cmd: [  = 1 ]"
+    ],
+    [
+     13,
+     "10B1F8D036AEFD32CE770311EA00426E147B3DAEE378DD0679AEDA81963B2C5389178787962CE9EA08E5571701CCE94A",
+     "grub_cmd: [ xy = xy ]"
+    ],
+    [
+     13,
+     "9F76CDA76FD82E4B45A00F258357A71046172EA7DEE437017AD0D94B489F7D8B021F121044E7886542F5DC8A1CF15617",
+     "grub_cmd: set timeout_style=hidden"
+    ],
+    [
+     13,
+     "54836D3465339DB08F1FC8C7CC2630918A486CA4447F416DD5A267E337308F07B898C6DD7A2586A382AC40917F1AC222",
+     "grub_cmd: set timeout=0"
+    ],
+    [
+     13,
+     "934AAFC99CB0A7CB1EF83C5A1EB01C31D60927F08B2FF72D2C05E0B4660ED1DD1E139738B3C5630502E629E8F593D7AF",
+     "grub_cmd: [ -n true ]"
+    ],
+    [
+     13,
+     "4CF726ECD422B56DF71DCA2F377CB2A4EE6D9CA1F5B44096F8FC6607B73B56D0EFFC393100C506A93327511A72CBF707",
+     "grub_cmd: [ -n  ]"
+    ],
+    [
+     13,
+     "07F9190E876F9FDD341CAE43E70953888BCA1D46099D4AC294F721EAF476621BC1B84528107BC77A29FE9B1A0F4A1F63",
+     "grub_cmd: unset initrdless_boot_fallback_triggered"
+    ],
+    [
+     13,
+     "8E0666266CAF626CEDC801AC78249B0E70CCA2936AE65826A8B0BAACA9C6AA9BC84E1156B02B7749AC1E7AD797C6FE6A",
+     "grub_cmd: save_env initrdless_boot_fallback_triggered"
+    ],
+    [
+     13,
+     "697C60CDDF7D386B91A21C6BD5005181777D52D625AE27FD61036EF4424C57D4B2B97552B484177D628761A396148DAC",
+     "grub_cmd: set menu_color_normal=white/black"
+    ],
+    [
+     13,
+     "4EEEF8DCC4A61638868D1DCA696CAD45913D3922B90EA7F264BA78F02E1F80095C9B668229ECFF972C4CC586B14D9870",
+     "grub_cmd: set menu_color_highlight=black/light-gray"
+    ],
+    [
+     13,
+     "7A5AC0796FA82F4EFA88B6213985B213D878E64988066A9958760166CF85C5F4778A00A3CF84952C18A6CAD3F38553CB",
+     "grub_cmd: [  != 1 ]"
+    ],
+    [
+     13,
+     "6802779233F0E39527F3A52FF8984DF7B6D34C784A0367CED3AA7553912E789CAAE96284FB797196AEA39A9009EC5EFE",
+     "grub_cmd: [ -e (hd0,gpt16)/grub/gfxblacklist.txt ]"
+    ],
+    [
+     13,
+     "8F47B40648176FCBBAD9BA2139D0078FDF19B1BF4C7EB931276E1EA407C8B9DC747ED452918ECC790FD6AD9167265363",
+     "grub_cmd: [ efi != pc ]"
+    ],
+    [
+     13,
+     "E16FB8446B3D8CDC0E33185504B69E3D00D9646D5C71C42311C1DBAA996451A9F1910B70F8FA1D97E6A4EC3ABE6BF48D",
+     "grub_cmd: set linux_gfx_mode=keep"
+    ],
+    [
+     13,
+     "F5E5365D6E97649411362C83E2E8808F7C19EFA11D4F16D4AC66093214510BEED55448882CBBDDA8F0164688465905B0",
+     "grub_cmd: export linux_gfx_mode"
+    ],
+    [
+     13,
+     "39958CBEB34432E34074E148013932CEEC77C0B29DE1FCFBA619049884521B82FDEE5C0D541C2A3E05BE660B1E5CF854",
+     "grub_cmd: menuentry Ubuntu --class ubuntu --class gnu-linux --class gnu --class os --id gnulinux-simple-6239d00e-fbe6-43e9-89d8-d80643d1e789 {\n\trecordfail\n\tload_video\n\tgfxmode $linux_gfx_mode\n\tinsmod gzio\n\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\tinsmod part_gpt\n\tinsmod ext2\n\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\tlinux\t/vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\tinitrd\t/initrd.img-7.0.0-28-generic\n}"
+    ],
+    [
+     13,
+     "454B85FA4987E14507B361FDBCF79FFC73916A4B50D786648F0B535800433F5D0B6F8B10BE140C809C144E2D5D53D557",
+     "grub_cmd: submenu Advanced options for Ubuntu --id gnulinux-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789 {\n\tmenuentry 'Ubuntu, with Linux 7.0.0-28-generic' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-7.0.0-28-generic-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tgfxmode $linux_gfx_mode\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 7.0.0-28-generic ...'\n\t\tlinux\t/vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-7.0.0-28-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 7.0.0-28-generic (recovery mode)' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-7.0.0-28-generic-recovery-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 7.0.0-28-generic ...'\n\t\tlinux\t/vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro recovery nomodeset dis_ucode_ldr systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-7.0.0-28-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-136-generic' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-136-generic-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tgfxmode $linux_gfx_mode\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-136-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-136-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-136-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-136-generic (recovery mode)' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-136-generic-recovery-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-136-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-136-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro recovery nomodeset dis_ucode_ldr systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-136-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-134-generic' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-134-generic-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tgfxmode $linux_gfx_mode\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-134-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-134-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-134-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-134-generic (recovery mode)' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-134-generic-recovery-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-134-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-134-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro recovery nomodeset dis_ucode_ldr systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-134-generic\n\t}\n}"
+    ],
+    [
+     13,
+     "A40B24BA7D9F7F2E05865E1949238C859B3066EE1EBAAB9498FB3323BC09EF8D3D408DBC679AF15A1BF492DA68845731",
+     "grub_cmd: [ efi = efi ]"
+    ],
+    [
+     13,
+     "55C32199E4C3E07F319728B69514EE442EFA76005D1F3B9726B16C9B803EA29A4D6776209F7B6E9ADFC17DD184FF2FE1",
+     "grub_cmd: insmod bli"
+    ],
+    [
+     13,
+     "4A208507F8289B79050C885877F969B21ED4910C27C67D7ECB4DB36A2C90EDB8573A29345996371AB392EDBB664E049B",
+     "(hd0,gpt16)/grub/x86_64-efi/bli.mod"
+    ],
+    [
+     13,
+     "A40B24BA7D9F7F2E05865E1949238C859B3066EE1EBAAB9498FB3323BC09EF8D3D408DBC679AF15A1BF492DA68845731",
+     "grub_cmd: [ efi = efi ]"
+    ],
+    [
+     13,
+     "BD75E1760D322C5A84C97007A6C8899AEEF052FD47A4DAAE83AE8D117B26CE6898BA7160D6942DC417E53DA46EB61D6A",
+     "grub_cmd: fwsetup --is-supported"
+    ],
+    [
+     13,
+     "6D1BE92404DA145CECE392A01AD9CB92B4359142889659EA66122EEE9FAE6B753FA86EB64A1690A91F63B9169DB52D3A",
+     "grub_cmd: [ 0 = 0 ]"
+    ],
+    [
+     13,
+     "E15C09EF1EC1173E095ECFA9A370D46066A20E38DA8EC81D8943EE917BB6AE03620F2669B3CEAA589643B2659B322C71",
+     "grub_cmd: menuentry UEFI Firmware Settings --id uefi-firmware {\n\t\t\tfwsetup\n\t\t}"
+    ],
+    [
+     13,
+     "E4F58DA9C87E0E86648FBB413A094B413F9DD5895D9F1E13FFB3B4F0D74210CE581617996B3AAE8665FEC96962D5A638",
+     "grub_cmd: [ -f (hd0,gpt16)/grub/custom.cfg ]"
+    ],
+    [
+     13,
+     "A2771E4B5F38B5FC88CA6250A6BBB915842F8361D60A3CB68EEF0AF5FCCD8DF89D74AEA2BE1106ED846FF9FEBBC84F37",
+     "grub_cmd: [ -z (hd0,gpt16)/grub -a -f (hd0,gpt16)/grub/custom.cfg ]"
+    ],
+    [
+     13,
+     "A30A7BE4FB9BEB8B2282FF1414D0A47EB11B36471A2628D4284BD9AE8E8A74A8E15F0A1E84B413636DB7692A4A60CC1A",
+     "grub_cmd: setparams Ubuntu"
+    ],
+    [
+     13,
+     "B0BB85FF789F25DD63E341736B94F4BF3ACD1CFF1C1DF60BD3FFCA5789EB737D2817A39AF66DE46640134BFBBB20DAD7",
+     "grub_cmd: recordfail"
+    ],
+    [
+     13,
+     "B353CF9833059BE9ABADF180D83ABEB5EEEEC00843B3F22476BB5DB0BA2F4361A0260AF3460AECB3C124EDA90B6CA7A2",
+     "grub_cmd: set recordfail=1"
+    ],
+    [
+     13,
+     "934AAFC99CB0A7CB1EF83C5A1EB01C31D60927F08B2FF72D2C05E0B4660ED1DD1E139738B3C5630502E629E8F593D7AF",
+     "grub_cmd: [ -n true ]"
+    ],
+    [
+     13,
+     "FEF379383E771FED457FECFC7148E008C90234D0526B282690C57C93802CC9623C25923689DE1C2FCB62669F10E3E1E1",
+     "grub_cmd: [ -z  ]"
+    ],
+    [
+     13,
+     "022E47C5E49BF3C934F488FCC07318489550A64DB62AA07CA044C9DD9C2A0FF90637641B7C87BD77E3383E70039EA0FA",
+     "grub_cmd: save_env recordfail"
+    ],
+    [
+     13,
+     "CBB709D13FAF7D16F191751AE275F22A003503389E2E490A60CFF78BEB3CD546222D591904D51987487F03CDBD41E479",
+     "grub_cmd: load_video"
+    ],
+    [
+     13,
+     "10B1F8D036AEFD32CE770311EA00426E147B3DAEE378DD0679AEDA81963B2C5389178787962CE9EA08E5571701CCE94A",
+     "grub_cmd: [ xy = xy ]"
+    ],
+    [
+     13,
+     "147BBDCD0704D1942B2171A097E7B08384F106CAC76F7D5737E5FEE2BC2E38DEDB821B91E09AC184B46BB4DC86B4A8AF",
+     "grub_cmd: insmod all_video"
+    ],
+    [
+     13,
+     "F27A8DDB553135EE8002572775AE390B1BC7443EBBE11B863CD79AE66B2065CD02E98CFB170B897112986A88CD071EF8",
+     "grub_cmd: gfxmode keep"
+    ],
+    [
+     13,
+     "7C5EA1B10BA69215090E2490E10F9D2DB5F6A5B0EB6E08D366CCEB8ACB4478857242221CF56323A493D1B3A958FA137C",
+     "grub_cmd: set gfxpayload=keep"
+    ],
+    [
+     13,
+     "F7C74459BB0D16F8AE24911858879C7FCAB3B8AF909D811D945E09F7B16977BD65A819128D0B5C88FF29CB76F381BDD6",
+     "grub_cmd: [ keep = keep ]"
+    ],
+    [
+     13,
+     "8BC8E8C561F27F5988BE9E69DA2A00F626C7D3C735F599ABCF27F83C02530CA76847DC5E15007F490E2F417A24B2F457",
+     "grub_cmd: set vt_handoff=vt.handoff=7"
+    ],
+    [
+     13,
+     "862AE797615324FD5C153DFBFCB226391262855ED2DB2969F98456F0DA17B6AA1C8AA2E2FE90BC1567295786A83C5371",
+     "grub_cmd: insmod gzio"
+    ],
+    [
+     13,
+     "995DBF6286DC9D47F0EEE049A465847BB1E4CB1FA91DEFFB00DDE832D2E00B109049C0F2EDD6AD66525227758138A601",
+     "grub_cmd: [ xefi = xxen ]"
+    ],
+    [
+     13,
+     "CAC0F0B93EE7EAA45E36CDA3FAF3D0A5F5FC92EC4D24C3AF4AD9584669598F34B603C211B220E56BE52BDBC3A2F74FFB",
+     "grub_cmd: insmod part_gpt"
+    ],
+    [
+     13,
+     "E142A594D988FDA5A65B1424A4A48C2CF4B036DD779D4AE299AF45B7D33B0BFE07A4A969D3C0DA72C2BA53F9EEEAF7A6",
+     "grub_cmd: insmod ext2"
+    ],
+    [
+     13,
+     "C53D32023B601501A005D2B2DE38C033A12F48F2FD6ACC9747C058FFEB2BD48C3FC5F8E713EA212B09C2ECD93E6B7C60",
+     "grub_cmd: search --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9"
+    ],
+    [
+     13,
+     "A14FECA87D936C96421871846DFA835BC3FB2B70B75244674D0779493849728C00C8A510AA45B4ADCDCEEB4942B2FD8B",
+     "grub_cmd: linux /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0"
+    ],
+    [
+     13,
+     "CF8A735E4AB802E2997B79C010DD119332C9BABA4B819332B7C0914849E3DFC1B33F97A3E34CCB25B481E07785CD4317",
+     "/vmlinuz-7.0.0-28-generic"
+    ],
+    [
+     13,
+     "900539FB6E427F5826909955FBF889B1F29A910E1B0BE3CD23C4C3615253A4BC730E54405B9FB59D075B9FF35958B3E5",
+     "kernel_cmdline: /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0"
+    ],
+    [
+     13,
+     "F5E12670D36F7BAB03DBA2A31F90FD3343863C1BF1A9FF2E5A2F82F75F83F1CF6A341C87CFED722CA94792DC110E62E7",
+     "grub_cmd: initrd /initrd.img-7.0.0-28-generic"
+    ],
+    [
+     13,
+     "D61E25B9409CDFC9DB0431AD5F4AF0A45F876B8D8B619F608ACCE3AAA6BE30E63BF390BDFE9E3033A0C0D0FC65B966F0",
+     "/initrd.img-7.0.0-28-generic"
+    ]
+   ]
+  },
+  "registers": {
+   "RTMR0": "7F0DEBCED801484424B74A82F081E974CDEBB0D07B7DB0C484D2E1753DD0973C439BA8D566A066A343AB368D48441D13",
+   "RTMR1": "BCF878134C0311341B785C9106B5B2F0022361F4FB89F6E477DCAB944983562C66002B55F1383F8B2F000EB424B684A6",
+   "RTMR2": "D9AEC54723B3D9970B1C3905629120526C53338728FA96758D149A1A64F50C624277B0CC8F1CF7D7AC3E9B6722FA6428"
+  }
+ },
+ "tdx-orig-1-boot2": {
+  "events": {
+   "RTMR0": [
+    [
+     2147483659,
+     "D587EDD195019C7D650A7F6D2DF37275E2FB2250D21770F02C4DF72457B74DCD659D9974F645D708446CA9AF192593B4",
+     "hex 095464785461626c65000100000000000000af96bb93f2b9b84e9462e0ba745642360090800000000000"
+    ],
+    [
+     2147483658,
+     "4E1221CF6F7815BEEC39A994BFF99142ED305210E2735B1134FC8EF363923CBDCCA91FA71E2E25EE8E689FB7D2C075BF",
+     "hex 2946762834384442354531372d373037432d343732442d393143442d31363133453745463531423029000000e0ff000000000000020000000000"
+    ],
+    [
+     2147483649,
+     "CFA4E2C606F572627BF06D5669CC2AB1128358D27B45BC63EE9EA56EC109CFAFB7194006F847A6A74B5EAED6B73332EC",
+     "var SecureBoot"
+    ],
+    [
+     2147483649,
+     "A763553C9606770CD3A5E607F8E0C1EF01CDF2555AF753FA3A1F6AFE43EB7B2A0AF4A6F80FD8E4DD10459668F3B011E0",
+     "var PK"
+    ],
+    [
+     2147483649,
+     "FD111537E6C0F7CA64FD189EE784CDE86214E8495DBC36CD0CCBB5006377D250AB352FE05378BAC5A81FA3132C58851E",
+     "var KEK"
+    ],
+    [
+     2147483649,
+     "0968B4CF1DDE5DF9983F718588E67ECA142BA481BA1E517E97C701E740641027AD891A7E9DA539CAE4E17DF0A9D22322",
+     "var db"
+    ],
+    [
+     2147483649,
+     "956AF340A1FF13FE9FB7069D9329CFA50DE3D9269BB66F1405D9CF65C01ED4F7C00C681BECE4ED867EFDC882345E9C1D",
+     "var dbx"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDFD86136C4292B8E576573AD7ED9AE41019F5818B4B971C9EFFC60E1AD9F1289F0",
+     ""
+    ],
+    [
+     10,
+     "F60C35E53BB21B4675CFA8DB310EC88E38CD369D8D463ACDDE815122FA8B893B8896A5783B538856693ED7645DDB897E",
+     "ACPI DATA"
+    ],
+    [
+     10,
+     "509DCFE10BEB5D470C40F25E30895370948831B9CF79DB15D977E7BBA8EB42F7200212071AD8B19D6011759779ECED5A",
+     "ACPI DATA"
+    ],
+    [
+     10,
+     "0BB0AFA008873BDC20DEE0F741DA7896C2BFEEE94AE52E9BDBF94BC87C32D04A4B1F1D824490F1DAE574FF6D4E4BB0B3",
+     "ACPI DATA"
+    ],
+    [
+     2147483650,
+     "7D89F01E0A18C425EF834051C46DF703ADA56D44D6F990DCF66BA5AE61B7E5574FF5A67EFFF0774791F4332B2A7C2961",
+     "var BootOrder"
+    ],
+    [
+     2147483650,
+     "216125F7216FF205392E2277D3A7AF259AEB8DB70FAD4B3CDE7C7556DA94F1ADC1ACF0EC9984D08A23DCE14BA0C8F387",
+     "var Boot0002"
+    ],
+    [
+     2147483650,
+     "A25333C7AEC2E0993034938C7F11893B3C2BCAF67E88C342A3D586F6F7FAE2C6A1247A9ED86988080A6D4BE497D4FBB6",
+     "var Boot0001"
+    ],
+    [
+     2147483650,
+     "23ADA07F5261F12F34A0BD8E46760962D6B4D576A416F1FEA1C64BC656B1D28EACF7047AE6E967C58FD2A98BFA74C298",
+     "var Boot0000"
+    ],
+    [
+     2147483872,
+     "F143E2948D63FCD3442E841BB36A7E180871F0A8946541961FE9D12E70D0727874600956264DBA531E2EDD8729C5EB38",
+     "var SbatLevel"
+    ]
+   ],
+   "RTMR1": [
+    [
+     2147483655,
+     "77A0DAB2312B4E1E57A84D865A21E5B2EE8D677A21012ADA819D0A98988078D3D740F6346BFE0ABAA938CA20439A8D71",
+     "Calling EFI Application from Boot Option"
+    ],
+    [
+     4,
+     "394341B7182CD227C5C6B07EF8000CDFD86136C4292B8E576573AD7ED9AE41019F5818B4B971C9EFFC60E1AD9F1289F0",
+     ""
+    ],
+    [
+     2147483654,
+     "6967468784EA5AA8E2FF7C6EA9C1AE8D57530B0CD73D447CD897A604057048FEC18F97EB924E69C9296FC2B8F7029EDF",
+     "hex 4546492050415254000001005c000000626b7a3a000000000100000000000000ff7fa00f000000002200000000000000de7fa00f00000000303c57a8b1426a48af8f75da80ee82680200000000000000800000008000000070680d780600000000000000af3dc60f838472478e793d69d8477de4b0419b0304c4844aad0443bf635c8e100008200000000000deffef0c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000af3dc60f838472478e793d69d8477de4fc4a70fcc1676048aabeaa5e7d311e100000f00c00000000ffff1f0d0000000000000000000000006300680075007400650073002d0068006100730068000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000af3dc60f838472478e793d69d8477de41c34714ba4c21d488dfb1e1d40780af40000200d00000000ff77a00f0000000000000000000000006300680075007400650073002d00730063007200610074006300680000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004861682149646f6e744e6565644546496aadb8db99c3c249b4d8341cf7ab6a480008000000000000ff27000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000028732ac11ff8d211ba4b00a0c93ec93bdffc7ddac7e3684aae36fff55e31c6f30028000000000000ff770300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffc213bce6596242a352b275fd6f7172e9a7331b57816f4c8e77b51c9fa6ac63007803000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    ],
+    [
+     2147483651,
+     "4637FB5CD30847E5F09AE24F8A50CE1611C4D21AFD0ECB69C8EC40BC82DC11BC48ABDA1F8044FE340BFB70B29606EB47",
+     "hex 18c035bd0000000008c00e00000000000000000000000000840000000000000002010c00d041030a000000000101060000040317100001000000000000000000000004012a000f00000000280000000000000050030000000000dffc7ddac7e3684aae36fff55e31c6f30202040434005c004500460049005c007500620075006e00740075005c007300680069006d007800360034002e0065006600690000007fff0400"
+    ],
+    [
+     2147483651,
+     "D9C40784E214BB829477F46245758E74F6B145DBF012960D4053C2FE27545738D89833297B4FD9EC348DDE75910BFA33",
+     "hex 18b0ffbc00000000889728000000000000000000000000003800000000000000040434005c004500460049005c007500620075006e00740075005c0067007200750062007800360034002e0065006600690000007fff0400"
+    ],
+    [
+     2147483655,
+     "214B0BEF1379756011344877743FDC2A5382BAC6E70362D624CCF3F654407C1B4BADF7D8F9295DD3DABDEF65B27677E0",
+     "Exit Boot Services Invocation"
+    ],
+    [
+     2147483655,
+     "0A2E01C85DEAE718A530AD8C6D20A84009BABE6C8989269E950D8CF440C6E997695E64D455C4174A652CD080F6230B74",
+     "Exit Boot Services Returned with Success"
+    ]
+   ],
+   "RTMR2": [
+    [
+     13,
+     "053357EA65185F010B8CAA1FC265CFD5E80C7CC781254FA3F1E5EA9D345A87003CF761472A2F0423F15297F55CFE248F",
+     "MokList"
+    ],
+    [
+     13,
+     "80EE2571334A57BF90238D21964447E542079D4805FA87887817A97DCB720906683A09B1AC634C76C0C0BE1177F76110",
+     "MokListX"
+    ],
+    [
+     13,
+     "8D2CE87D86F55FCFAB770A047B090DA23270FA206832DFEA7E0C946FFF451F819ADD242374BE551B0D6318ED6C7D41D8",
+     "MokListTrusted"
+    ],
+    [
+     13,
+     "9183D3C00A0E1BBA381E08E32481AADE12E3B11B0472DCCBD9F569A7C988434DA1FA543ED7FE6F3DEE8CB2AA5D7D614E",
+     "(hd0,gpt15)/EFI/ubuntu/grub.cfg"
+    ],
+    [
+     13,
+     "9183D3C00A0E1BBA381E08E32481AADE12E3B11B0472DCCBD9F569A7C988434DA1FA543ED7FE6F3DEE8CB2AA5D7D614E",
+     "(hd0,gpt15)/EFI/ubuntu/grub.cfg"
+    ],
+    [
+     13,
+     "AF4512F55CE5FF9CB80B6EA95925F80ABC203E39E9F3EEE2C36B0026BC982AD66AB16E58908D8838678B32A9A1DA6CA2",
+     "grub_cmd: search.fs_uuid 58730f49-a379-4a4c-9b3e-89878d8e74e9 root"
+    ],
+    [
+     13,
+     "3998B46AA4561C52C3E3B07E57C03127A4ACC2B65A72764F9EE9DAF3AE0EDC64CEE435A0BC1254E074D86E0E7E68E59C",
+     "grub_cmd: set prefix=(hd0,gpt16)/grub"
+    ],
+    [
+     13,
+     "EB772B276DC07EE8822910FF74EE3D36D2AF0A66C0202046EC5AED537BCDD2373E7468C6DDA47C1E38CC6A6B70B3673C",
+     "(hd0,gpt16)/grub/x86_64-efi/command.lst"
+    ],
+    [
+     13,
+     "73E17C3EA36DEA576F107728630B937F74006954F2BE9143EB124B76706173D7D9A68C32E7C90F74B0FF5CED89603914",
+     "(hd0,gpt16)/grub/x86_64-efi/fs.lst"
+    ],
+    [
+     13,
+     "C7D01AE51404411A65B0D26A601A01D63B914E7477825D5ECD87840A36434C6BD956725441B82A66B6581C36BD38FAD4",
+     "(hd0,gpt16)/grub/x86_64-efi/crypto.lst"
+    ],
+    [
+     13,
+     "800824FD124DF10EEAFD6BBA36C596C33AFBB527E3006B58C19FADCED47B03C8AE92F89EF3CAEF2346B3BD545CFDD8DE",
+     "(hd0,gpt16)/grub/x86_64-efi/terminal.lst"
+    ],
+    [
+     13,
+     "35976C7215488F26B8F07C250919CECDB5DDAABA8A27D7402E30533488152E7A8392BEBDD55F401B2D12554F6A6E7D96",
+     "grub_cmd: configfile (hd0,gpt16)/grub/grub.cfg"
+    ],
+    [
+     13,
+     "AF81652F7B49EF6C7E02A6940B164484E09EBD7240142D4D5FCB8DDBD32E06F002FB2B38005C86E24E629B9039A25217",
+     "(hd0,gpt16)/grub/grub.cfg"
+    ],
+    [
+     13,
+     "085797486F51EF5ED2147001FB266EB663E9DB92B7CCBC3D4A82B92D5F2902F5252CA4232BA97B8FDABFF8161FA6688A",
+     "grub_cmd: [ -s (hd0,gpt16)/grub/grubenv ]"
+    ],
+    [
+     13,
+     "A6B13B11A752A7D69031E8F90FE728B237E212C88C5F5EA1DAC672F06472B15BC31333B32E62296311CF37DF45B90389",
+     "(hd0,gpt16)/grub/grubenv"
+    ],
+    [
+     13,
+     "541C82F4046719D9BDA2729278AF735F44E40D779DC860B69B6FC9E4DDC3D1233830FB101DC487F9524CCF5AA152F5F5",
+     "grub_cmd: set have_grubenv=true"
+    ],
+    [
+     13,
+     "B0F5C156E035813AEB78D5EC47D4A6C2D0651C884384987907340FD18B45384CDAB8CB460B5475427C848868B132887B",
+     "grub_cmd: load_env"
+    ],
+    [
+     13,
+     "A6B13B11A752A7D69031E8F90FE728B237E212C88C5F5EA1DAC672F06472B15BC31333B32E62296311CF37DF45B90389",
+     "(hd0,gpt16)/grub/grubenv"
+    ],
+    [
+     13,
+     "1B2D9A89F98D0D60EE47648B016DE86C2C7840B26BD31248BE74C3146A07E0C83E889887FE212A121943DDBDAB5D3246",
+     "grub_cmd: [  = 2 ]"
+    ],
+    [
+     13,
+     "AE1061C45B3C25C89CEA3F7DDEE4640F8E776086F7D62FB4B9C1D56148A1BE04BF11DE6A395344567B538C6DF06D079E",
+     "grub_cmd: [  = 1 ]"
+    ],
+    [
+     13,
+     "222E2570E52F72BB99F3EF97CB751DD4DE0F3A545583EA4D66015680673F74BB27031BD0CA5CB3B58A25EC78CE8F4851",
+     "grub_cmd: [  ]"
+    ],
+    [
+     13,
+     "6BF6242F8EB0CA7217C6E3A5D4C6A62E5858440264E84696CD67306EF2DB8CF625952D5FD9061DAADEFD181039479740",
+     "grub_cmd: set default=0"
+    ],
+    [
+     13,
+     "10B1F8D036AEFD32CE770311EA00426E147B3DAEE378DD0679AEDA81963B2C5389178787962CE9EA08E5571701CCE94A",
+     "grub_cmd: [ xy = xy ]"
+    ],
+    [
+     13,
+     "8661953F518C898CB9407C831FA60654FDAF9804D25D99CBC31FD15255B532BAD044C390B7A63B2961EED1E9BEAC6603",
+     "grub_cmd: menuentry_id_option=--id"
+    ],
+    [
+     13,
+     "952DCE390EA9E283EE7B3DEFB664FC8D7F942A9598BD8B6D20A9843B28786EC7C27F6BAFA28C0C16013CFB88DBB7B568",
+     "grub_cmd: export menuentry_id_option"
+    ],
+    [
+     13,
+     "222E2570E52F72BB99F3EF97CB751DD4DE0F3A545583EA4D66015680673F74BB27031BD0CA5CB3B58A25EC78CE8F4851",
+     "grub_cmd: [  ]"
+    ],
+    [
+     13,
+     "5CD34CEE9CE24CA6E401A80ECB4654031BFBCFE5C5B21C19F2D990676F8453E89A69ECF4A153C2B025FF7BA4B03A2E2A",
+     "grub_cmd: terminal_input console"
+    ],
+    [
+     13,
+     "A47D5422EF1405120A2246A55BC4E6F60DE6F4AA0410DC205D5E80BA9DCE7AB480AC93A026D1751202B2E68BA3A0694C",
+     "grub_cmd: terminal_output console"
+    ],
+    [
+     13,
+     "AE1061C45B3C25C89CEA3F7DDEE4640F8E776086F7D62FB4B9C1D56148A1BE04BF11DE6A395344567B538C6DF06D079E",
+     "grub_cmd: [  = 1 ]"
+    ],
+    [
+     13,
+     "10B1F8D036AEFD32CE770311EA00426E147B3DAEE378DD0679AEDA81963B2C5389178787962CE9EA08E5571701CCE94A",
+     "grub_cmd: [ xy = xy ]"
+    ],
+    [
+     13,
+     "9F76CDA76FD82E4B45A00F258357A71046172EA7DEE437017AD0D94B489F7D8B021F121044E7886542F5DC8A1CF15617",
+     "grub_cmd: set timeout_style=hidden"
+    ],
+    [
+     13,
+     "54836D3465339DB08F1FC8C7CC2630918A486CA4447F416DD5A267E337308F07B898C6DD7A2586A382AC40917F1AC222",
+     "grub_cmd: set timeout=0"
+    ],
+    [
+     13,
+     "934AAFC99CB0A7CB1EF83C5A1EB01C31D60927F08B2FF72D2C05E0B4660ED1DD1E139738B3C5630502E629E8F593D7AF",
+     "grub_cmd: [ -n true ]"
+    ],
+    [
+     13,
+     "4CF726ECD422B56DF71DCA2F377CB2A4EE6D9CA1F5B44096F8FC6607B73B56D0EFFC393100C506A93327511A72CBF707",
+     "grub_cmd: [ -n  ]"
+    ],
+    [
+     13,
+     "07F9190E876F9FDD341CAE43E70953888BCA1D46099D4AC294F721EAF476621BC1B84528107BC77A29FE9B1A0F4A1F63",
+     "grub_cmd: unset initrdless_boot_fallback_triggered"
+    ],
+    [
+     13,
+     "8E0666266CAF626CEDC801AC78249B0E70CCA2936AE65826A8B0BAACA9C6AA9BC84E1156B02B7749AC1E7AD797C6FE6A",
+     "grub_cmd: save_env initrdless_boot_fallback_triggered"
+    ],
+    [
+     13,
+     "697C60CDDF7D386B91A21C6BD5005181777D52D625AE27FD61036EF4424C57D4B2B97552B484177D628761A396148DAC",
+     "grub_cmd: set menu_color_normal=white/black"
+    ],
+    [
+     13,
+     "4EEEF8DCC4A61638868D1DCA696CAD45913D3922B90EA7F264BA78F02E1F80095C9B668229ECFF972C4CC586B14D9870",
+     "grub_cmd: set menu_color_highlight=black/light-gray"
+    ],
+    [
+     13,
+     "7A5AC0796FA82F4EFA88B6213985B213D878E64988066A9958760166CF85C5F4778A00A3CF84952C18A6CAD3F38553CB",
+     "grub_cmd: [  != 1 ]"
+    ],
+    [
+     13,
+     "6802779233F0E39527F3A52FF8984DF7B6D34C784A0367CED3AA7553912E789CAAE96284FB797196AEA39A9009EC5EFE",
+     "grub_cmd: [ -e (hd0,gpt16)/grub/gfxblacklist.txt ]"
+    ],
+    [
+     13,
+     "8F47B40648176FCBBAD9BA2139D0078FDF19B1BF4C7EB931276E1EA407C8B9DC747ED452918ECC790FD6AD9167265363",
+     "grub_cmd: [ efi != pc ]"
+    ],
+    [
+     13,
+     "E16FB8446B3D8CDC0E33185504B69E3D00D9646D5C71C42311C1DBAA996451A9F1910B70F8FA1D97E6A4EC3ABE6BF48D",
+     "grub_cmd: set linux_gfx_mode=keep"
+    ],
+    [
+     13,
+     "F5E5365D6E97649411362C83E2E8808F7C19EFA11D4F16D4AC66093214510BEED55448882CBBDDA8F0164688465905B0",
+     "grub_cmd: export linux_gfx_mode"
+    ],
+    [
+     13,
+     "39958CBEB34432E34074E148013932CEEC77C0B29DE1FCFBA619049884521B82FDEE5C0D541C2A3E05BE660B1E5CF854",
+     "grub_cmd: menuentry Ubuntu --class ubuntu --class gnu-linux --class gnu --class os --id gnulinux-simple-6239d00e-fbe6-43e9-89d8-d80643d1e789 {\n\trecordfail\n\tload_video\n\tgfxmode $linux_gfx_mode\n\tinsmod gzio\n\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\tinsmod part_gpt\n\tinsmod ext2\n\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\tlinux\t/vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\tinitrd\t/initrd.img-7.0.0-28-generic\n}"
+    ],
+    [
+     13,
+     "454B85FA4987E14507B361FDBCF79FFC73916A4B50D786648F0B535800433F5D0B6F8B10BE140C809C144E2D5D53D557",
+     "grub_cmd: submenu Advanced options for Ubuntu --id gnulinux-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789 {\n\tmenuentry 'Ubuntu, with Linux 7.0.0-28-generic' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-7.0.0-28-generic-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tgfxmode $linux_gfx_mode\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 7.0.0-28-generic ...'\n\t\tlinux\t/vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-7.0.0-28-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 7.0.0-28-generic (recovery mode)' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-7.0.0-28-generic-recovery-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 7.0.0-28-generic ...'\n\t\tlinux\t/vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro recovery nomodeset dis_ucode_ldr systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-7.0.0-28-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-136-generic' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-136-generic-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tgfxmode $linux_gfx_mode\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-136-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-136-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-136-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-136-generic (recovery mode)' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-136-generic-recovery-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-136-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-136-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro recovery nomodeset dis_ucode_ldr systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-136-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-134-generic' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-134-generic-advanced-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tgfxmode $linux_gfx_mode\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-134-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-134-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-134-generic\n\t}\n\tmenuentry 'Ubuntu, with Linux 6.8.0-134-generic (recovery mode)' --class ubuntu --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.8.0-134-generic-recovery-6239d00e-fbe6-43e9-89d8-d80643d1e789' {\n\t\trecordfail\n\t\tload_video\n\t\tinsmod gzio\n\t\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi\n\t\tinsmod part_gpt\n\t\tinsmod ext2\n\t\tsearch --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9\n\t\techo\t'Loading Linux 6.8.0-134-generic ...'\n\t\tlinux\t/vmlinuz-6.8.0-134-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro recovery nomodeset dis_ucode_ldr systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service\n\t\techo\t'Loading initial ramdisk ...'\n\t\tinitrd\t/initrd.img-6.8.0-134-generic\n\t}\n}"
+    ],
+    [
+     13,
+     "A40B24BA7D9F7F2E05865E1949238C859B3066EE1EBAAB9498FB3323BC09EF8D3D408DBC679AF15A1BF492DA68845731",
+     "grub_cmd: [ efi = efi ]"
+    ],
+    [
+     13,
+     "55C32199E4C3E07F319728B69514EE442EFA76005D1F3B9726B16C9B803EA29A4D6776209F7B6E9ADFC17DD184FF2FE1",
+     "grub_cmd: insmod bli"
+    ],
+    [
+     13,
+     "4A208507F8289B79050C885877F969B21ED4910C27C67D7ECB4DB36A2C90EDB8573A29345996371AB392EDBB664E049B",
+     "(hd0,gpt16)/grub/x86_64-efi/bli.mod"
+    ],
+    [
+     13,
+     "A40B24BA7D9F7F2E05865E1949238C859B3066EE1EBAAB9498FB3323BC09EF8D3D408DBC679AF15A1BF492DA68845731",
+     "grub_cmd: [ efi = efi ]"
+    ],
+    [
+     13,
+     "BD75E1760D322C5A84C97007A6C8899AEEF052FD47A4DAAE83AE8D117B26CE6898BA7160D6942DC417E53DA46EB61D6A",
+     "grub_cmd: fwsetup --is-supported"
+    ],
+    [
+     13,
+     "6D1BE92404DA145CECE392A01AD9CB92B4359142889659EA66122EEE9FAE6B753FA86EB64A1690A91F63B9169DB52D3A",
+     "grub_cmd: [ 0 = 0 ]"
+    ],
+    [
+     13,
+     "E15C09EF1EC1173E095ECFA9A370D46066A20E38DA8EC81D8943EE917BB6AE03620F2669B3CEAA589643B2659B322C71",
+     "grub_cmd: menuentry UEFI Firmware Settings --id uefi-firmware {\n\t\t\tfwsetup\n\t\t}"
+    ],
+    [
+     13,
+     "E4F58DA9C87E0E86648FBB413A094B413F9DD5895D9F1E13FFB3B4F0D74210CE581617996B3AAE8665FEC96962D5A638",
+     "grub_cmd: [ -f (hd0,gpt16)/grub/custom.cfg ]"
+    ],
+    [
+     13,
+     "A2771E4B5F38B5FC88CA6250A6BBB915842F8361D60A3CB68EEF0AF5FCCD8DF89D74AEA2BE1106ED846FF9FEBBC84F37",
+     "grub_cmd: [ -z (hd0,gpt16)/grub -a -f (hd0,gpt16)/grub/custom.cfg ]"
+    ],
+    [
+     13,
+     "A30A7BE4FB9BEB8B2282FF1414D0A47EB11B36471A2628D4284BD9AE8E8A74A8E15F0A1E84B413636DB7692A4A60CC1A",
+     "grub_cmd: setparams Ubuntu"
+    ],
+    [
+     13,
+     "B0BB85FF789F25DD63E341736B94F4BF3ACD1CFF1C1DF60BD3FFCA5789EB737D2817A39AF66DE46640134BFBBB20DAD7",
+     "grub_cmd: recordfail"
+    ],
+    [
+     13,
+     "B353CF9833059BE9ABADF180D83ABEB5EEEEC00843B3F22476BB5DB0BA2F4361A0260AF3460AECB3C124EDA90B6CA7A2",
+     "grub_cmd: set recordfail=1"
+    ],
+    [
+     13,
+     "934AAFC99CB0A7CB1EF83C5A1EB01C31D60927F08B2FF72D2C05E0B4660ED1DD1E139738B3C5630502E629E8F593D7AF",
+     "grub_cmd: [ -n true ]"
+    ],
+    [
+     13,
+     "FEF379383E771FED457FECFC7148E008C90234D0526B282690C57C93802CC9623C25923689DE1C2FCB62669F10E3E1E1",
+     "grub_cmd: [ -z  ]"
+    ],
+    [
+     13,
+     "022E47C5E49BF3C934F488FCC07318489550A64DB62AA07CA044C9DD9C2A0FF90637641B7C87BD77E3383E70039EA0FA",
+     "grub_cmd: save_env recordfail"
+    ],
+    [
+     13,
+     "CBB709D13FAF7D16F191751AE275F22A003503389E2E490A60CFF78BEB3CD546222D591904D51987487F03CDBD41E479",
+     "grub_cmd: load_video"
+    ],
+    [
+     13,
+     "10B1F8D036AEFD32CE770311EA00426E147B3DAEE378DD0679AEDA81963B2C5389178787962CE9EA08E5571701CCE94A",
+     "grub_cmd: [ xy = xy ]"
+    ],
+    [
+     13,
+     "147BBDCD0704D1942B2171A097E7B08384F106CAC76F7D5737E5FEE2BC2E38DEDB821B91E09AC184B46BB4DC86B4A8AF",
+     "grub_cmd: insmod all_video"
+    ],
+    [
+     13,
+     "F27A8DDB553135EE8002572775AE390B1BC7443EBBE11B863CD79AE66B2065CD02E98CFB170B897112986A88CD071EF8",
+     "grub_cmd: gfxmode keep"
+    ],
+    [
+     13,
+     "7C5EA1B10BA69215090E2490E10F9D2DB5F6A5B0EB6E08D366CCEB8ACB4478857242221CF56323A493D1B3A958FA137C",
+     "grub_cmd: set gfxpayload=keep"
+    ],
+    [
+     13,
+     "F7C74459BB0D16F8AE24911858879C7FCAB3B8AF909D811D945E09F7B16977BD65A819128D0B5C88FF29CB76F381BDD6",
+     "grub_cmd: [ keep = keep ]"
+    ],
+    [
+     13,
+     "8BC8E8C561F27F5988BE9E69DA2A00F626C7D3C735F599ABCF27F83C02530CA76847DC5E15007F490E2F417A24B2F457",
+     "grub_cmd: set vt_handoff=vt.handoff=7"
+    ],
+    [
+     13,
+     "862AE797615324FD5C153DFBFCB226391262855ED2DB2969F98456F0DA17B6AA1C8AA2E2FE90BC1567295786A83C5371",
+     "grub_cmd: insmod gzio"
+    ],
+    [
+     13,
+     "995DBF6286DC9D47F0EEE049A465847BB1E4CB1FA91DEFFB00DDE832D2E00B109049C0F2EDD6AD66525227758138A601",
+     "grub_cmd: [ xefi = xxen ]"
+    ],
+    [
+     13,
+     "CAC0F0B93EE7EAA45E36CDA3FAF3D0A5F5FC92EC4D24C3AF4AD9584669598F34B603C211B220E56BE52BDBC3A2F74FFB",
+     "grub_cmd: insmod part_gpt"
+    ],
+    [
+     13,
+     "E142A594D988FDA5A65B1424A4A48C2CF4B036DD779D4AE299AF45B7D33B0BFE07A4A969D3C0DA72C2BA53F9EEEAF7A6",
+     "grub_cmd: insmod ext2"
+    ],
+    [
+     13,
+     "C53D32023B601501A005D2B2DE38C033A12F48F2FD6ACC9747C058FFEB2BD48C3FC5F8E713EA212B09C2ECD93E6B7C60",
+     "grub_cmd: search --no-floppy --fs-uuid --set=root 58730f49-a379-4a4c-9b3e-89878d8e74e9"
+    ],
+    [
+     13,
+     "A14FECA87D936C96421871846DFA835BC3FB2B70B75244674D0779493849728C00C8A510AA45B4ADCDCEEB4942B2FD8B",
+     "grub_cmd: linux /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0"
+    ],
+    [
+     13,
+     "CF8A735E4AB802E2997B79C010DD119332C9BABA4B819332B7C0914849E3DFC1B33F97A3E34CCB25B481E07785CD4317",
+     "/vmlinuz-7.0.0-28-generic"
+    ],
+    [
+     13,
+     "900539FB6E427F5826909955FBF889B1F29A910E1B0BE3CD23C4C3615253A4BC730E54405B9FB59D075B9FF35958B3E5",
+     "kernel_cmdline: /vmlinuz-7.0.0-28-generic root=/dev/mapper/verity-root verity.roothash=405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba fastboot ro systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service console=tty1 console=ttyS0"
+    ],
+    [
+     13,
+     "F5E12670D36F7BAB03DBA2A31F90FD3343863C1BF1A9FF2E5A2F82F75F83F1CF6A341C87CFED722CA94792DC110E62E7",
+     "grub_cmd: initrd /initrd.img-7.0.0-28-generic"
+    ],
+    [
+     13,
+     "D61E25B9409CDFC9DB0431AD5F4AF0A45F876B8D8B619F608ACCE3AAA6BE30E63BF390BDFE9E3033A0C0D0FC65B966F0",
+     "/initrd.img-7.0.0-28-generic"
+    ]
+   ]
+  },
+  "registers": {
+   "RTMR0": "B429FB03B873171E5BF85EAE5C8E957D577B1F36904F1DBD50209815402A012560EA5B2F3D12C9F39BD740D1C828E3AE",
+   "RTMR1": "BCF878134C0311341B785C9106B5B2F0022361F4FB89F6E477DCAB944983562C66002B55F1383F8B2F000EB424B684A6",
+   "RTMR2": "D9AEC54723B3D9970B1C3905629120526C53338728FA96758D149A1A64F50C624277B0CC8F1CF7D7AC3E9B6722FA6428"
+  }
+ }
+}

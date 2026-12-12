@@ -1,0 +1,38 @@
+---
+- name: Apply additional sysctl hardening
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    state: present
+    sysctl_file: /etc/sysctl.d/99-phase3-hardening.conf
+    reload: true
+  loop:
+    - { name: "kernel.core_uses_pid", value: "1" }
+    - { name: "kernel.panic", value: "10" }
+    - { name: "kernel.panic_on_oops", value: "1" }
+    - { name: "kernel.ctrl-alt-del", value: "0" }
+    - { name: "kernel.sysrq", value: "0" }
+
+- name: Harden init process (systemd)
+  ansible.builtin.lineinfile:
+    path: /etc/systemd/system.conf
+    regexp: "^{{ item.key }}="
+    line: "{{ item.key }}={{ item.value }}"
+    create: no
+    backup: yes
+  loop:
+    - { key: "DumpCore", value: "no" }
+    - { key: "CrashShell", value: "no" }
+    - { key: "DefaultLimitCORE", value: "0" }
+    - { key: "DefaultLimitNOFILE", value: "1024" }
+    - { key: "DefaultLimitNPROC", value: "1024" }
+  notify: reload systemd
+
+- name: Remove chroot binary
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /usr/sbin/chroot
+    - /usr/bin/chroot
+  ignore_errors: yes

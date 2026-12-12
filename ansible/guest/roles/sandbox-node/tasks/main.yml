@@ -1,0 +1,580 @@
+---
+# The sandbox-node role: the sandbox class (sandboxd, the egress service, the start_sandbox hook) on
+# the GCP Model-A image of either TEE: Intel TDX (inventory.sandbox-tdx-gcp.yml) or AMD SEV-SNP
+# (inventory.sandbox-snp-gcp.yml). Included only by the guarded play of cpu-tee-vm.yml (`when:
+# sandbox_node | default(false) | bool`). Nothing here is enabled at boot: the agent starts the
+# per-sandbox units. The role's own assertions live here, never in the playbook.
+
+- name: Require the sandbox class build (no owner access, the 8443 quote front kept)
+  ansible.builtin.assert:
+    that:
+      - sandbox_node | default(false) | bool
+      - cpu_only | bool
+      - (tee_type | default('')) in ['tdx', 'sev-snp']
+      - (provider | default('')) == 'gcp'
+      - attestation_standalone | default(false) | bool
+      - not (owner_connect | bool)
+      - not (debug_build | default(false) | bool)
+      - not (chutes_byovm | default(false) | bool)
+      - sandbox_platform_endpoint_names is defined
+      - sandbox_platform_endpoint_cidrs is defined
+      - sandbox_dns_upstreams is defined
+      - sandbox_mirror_endpoint is defined
+      - sandbox_api_endpoint is defined
+      - chutes_sandbox_client_cert_src is defined
+      - chutes_validator_ca_src is defined
+      - gcp_prediction_rows is defined
+      - gcp_prediction_rows | length >= 1
+    fail_msg: >-
+      The sandbox class is the GCP Model-A image (tee_type tdx or sev-snp) without owner access,
+      built with the sandbox endpoints overlay (sandbox_platform_endpoint_names,
+      sandbox_platform_endpoint_cidrs, sandbox_dns_upstreams, sandbox_mirror_endpoint,
+      sandbox_api_endpoint, chutes_sandbox_client_cert_src), the validator CA
+      (chutes_validator_ca_src) and its member shapes (gcp_prediction_rows:
+      ["VCPUS=MACHINE_TYPE[:TOPOLOGY]", ...], one image per TEE for its isolated and shared shapes,
+      rendered into platform-shapes.json, whose renderer refuses a row that is no member shape of
+      the TEE).
+
+# The SEV-SNP platform policy cpu-tee-vm.yml's GCP prepare task signs into every row of the prepared
+# provenance. The sandbox class sets all four values explicitly (inventory.sandbox-snp-gcp.yml), so
+# the build never falls back to the prepare task's defaults or chutes-attest's baseline TCB floor:
+# an inventory, overlay or extra var that leaves one unset, empty or null is refused here, before
+# anything is installed.
+- name: Require the explicit SEV-SNP platform policy (SEV-SNP only)
+  ansible.builtin.assert:
+    that:
+      - snp_processor_model is defined and snp_processor_model is not none and (snp_processor_model | string | length) > 0
+      - snp_guest_policy is defined and snp_guest_policy is not none and (snp_guest_policy | string | length) > 0
+      - snp_expected_vmpl is defined and snp_expected_vmpl is not none and (snp_expected_vmpl | string | length) > 0
+      - snp_min_tcb is defined and snp_min_tcb is not none and (snp_min_tcb | string | length) > 0
+    fail_msg: >-
+      A sandbox SEV-SNP build sets its platform policy explicitly (snp_processor_model,
+      snp_guest_policy, snp_expected_vmpl and snp_min_tcb, as inventory.sandbox-snp-gcp.yml does),
+      so the prepared provenance never signs a default or chutes-attest's baseline floor.
+  when: tee_type == 'sev-snp'
+
+- name: Require the 8443 attestation front of the image
+  ansible.builtin.stat:
+    path: /etc/nginx/conf.d/chutes-cpu-attestation.conf
+  register: sandbox_attestation_front
+
+- name: Refuse an image without the 8443 quote front
+  ansible.builtin.assert:
+    that:
+      - sandbox_attestation_front.stat.exists
+    fail_msg: The sandbox class keeps the attestation service's 8443 quote front.
+
+# The agent runs every command in a sandbox's network namespace through util-linux's nsenter
+# (chutes_sandbox.network.in_namespace); an image without it would refuse every start at its
+# namespace.
+- name: Require nsenter in the image
+  ansible.builtin.stat:
+    path: /usr/bin/nsenter
+  register: sandbox_nsenter
+
+- name: Refuse an image without nsenter
+  ansible.builtin.assert:
+    that:
+      - sandbox_nsenter.stat.exists
+      - sandbox_nsenter.stat.executable
+    fail_msg: The sandbox agent enters each sandbox's network namespace with /usr/bin/nsenter.
+
+# The model relay port (TCP 18443) is admitted by this role's relay ingress
+# (sandbox_relay_ingress_from) only on an image whose runner TD can be a variant run's runner: a
+# standard TDX sandbox image (the variant's TEEs are TDX; a variant member is never a runner),
+# from one of its platform endpoint networks (the member network); the base ingress policy role
+# never carries it.
+- name: Admit the model relay port only where a variant run's runner can run
+  ansible.builtin.assert:
+    that:
+      - >-
+        (sandbox_relay_ingress_from | default('')) == '' or
+        (tee_type == 'tdx' and not (sandbox_openshell | default(false) | bool) and
+        sandbox_relay_ingress_from in sandbox_platform_endpoint_cidrs)
+      - (chutes_ingress_relay_from | default('')) == ''
+    fail_msg: >-
+      sandbox_relay_ingress_from (the member network the NIC accepts TCP 18443 from) belongs to a
+      standard TDX sandbox image only and is one of its sandbox_platform_endpoint_cidrs; the base
+      ingress policy carries no relay port (chutes_ingress_relay_from stays unset).
+
+- name: Create the build host's staging directory for the measured configuration
+  delegate_to: localhost
+  become: false
+  run_once: true
+  ansible.builtin.tempfile:
+    state: directory
+    prefix: sandbox-measured-
+  register: sandbox_staging
+
+- name: Render and check the measured sandbox configuration on the build host
+  delegate_to: localhost
+  become: false
+  run_once: true
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -B
+      - "{{ role_path }}/files/sandbox_measured_config.py"
+      - --out
+      - "{{ sandbox_staging.path }}"
+      - --source-root
+      - "{{ playbook_dir }}/../../../external/chutes-sandbox-runtime/src"
+      - --names
+      - "{{ sandbox_platform_endpoint_names | to_json }}"
+      - --cidrs
+      - "{{ sandbox_platform_endpoint_cidrs | to_json }}"
+      - --upstreams
+      - "{{ sandbox_dns_upstreams | to_json }}"
+      - --mirror
+      - "{{ sandbox_mirror_endpoint }}"
+      - --required
+      - >-
+        {{ [chutes_managed_control_url | default(''), validator_socket_url,
+            validator_registry] | to_json }}
+      - --api-endpoint
+      - "{{ sandbox_api_endpoint }}"
+      # platform-shapes.json: the image's member shapes, one per prediction row; the renderer
+      # refuses a row that is no member shape of the TEE.
+      - --tee-type
+      - "{{ tee_type }}"
+      - --shapes
+      - "{{ gcp_prediction_rows | to_json }}"
+      # The ingress policy accepts exactly the shared slots' ports; the renderer refuses an image
+      # whose chutes_ingress_slot_tcp does not match its shapes.
+      - --ingress-slot-tcp
+      - "{{ chutes_ingress_slot_tcp | default('') }}"
+  environment:
+    PYTHONDONTWRITEBYTECODE: "1"
+  changed_when: false
+
+- name: Create the egress link group
+  ansible.builtin.group:
+    name: chutes-sbx-egress
+    system: true
+
+- name: Create the sandbox install and configuration directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ sandbox_install_root }}"
+    - "{{ sandbox_etc }}"
+    - "/etc/containers/certs.d/{{ sandbox_mirror_endpoint }}"
+    - /etc/systemd/system/chutes-agent.service.d
+    - /etc/systemd/system/chutes-sandboxd@.service.d
+    - /etc/systemd/system/chutes-sandboxd-warm@.service.d
+    - /etc/systemd/system/chutes-sandbox-egress@.service.d
+    - /etc/systemd/system/chutes-sandbox-member.service.d
+    - /etc/systemd/system/chutes-scratch.service.d
+
+- name: Install the sandbox packages (root-owned, directories 0755, files 0644)
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../external/chutes-sandbox-runtime/src/{{ item.src }}/"
+    dest: "{{ sandbox_install_root }}/{{ item.dest }}/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+  loop: "{{ sandbox_node_packages }}"
+
+- name: Find any bytecode the copy carried
+  ansible.builtin.find:
+    paths: "{{ sandbox_install_root }}"
+    patterns: ["__pycache__", "*.pyc"]
+    file_type: any
+    recurse: true
+  register: sandbox_bytecode
+
+- name: Remove that bytecode (the manifest and the measured tree carry sources only)
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ sandbox_bytecode.files }}"
+
+- name: Install the measured configuration rendered on the build host
+  ansible.builtin.copy:
+    src: "{{ sandbox_staging.path }}/{{ item }}"
+    dest: "{{ sandbox_etc }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - platform-endpoints.json
+    - dns-upstreams.json
+    - mirror.json
+    - egress-manifest.json
+    - api-endpoint.json
+    - platform-shapes.json
+
+- name: Install the constant container files, the client certificate and the table
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ sandbox_etc }}/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - {src: resolv.conf, dest: resolv.conf}
+    - {src: hosts, dest: hosts}
+    - {src: containers.conf, dest: containers.conf}
+    - {src: "{{ chutes_sandbox_client_cert_src }}", dest: sandbox-api-client.crt}
+
+- name: Create the runc exec-identity wrapper's directory
+  ansible.builtin.file:
+    path: "{{ sandbox_runc_exec_wrapper | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# containers.conf (above) names it as runtime "runc", so every runc container of the sandbox podman
+# runs through it; it records each sandboxd exec's token beside runc's own pid file.
+- name: Install the runc exec-identity wrapper podman runs as runtime runc
+  ansible.builtin.copy:
+    src: runc-exec
+    dest: "{{ sandbox_runc_exec_wrapper }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the sandbox namespace tables (the runner's adds the API relay rule)
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ sandbox_etc }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - sbx_egress.nft
+    - sbx_egress_runner.nft
+
+# The relay ingress (templates/sbx_relay_ingress.nft.j2): the model relay port of a variant
+# run's runner from the member network, its origin guard, and the port in the base ingress
+# policy's validator_tcp set, measured with the root and loaded at boot by its own unit after the
+# base policy and before the agent. The unit is not enabled (this role enables nothing): the
+# agent's drop-in requires it, which starts it in the agent's boot transaction. No chain of the
+# base policy is edited.
+- name: Read the base ingress policy the relay ingress extends
+  ansible.builtin.stat:
+    path: /etc/chutes-ingress/base.nft
+  register: sandbox_relay_base
+  when: sandbox_relay_ingress_from != ''
+
+- name: Refuse a relay ingress without the base ingress policy
+  ansible.builtin.assert:
+    that:
+      - sandbox_relay_base.stat.exists
+    fail_msg: The relay ingress extends the measured base ingress policy, which this image lacks.
+  when: sandbox_relay_ingress_from != ''
+
+- name: Install the relay ingress
+  ansible.builtin.template:
+    src: sbx_relay_ingress.nft.j2
+    dest: "{{ sandbox_etc }}/relay-ingress.nft"
+    owner: root
+    group: root
+    mode: "0644"
+  when: sandbox_relay_ingress_from != ''
+
+- name: Check the relay ingress loads over the base ruleset (dry run, no kernel change)
+  ansible.builtin.command:
+    argv:
+      - sh
+      - -c
+      - cat /etc/chutes-ingress/base.nft "$1" | nft -c -f -
+      - sh
+      - "{{ sandbox_etc }}/relay-ingress.nft"
+  changed_when: false
+  when: sandbox_relay_ingress_from != ''
+
+- name: Install the relay ingress unit and the agent's requirement on it
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - src: chutes-sandbox-relay-ingress.service
+      dest: /etc/systemd/system/chutes-sandbox-relay-ingress.service
+    - src: 40-sandbox-relay-ingress.conf
+      dest: /etc/systemd/system/chutes-agent.service.d/40-sandbox-relay-ingress.conf
+  when: sandbox_relay_ingress_from != ''
+
+- name: Pin the DoT trust anchors from the image's pinned ca-certificates
+  ansible.builtin.copy:
+    src: /etc/ssl/certs/ca-certificates.crt
+    remote_src: true
+    dest: "{{ sandbox_etc }}/ca-bundle.pem"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Trust the validator CA for the mirror endpoint only (podman certs.d)
+  ansible.builtin.copy:
+    src: "{{ chutes_validator_ca_src }}"
+    dest: "/etc/containers/certs.d/{{ sandbox_mirror_endpoint }}/ca.crt"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install the sandbox units, slice and tmpfiles (none enabled)
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - {src: chutes-sandboxd@.service, dest: /etc/systemd/system/chutes-sandboxd@.service}
+    # A prepared slot's sandboxd (credentials by handoff, not LoadCredential=)
+    - src: chutes-sandboxd-warm@.service
+      dest: /etc/systemd/system/chutes-sandboxd-warm@.service
+    - src: chutes-sandbox-egress@.socket
+      dest: /etc/systemd/system/chutes-sandbox-egress@.socket
+    - src: chutes-sandbox-egress@.service
+      dest: /etc/systemd/system/chutes-sandbox-egress@.service
+    - src: chutes-sandbox-relay@.socket
+      dest: /etc/systemd/system/chutes-sandbox-relay@.socket
+    - src: chutes-sandbox-egress.slice
+      dest: /etc/systemd/system/chutes-sandbox-egress.slice
+    # memberd: started by the agent's claim_member on a shared shape only, so an isolated VM never
+    # runs it.
+    - src: chutes-sandbox-member.service
+      dest: /etc/systemd/system/chutes-sandbox-member.service
+    - {src: chutes-sandbox.tmpfiles.conf, dest: /etc/tmpfiles.d/chutes-sandbox.conf}
+    # KSM off at every boot: no page is merged across slots. The agent's claim and memberd's start
+    # check it again; member_open records it.
+    - src: chutes-sandbox-ksm.tmpfiles.conf
+      dest: /etc/tmpfiles.d/chutes-sandbox-ksm.conf
+    - src: 50-sandbox.conf
+      dest: /etc/systemd/system/chutes-agent.service.d/50-sandbox.conf
+    # The scratch's integrity tags in guest memory, so the scratch has freshness within a boot
+    # (external/chutes-sandbox-runtime/docs/sandbox-class.md "The scratch disk").
+    - src: 50-sandbox-scratch-memory-tags.conf
+      dest: /etc/systemd/system/chutes-scratch.service.d/50-sandbox-memory-tags.conf
+
+# The image carries no Google guest packages, so nothing else names a GCE persistent disk by its
+# device name. A shared member's scratch is its data disk, /dev/disk/by-id/google-chutes-scratch
+# (chutes-scratch-setup); this rule and its helper name it. Both checks below run on the image
+# itself: the rule parses on its udev, and the helper parses its sample page on its interpreter.
+- name: Install the GCE NVMe disk naming rule and its helper
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - src: 65-chutes-gce-disk-naming.rules
+      dest: /etc/udev/rules.d/65-chutes-gce-disk-naming.rules
+      mode: "0644"
+    - src: chutes_gce_nvme_name
+      dest: /usr/lib/udev/chutes_gce_nvme_name
+      mode: "0755"
+
+- name: Check that the GCE disk naming rule parses on the image's udev
+  ansible.builtin.command:
+    argv:
+      - udevadm
+      - verify
+      - --resolve-names=never
+      - /etc/udev/rules.d/65-chutes-gce-disk-naming.rules
+  changed_when: false
+
+- name: Check that the GCE disk naming helper runs on the image's interpreter
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - -I
+      - -B
+      - /usr/lib/udev/chutes_gce_nvme_name
+      - --self-test
+  register: sandbox_gce_name_self_test
+  changed_when: false
+  failed_when: >-
+    sandbox_gce_name_self_test.rc != 0 or
+    sandbox_gce_name_self_test.stdout != 'CHUTES_GCE_DEVICE_NAME=chutes-scratch'
+
+- name: Disable unprivileged user namespaces on the sandbox class
+  ansible.builtin.copy:
+    src: 60-chutes-sandbox-userns.conf
+    dest: /etc/sysctl.d/60-chutes-sandbox-userns.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Require the boot hardening gate before the sandbox units
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../security/files/30-require-boot-hardening.conf"
+    dest: "/etc/systemd/system/{{ item }}.service.d/30-require-boot-hardening.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - chutes-sandboxd@
+    - chutes-sandboxd-warm@
+    - chutes-sandbox-egress@
+    - chutes-sandbox-member
+
+# RTMR3 is Intel TDX-only (the rtmr3-measure play skips SEV-SNP, so an SEV-SNP image has no
+# rtmr3-extend.service to require). An SEV-SNP image's identity is its GCE vTPM PCRs instead.
+- name: Require RTMR3 before the sandbox units (TDX only)
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../rtmr3-measure/files/rtmr3-require.conf"
+    dest: "/etc/systemd/system/{{ item }}.service.d/30-require-rtmr3.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - chutes-sandboxd@
+    - chutes-sandboxd-warm@
+    - chutes-sandbox-egress@
+    - chutes-sandbox-member
+  when: tee_type == 'tdx'
+
+# The agent takes the guest's TEE from its device nodes alone (chutes_sandbox.measured): an
+# SEV-SNP sandbox needs /dev/sev-guest, so sev-guest is loaded at boot rather than left to
+# autoload (as the metadata image loads its dm targets).
+- name: Load sev-guest at boot (SEV-SNP only)
+  ansible.builtin.copy:
+    content: "sev-guest\n"
+    dest: /etc/modules-load.d/chutes-sandbox.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: tee_type == 'sev-snp'
+
+- name: Import check, sandboxd's unit environment
+  ansible.builtin.command:
+    argv:
+      - env
+      - -i
+      - PYTHONPATH={{ sandbox_install_root }}
+      - PYTHONDONTWRITEBYTECODE=1
+      - "{{ sandbox_python }}"
+      - -B
+      - -c
+      - "{{ sandbox_import_check_sandboxd }}"
+    chdir: /
+  changed_when: false
+
+- name: Import check, the egress service's unit environment
+  ansible.builtin.command:
+    argv:
+      - env
+      - -i
+      - PYTHONPATH={{ sandbox_install_root }}
+      - PYTHONDONTWRITEBYTECODE=1
+      - "{{ sandbox_python }}"
+      - -B
+      - -c
+      - "{{ sandbox_import_check_egress }}"
+    chdir: /
+  changed_when: false
+
+- name: Import check, memberd's unit environment
+  ansible.builtin.command:
+    argv:
+      - env
+      - -i
+      - PYTHONPATH={{ sandbox_install_root }}
+      - PYTHONDONTWRITEBYTECODE=1
+      - "{{ sandbox_python }}"
+      - -B
+      - -c
+      - "{{ sandbox_import_check_member }}"
+    chdir: /
+  changed_when: false
+
+- name: Import check, the agent's environment with the sandbox drop-in
+  ansible.builtin.command:
+    argv:
+      - env
+      - -i
+      - PYTHONPATH=/opt/chutes-agent:{{ sandbox_install_root }}
+      - CHUTES_SANDBOX_NODE=1
+      - PYTHONDONTWRITEBYTECODE=1
+      - "{{ sandbox_python }}"
+      - -B
+      - -c
+      - "{{ sandbox_import_check_agent }}"
+    chdir: /
+  changed_when: false
+
+# The measured static busybox (busybox.yml) on every image this role builds: the runc workload
+# init's shell (each standard runc workload, and the OpenShell variant's grader after its grade
+# handoff) and the gVisor slots' files helper.
+- name: Install the measured busybox, the workload init's shell
+  ansible.builtin.include_tasks: busybox.yml
+
+# The gVisor runtime of the standard sandbox member image (one image per TEE serves runc and gVisor
+# members). The OpenShell variant's image (isolated shape, runc only) carries none.
+- name: Install the gVisor runtime
+  ansible.builtin.include_tasks: gvisor.yml
+  when: not (sandbox_openshell | default(false) | bool)
+
+# The OpenShell variant (its own inventory only).
+- name: Install the OpenShell variant
+  ansible.builtin.include_tasks: openshell.yml
+  when: sandbox_openshell | default(false) | bool
+
+# The image's expected lower-layer mode, measured from its own podman as a member's claim reads it
+# (podman info's Supports shifting on a member image store whose scratch is made as the member's;
+# external/chutes-sandbox-runtime/src/chutes-sandbox/tools/build_lower_layers.py). The record goes
+# beside the image on the build host, where the GCP provenance step signs its block
+# (guest-image-provenance.py --sandbox-lower-layers) and the pin set's shared pins carry its mode.
+# The probe runs in a mount namespace of its own with the root read-only; it and its record live on
+# /run only.
+- name: Copy the lower-layer probe to the build VM's /run (never into the image)
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../external/chutes-sandbox-runtime/src/chutes-sandbox/tools/build_lower_layers.py"
+    dest: "{{ sandbox_lower_layers_probe }}"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Measure the image's lower-layer mode with its own podman
+  ansible.builtin.command:
+    argv:
+      - unshare
+      - --mount
+      - --propagation
+      - private
+      - env
+      - -i
+      - PYTHONPATH={{ sandbox_install_root }}
+      - PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      - PYTHONDONTWRITEBYTECODE=1
+      - "{{ sandbox_python }}"
+      - -B
+      - "{{ sandbox_lower_layers_probe }}"
+      - --out
+      - "{{ sandbox_lower_layers_remote }}"
+    chdir: /
+  changed_when: false
+
+- name: Keep the measured record beside the image on the build host
+  ansible.builtin.fetch:
+    src: "{{ sandbox_lower_layers_remote }}"
+    dest: "{{ sandbox_lower_layers_record }}"
+    flat: true
+
+- name: Remove the probe and its record from the build VM's /run
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ sandbox_lower_layers_probe }}"
+    - "{{ sandbox_lower_layers_remote }}"
+
+- name: Remove the build host's staging directory
+  delegate_to: localhost
+  become: false
+  run_once: true
+  ansible.builtin.file:
+    path: "{{ sandbox_staging.path }}"
+    state: absent

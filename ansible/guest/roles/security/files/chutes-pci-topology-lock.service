@@ -1,0 +1,20 @@
+[Unit]
+Description=Arm the NVIDIA PCI topology lock after the udev coldplug replay
+# Both GPU image classes: after coldplug and the NVIDIA bring-up, arm the rule that powers off on an
+# NVIDIA PCI add/remove. Activated by Requires= drop-ins (platform and owner anchors).
+After=systemd-udev-trigger.service systemd-udev-settle.service nvidia-persistenced.service chutes-gpu-device-cdi.service
+Before=chutes-gpu-attestation-ready.service chutes-gpu-platform.target chutes-vm-guest.service
+FailureAction=poweroff-force
+OnFailure=poweroff.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/chutes-pci-topology-lock
+TimeoutStartSec=90
+ExecStopPost=/bin/sh -c 'if [ "$SERVICE_RESULT" != "success" ]; then systemctl --no-block poweroff; fi'
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

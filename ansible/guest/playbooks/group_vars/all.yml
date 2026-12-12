@@ -1,0 +1,88 @@
+---
+# NO_CACHE=true in the environment starts the build fresh (no earlier build disk, VM or prepared image).
+no_cache: "{{ lookup('env', 'NO_CACHE') | default('false', true) | lower }}"
+# Optional build-host package cache (docs/build-host.md#package-cache): empty is off,
+# otherwise an absolute directory outside this checkout. A cached .deb reaches apt only after
+# apt-archive-cache.py matched it to the signed index.
+build_apt_cache_dir: "{{ lookup('env', 'CHUTES_BUILD_APT_CACHE_DIR') }}"
+# In all.yml so both the controller and the build guest see it. A GPU build runs with vm_version 1.14.0
+# (gpu-artifact-workflow.py passes it).
+vm_version: "{{ lookup('file', playbook_dir + '/../VERSION') | trim }}"
+
+ansible_port: 22
+ansible_ssh_common_args: -o StrictHostKeyChecking=no
+# Whether the image keeps the owner-facing SSH and provisioning stack. A sandbox-class image has no
+# maintenance access.
+owner_connect: >-
+  {{ false if (sandbox_node | default(false) | bool) else
+     ((cpu_only | default(false)) or
+     (user_instance | default(false))) }}
+# Whether an owner-connect image also carries the guest login: an account with passwordless sudo
+# on the guest's own sshd (:22), whose key an idle boot's guest_ops token writes. Never on a
+# workload-only image (BYOVM, GPU). An inventory leaves it out with guest_login_enabled: false, as
+# every vms.chutes.ai site inventory does; the owner's own access (the job sshd on :2202 over
+# WireGuard, the image and volume keys) does not use it.
+guest_login: >-
+  {{ (owner_connect | bool)
+     and not (chutes_provision_workload_only | default(false) | bool)
+     and (guest_login_enabled | default(true) | bool) }}
+# chutes-runtime-events/v1 (attested container identity): the managed container classes (CPU, not
+# sandbox, not storage) install /etc/chutes-runtime-events.json, and their agent and chutes-provision
+# extend agent-ready, guest-ops, placement, key-release and teardown events into the runtime register
+# (TDX RTMR3; Google Cloud SEV-SNP the vTPM's PCR15; bare-metal SEV-SNP has none and keeps the log
+# under the signed runtime statement). Verifiers then require the log from the release's pin. Every
+# site inventory and every sandbox inventory sets it explicitly; this is the generic inventories'
+# default.
+chutes_runtime_events: >-
+  {{ (cpu_only | default(false) | bool)
+     and not (sandbox_node | default(false) | bool)
+     and not (storage_node | default(false) | bool) }}
+timezone: UTC
+swap_disable: true
+
+system_packages:
+  - curl
+  - wget
+  - vim
+  - iproute2
+  - socat
+  - conntrack
+  - ipset
+  - jq
+  - apt-transport-https
+  - ca-certificates
+  - gnupg-agent
+  - software-properties-common
+  - cryptsetup
+  - dhcpcd-base
+  - openssl
+  - xfsprogs
+  - e2fsprogs
+
+# Every guest class is Ubuntu 26.04 (vars/cpu-release.yml repeats these for the CPU plays).
+ubuntu_major: "26"
+ubuntu_minor: "04"
+# The exact native guest kernel every class installs and exports. At least 6.16: RTMR3 needs the
+# tsm-mr sysfs interface.
+guest_native_kernel_version: "7.0.0-30.30"
+guest_native_kernel_release: "7.0.0-30-generic"
+# The kernel build lock of this line; a managed bare-metal build installs its reproduced bzImage
+# (gpu-artifact-workflow.py build --kernel-bzimage for a GPU build) and refuses without it.
+guest_kernel_lock_path: "{{ playbook_dir }}/../../../guest-tools/build-inputs/kernel-7.0.0-30.30.json"
+guest_kernel_bzimage_src: ""
+# The gpu role installs cuda-toolkit-<cuda_version>.
+cuda_version: "13-2"
+nvidia_version: "595"
+# 595 uses unversioned package names from the CUDA repo; every driver and library package is pinned
+# to this version. Not 610.43.02: it fails NVLink fabric registration under TNVL on HGX H200 PPCIe.
+nvidia_pkg_version: "595.71.05-1ubuntu1"
+# One unified NVIDIA release for the CDI tooling and its libraries; 1.18+ supplies the UUID-only
+# --device-id CDI generation the GPU guest gate uses.
+nvidia_container_toolkit_version: "1.19.1-1"
+# NVLSM (InfiniBand subnet manager), pinned because NVIDIA's latest entry can list a version before
+# its .deb is uploaded.
+nvlsm_version: "2025.10.12-1"
+# true skips the gpu role's NVIDIA driver and CUDA install.
+skip_cuda: false
+# false disables IPv6 in the guest (a sysctl drop-in from the common role).
+ipv6_enabled: true

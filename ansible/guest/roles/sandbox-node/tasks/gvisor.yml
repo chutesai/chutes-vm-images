@@ -1,0 +1,173 @@
+---
+# The gVisor runtime of the standard sandbox member image. Included by main.yml after the packages,
+# the measured configuration and containers.conf are installed. Nothing here runs at boot: runsc
+# runs only for a gVisor member's slots, through podman. The files, each measured with the root:
+#
+# * /usr/local/bin/runsc and the six /usr/local/bin/gvisor-bin/ sidecars of the pinned release, each
+#   checked against sandbox_gvisor_binaries (gvisor_install.py; runsc-fd-parking never installed,
+#   and nothing else allowed in gvisor-bin/);
+# * the exec-identity wrapper podman registers as runtime "runsc" (containers.conf), at the pinned
+#   path the shared module names;
+# * the measured busybox, bound read-only in gVisor slots (files by tar through exec): busybox.yml,
+#   which main.yml includes for every image this role builds (it is the runc init's shell too);
+# * the gVisor slots' own seccomp profile, derived from the image's runc profile so that the profile
+#   itself refuses new user namespaces (build_oci_runtimes.py derive);
+# * the measured runtime file /etc/chutes-sandbox/oci-runtime-gvisor.json (chutes.sandbox-oci-runtime.v1,
+#   canonical JSON) with every digest and the build probe's seccomp_oci_sha256 (build_oci_runtimes.py
+#   probe and write), and its provenance record kept beside the image on the build host.
+
+- name: Create the build VM's gVisor staging directory (never in the image)
+  ansible.builtin.file:
+    path: "{{ sandbox_gvisor_staging }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Download the pinned gVisor release, checked against its published sha512
+  ansible.builtin.get_url:
+    url: "{{ sandbox_gvisor_url }}"
+    dest: "{{ sandbox_gvisor_staging }}/gvisor.tar.bz2"
+    checksum: "sha512:{{ sandbox_gvisor_tarball.sha512 }}"
+    mode: "0600"
+
+- name: Stage the pin table and the build tools (never in the image)
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ sandbox_gvisor_staging }}/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0600"
+  loop:
+    - src: "{{ playbook_dir }}/../../../external/chutes-sandbox-runtime/src/chutes-sandbox/tools/gvisor_install.py"
+      dest: gvisor_install.py
+    - src: "{{ playbook_dir }}/../../../external/chutes-sandbox-runtime/src/chutes-sandbox/tools/build_oci_runtimes.py"
+      dest: build_oci_runtimes.py
+
+- name: Write the pin table for the install tool
+  ansible.builtin.copy:
+    content: "{{ sandbox_gvisor_binaries | to_json }}\n"
+    dest: "{{ sandbox_gvisor_staging }}/pins.json"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Install runsc and its pinned sidecars (each checked against its pin; fd-parking never)
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - -I
+      - -B
+      - "{{ sandbox_gvisor_staging }}/gvisor_install.py"
+      - --tarball
+      - "{{ sandbox_gvisor_staging }}/gvisor.tar.bz2"
+      - --sha256
+      - "{{ sandbox_gvisor_tarball.sha256 }}"
+      - --sha512
+      - "{{ sandbox_gvisor_tarball.sha512 }}"
+      - --pins
+      - "{{ sandbox_gvisor_staging }}/pins.json"
+      - --bin-dir
+      - "{{ sandbox_gvisor_bin_dir }}"
+    chdir: /
+  changed_when: true
+
+- name: Find any fd-parking helper under the gVisor tree, under any name
+  ansible.builtin.find:
+    paths: "{{ sandbox_gvisor_bin_dir }}"
+    patterns: ["*fd-parking*", "*fd_parking*", "containerd-shim-runsc*"]
+    file_type: any
+    recurse: true
+  register: sandbox_gvisor_forbidden
+
+- name: Refuse an image with one (the full-root helper is never installed)
+  ansible.builtin.assert:
+    that:
+      - sandbox_gvisor_forbidden.matched == 0
+    fail_msg: "{{ sandbox_gvisor_forbidden.files | map(attribute='path') | list }} must not exist"
+
+- name: Create the wrapper's directory
+  ansible.builtin.file:
+    path: "{{ sandbox_gvisor_exec_wrapper | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the exec-identity wrapper podman runs as runtime runsc
+  ansible.builtin.copy:
+    src: runsc-exec
+    dest: "{{ sandbox_gvisor_exec_wrapper }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Derive the gVisor slots' seccomp profile from the image's runc profile
+  ansible.builtin.command:
+    argv:
+      - env
+      - -i
+      - PYTHONPATH={{ sandbox_install_root }}
+      - PYTHONDONTWRITEBYTECODE=1
+      - "{{ sandbox_python }}"
+      - -B
+      - "{{ sandbox_gvisor_staging }}/build_oci_runtimes.py"
+      - derive
+    chdir: /
+  changed_when: true
+
+- name: Measure the seccomp podman writes for that profile (a create-only probe on /run)
+  ansible.builtin.command:
+    argv:
+      - unshare
+      - --mount
+      - --propagation
+      - private
+      - env
+      - -i
+      - PYTHONPATH={{ sandbox_install_root }}
+      - PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      - PYTHONDONTWRITEBYTECODE=1
+      - "{{ sandbox_python }}"
+      - -B
+      - "{{ sandbox_gvisor_staging }}/build_oci_runtimes.py"
+      - probe
+      - --out
+      - "{{ sandbox_gvisor_staging }}/probe.json"
+    chdir: /
+  changed_when: false
+
+- name: Write the measured runtime file and its provenance record
+  ansible.builtin.command:
+    argv:
+      - env
+      - -i
+      - PYTHONPATH={{ sandbox_install_root }}
+      - PYTHONDONTWRITEBYTECODE=1
+      - "{{ sandbox_python }}"
+      - -B
+      - "{{ sandbox_gvisor_staging }}/build_oci_runtimes.py"
+      - write
+      - --probe
+      - "{{ sandbox_gvisor_staging }}/probe.json"
+      - --release
+      - "{{ sandbox_gvisor_release }}"
+      - --tarball-sha256
+      - "{{ sandbox_gvisor_tarball.sha256 }}"
+      - --tarball-sha512
+      - "{{ sandbox_gvisor_tarball.sha512 }}"
+      - --record
+      - "{{ sandbox_gvisor_staging }}/sandbox-oci-runtimes.json"
+    chdir: /
+  changed_when: true
+
+- name: Keep the provenance record beside the image on the build host
+  ansible.builtin.fetch:
+    src: "{{ sandbox_gvisor_staging }}/sandbox-oci-runtimes.json"
+    dest: "{{ sandbox_gvisor_record }}"
+    flat: true
+
+- name: Remove the gVisor staging directory from the build VM's /run
+  ansible.builtin.file:
+    path: "{{ sandbox_gvisor_staging }}"
+    state: absent

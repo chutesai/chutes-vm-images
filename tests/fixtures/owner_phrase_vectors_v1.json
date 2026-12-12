@@ -1,0 +1,40 @@
+{
+  "schema": "chutes-owner-key/v1/vectors",
+  "wordlist_sha256": "2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda",
+  "salt": "chutes-owner-key/v1",
+  "check_label": "chutes-owner-key-check/v1",
+  "vectors": [
+    {
+      "entropy": "0000000000000000000000000000000000000000000000000000000000000000",
+      "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
+      "label": "owner-vm-os:6f1c8f0e-4b8b-5f0e-9a1d-2b3c4d5e6f70",
+      "key": "b9fa0c3b8b8107060c3deb7001a775c37e73f45e7255678ca37243e302cf1506",
+      "key_check": "963f14e2e9a02babd15a9b6b18a9f4c0f23946c629365c784f497a8c6dabf564",
+      "passphrase": "ccv1:ufoMO4uBBwYMPetwAad1w35z9F5yVWeMo3JD4wLPFQY="
+    },
+    {
+      "entropy": "7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f",
+      "phrase": "legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth title",
+      "label": "container-volume:0b7a9f40-1c2d-4e5f-8a9b-0c1d2e3f4a5b",
+      "key": "9c5cf47fcb8855101134a85052839e6dc9332a2573bb3e7e1035a1c4a1b33efa",
+      "key_check": "a3afe28188c94a2f12e76ee661201281c46d6e0296c128d105ebda9279aa627f",
+      "passphrase": "ccv1:nFz0f8uIVRARNKhQUoOebckzKiVzuz5-EDWhxKGzPvo="
+    },
+    {
+      "entropy": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "phrase": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo vote",
+      "label": "owner-vm-os:00000000-0000-4000-8000-000000000001",
+      "key": "83816c4deada5287870a2a722727d26500bee65705d4275133e10f95bd4b5841",
+      "key_check": "caf55a3eae3bf588066bd58b83ca7e83b6b23d9af52549af091e14af00810807",
+      "passphrase": "ccv1:g4FsTeraUoeHCipyJyfSZQC-5lcF1CdRM-EPlb1LWEE="
+    },
+    {
+      "entropy": "68a79eaca2324873eacc50cb9c6eca8cc68ea5d936f98787c60c7ebc74e6ce7c",
+      "phrase": "hamster diagram private dutch cause delay private meat slide toddler razor book happy fancy gospel tennis maple dilemma loan word shrug inflict delay length",
+      "label": "container-volume:11111111-2222-4333-8444-555555555555",
+      "key": "ed4ea42799dbce939f52f9692eb3c51e538a65dd02692aec7627c26e8e8a9449",
+      "key_check": "44d4d65077ecddcfe9ca3b37ba00620c566eb5f0a93537300674a8769494f6dc",
+      "passphrase": "ccv1:7U6kJ5nbzpOfUvlpLrPFHlOKZd0CaSrsdifCbo6KlEk="
+    }
+  ]
+}

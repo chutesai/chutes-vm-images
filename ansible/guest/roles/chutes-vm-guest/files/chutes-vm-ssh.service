@@ -1,0 +1,20 @@
+[Unit]
+Description=Placement-owned CPU VM SSH (application account only)
+Requires=chutes-vm-guest.service
+After=chutes-vm-guest.service
+[Service]
+Type=simple
+RuntimeDirectory=sshd
+RuntimeDirectoryMode=0755
+ExecStartPre=/usr/sbin/sshd -t -f /run/chutes-vm/sshd_config
+ExecStart=/usr/sbin/sshd -D -e -f /run/chutes-vm/sshd_config
+Restart=no
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_SETUID CAP_SETGID CAP_SYS_CHROOT CAP_AUDIT_WRITE
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectSystem=strict
+ReadWritePaths=/mnt /tmp /run/chutes-vm
+PrivateTmp=no
+UMask=0077

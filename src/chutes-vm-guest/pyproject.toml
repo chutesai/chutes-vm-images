@@ -1,0 +1,16 @@
+[tool.poetry]
+name = "chutes-vm-guest"
+version = "1.0.0"
+description = "Measured CPU confidential VM integration"
+authors = ["Chutes"]
+license = "LicenseRef-PolyForm-Shield-1.0.0"
+packages = [{include = "chutes_vm_guest"}]
+[tool.poetry.dependencies]
+python = ">=3.12,<4"
+chutes-agent = {path = "../chutes-agent", develop = false}
+chutes-provision = {path = "../chutes-provision", develop = false}
+[tool.poetry.scripts]
+chutes-vm-guest = "chutes_vm_guest.service:main"
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"

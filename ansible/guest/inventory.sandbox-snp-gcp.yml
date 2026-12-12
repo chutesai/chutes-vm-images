@@ -1,0 +1,71 @@
+# GCP Model-A AMD SEV-SNP sandbox-class image: the snp-gcp image plus the sandbox class (sandboxd,
+# the egress service and the start_sandbox hook; roles/sandbox-node), the twin of
+# inventory.sandbox-tdx-gcp.yml. It has no live maintenance access (owner_connect renders false: no
+# provisioning, WireGuard or sshd) and keeps the 8443 quote front. Two shapes (Milan), one image and
+# one release: the isolated n2d-standard-4 and the shared n2d-standard-32 (its scratch data disk
+# attached at create), one prediction row each; the scratch partition is the TDX class's census
+# value. Disk-booted and capture-based, as the snp-gcp image: the image's identity is the GCE vTPM's
+# PCR4/7/8/9 (the vtpm-quoter is built in), there is no RTMR3, and the role loads sev-guest at boot.
+# Use with playbooks/cpu-tee-vm.yml and the sandbox endpoints overlay, or
+# tools/sandbox-image/build.sh --tee sev-snp.
+all:
+  children:
+    vm:
+      hosts:
+    host:
+      hosts:
+        localhost:
+          ansible_connection: local
+          # The sandbox release label: vars/cpu-release.yml's sandbox_release. A host var on
+          # purpose: an inventory host var outranks group_vars/all.yml.
+          vm_version: "1.25.2"
+
+  vars:
+    ansible_user: "{{ lookup('env', 'USER') }}"
+    cpu_only: true
+    apt_mirror: "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z"
+    attestation_standalone: true
+    build_env: "sandbox-gcp-snp"
+    # No runtime events: sandbox members are verified against their boot-chain RTMR3 and nothing
+    # extends it after boot.
+    chutes_runtime_events: false
+    debug_build: false
+    tee_type: "sev-snp"
+    provider: "gcp"
+    guest_ssh_keys: []
+    # Measured single-validator identity baked into agent.env by the chutes-agent role:
+    # the control-socket origin and the registry are build inputs, never host-supplied.
+    validator_socket_url: "wss://ws.chutes.ai"
+    validator_registry: "registry.chutes.ai"
+    validator: "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+    prime_wait_timeout: 300
+    # The sandbox class: the guarded sandbox-node play installs it.
+    sandbox_node: true
+    # As inventory.sandbox-tdx-gcp.yml: 31 GiB <= 64 GiB.
+    verity_scratch_part_mb: 31744
+    # The member shapes, in the predictor's row form. The SEV-SNP launch measurement is Google's
+    # firmware for the vCPU count, so the shared row is its own pin (firmware_policy.vcpus 32).
+    # The GCP checks of 2026-11-01: Google Cloud admits SEV_SNP on n2d-standard-32 in
+    # us-central1-a, and every build of the firmware index a8f93b8c (the reference a315a017
+    # included) endorses a 32-vCPU measurement, so the row stays n2d-standard-32. It names no
+    # topology: SEV-SNP measures boot options into unpinned PCR1, and the shared capture with its
+    # data disk decides whether one is needed.
+    gcp_prediction_rows:
+      - "4=n2d-standard-4"
+      - "32=n2d-standard-32"
+    # The shared shape's slot ports: slot i's sandboxd listens on 8100 + i, member v2's slots_max 81
+    # (slots 0 to 80); the sandbox-node renderer refuses a range that is not its shapes'.
+    chutes_ingress_slot_tcp: "8100-8180"
+    # The SEV-SNP platform policy the prepared provenance signs on every row (cpu-tee-vm.yml's GCP
+    # prepare task). Set explicitly, so the build never looks up chutes-attest's baseline. The
+    # values GCP N2D reports: the reports tests/assets/snp/gcp-report.bin and gcp-report-2.bin
+    # show POLICY 0x30000, VMPL 0 and REPORTED_TCB bootloader 4, tee 0, snp
+    # 29, microcode 222 under the Milan ARK. The TCB floor is the dev floor of the existing GCP SNP
+    # offer pins, the same four values (chutes-api config/tee_measurements.yaml.example's
+    # 1.3.0-snp-gcp entry; GCP Deploy's offers), above chutes-attest's Milan baseline (all
+    # zero: pin floors only). Captures fail closed on a host whose report shows another policy or
+    # VMPL, or a TCB below the floor.
+    snp_processor_model: "Milan"
+    snp_guest_policy: "0x30000"
+    snp_expected_vmpl: 0
+    snp_min_tcb: "bootloader=4,tee=0,snp=29,microcode=222"

@@ -1,0 +1,21 @@
+---
+# chutes-ingress-policy role defaults: the measured in-guest nftables policy (owner access over
+# WireGuard only).
+
+# The owner overlay interface and address block chutes-wireguard-up.sh brings up; job ports are
+# published on the overlay address only.
+chutes_ingress_overlay_iface: wg0
+chutes_ingress_overlay_cidr: 10.66.0.0/24
+
+# Every container-side interface name podman/netavark may create for the chute bridge network.
+chutes_ingress_container_ifaces: '{ "podman*", "cni-podman*" }'
+
+# Table comment the boot verifier and the runner assert.
+chutes_ingress_marker: chutes-ingress-base-v1
+
+# `destroy table` (idempotent reload in one transaction) needs nftables >= 1.0.7.
+chutes_ingress_min_nft_version: "1.0.7"
+
+# A TCP port range LOW-HIGH, one listener per slot, accepted on the NIC like the validator ports
+# (input only, never forwarded). Empty: no slot_tcp set or rule.
+chutes_ingress_slot_tcp: ""

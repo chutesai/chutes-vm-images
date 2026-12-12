@@ -1,0 +1,12 @@
+---
+# Any failure here fails the build: a certificate or key left behind must never reach the sealed
+# image (the seal also asserts the directory is empty).
+- name: Stop attestation service
+  ansible.builtin.systemd:
+    name: attestation-service
+    state: stopped
+
+- name: Remove temporary certificates
+  ansible.builtin.file:
+    path: /etc/attestation-service/certs
+    state: absent

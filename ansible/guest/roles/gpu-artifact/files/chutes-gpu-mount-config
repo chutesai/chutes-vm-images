@@ -1,0 +1,39 @@
+#!/bin/sh
+set -eu
+
+device=/dev/disk/by-label/tdx-config
+mountpoint=/run/chutes-gpu/config
+
+attempt=0
+while [ "$attempt" -lt 20 ] && [ ! -b "$device" ]; do
+    udevadm settle --timeout=1 2>/dev/null || true
+    sleep 1
+    attempt=$((attempt + 1))
+done
+[ -b "$device" ] || {
+    echo "GPU config disk is missing" >&2
+    exit 1
+}
+mkdir -p "$mountpoint"
+if mountpoint -q "$mountpoint"; then
+    source=$(findmnt -n -o SOURCE --target "$mountpoint")
+    [ "$(readlink -f "$source")" = "$(readlink -f "$device")" ] || {
+        echo "GPU config mount is backed by the wrong device" >&2
+        exit 1
+    }
+else
+    # The disk is host-authored: follow no symlink and accept only ext4.
+    mount -o ro,nosuid,nodev,noexec,nosymfollow -t ext4 "$device" "$mountpoint"
+fi
+# Both branches: the mount the GPU gate reads must carry every hardening option and be ext4.
+options=$(findmnt -n -o OPTIONS --target "$mountpoint")
+for required in ro nosuid nodev noexec nosymfollow; do
+    printf '%s\n' "$options" | tr ',' '\n' | grep -qx "$required" || {
+        echo "GPU config mount is missing $required" >&2
+        exit 1
+    }
+done
+[ "$(findmnt -n -o FSTYPE --target "$mountpoint")" = "ext4" ] || {
+    echo "GPU config mount is not ext4" >&2
+    exit 1
+}

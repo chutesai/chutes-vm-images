@@ -1,0 +1,22 @@
+#!/bin/sh
+# /etc/initramfs-tools/scripts/panic/chutes-poweroff
+# initramfs-tools panic() runs /scripts/panic/* and then an interactive shell, from which a host that
+# broke the verity open could extend RTMR3 and pivot into any root. This hook never returns: it powers
+# off, then forces a kernel panic, then loops. Part of the measured initramfs (RTMR1, SNP launch digest).
+
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case $1 in prereqs) prereqs; exit 0;; esac
+
+. /scripts/functions
+
+log_failure_msg "initramfs panic: powering off (fail-closed boot, no emergency shell)"
+echo "CHUTES-INITRAMFS-PANIC: powering off instead of the emergency shell" > /dev/kmsg 2>/dev/null || true
+sync
+poweroff -f
+# poweroff returned: force a kernel panic (panic=1 reboots at once; -no-reboot ends the VM).
+echo c > /proc/sysrq-trigger 2>/dev/null || true
+# Neither worked: park forever rather than return to panic()'s interactive shell.
+while :; do
+    sleep 60
+done

@@ -1,0 +1,13 @@
+[Unit]
+Description=Re-apply the no-core-dump sysctl as the last writer of core_pattern and suid_dumpable
+# apport.service resets core_pattern and suid_dumpable when it starts; re-apply
+# 99-chutes-no-coredump.conf after it so the file is the last writer.
+After=systemd-sysctl.service apport.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/systemd/systemd-sysctl /etc/sysctl.d/99-chutes-no-coredump.conf
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,103 @@
+#!/usr/bin/python3 -I
+"""GCE NVMe persistent-disk naming for udev.
+
+The sandbox class's image is built from the generic Ubuntu cloud image, which ships no Google
+guest packages, so nothing names an attached persistent disk by its GCE device name. GCE puts
+that name in the vendor-specific area of the NVMe Identify Namespace data (bytes 384..4095, a
+JSON object with ``device_name``), which is what Google's own ``google_nvme_id`` reads. This
+helper reads it with one admin ioctl and prints ``CHUTES_GCE_DEVICE_NAME=<name>`` for
+``65-chutes-gce-disk-naming.rules`` (``IMPORT{program}``), which links
+``/dev/disk/by-id/google-<name>``. ``chutes-scratch-setup`` takes a shared member's scratch from
+``/dev/disk/by-id/google-chutes-scratch``.
+
+The name is the host's to give, like the disk itself: a host that names another disk
+``chutes-scratch`` gains nothing, since the scratch is encrypted with a per-boot key and its size
+is checked against the shape before a claim. A name outside GCE's device-name grammar, or any
+read or parse failure, prints nothing (exit 1): no link.
+
+Standard library only. ``--self-test`` parses a built-in sample page (the build's proof that the
+helper runs on the image's interpreter).
+"""
+
+import ctypes
+import fcntl
+import os
+import re
+import struct
+import sys
+
+NVME_IOCTL_ID = 0x4E40  # _IO('N', 0x40)
+NVME_IOCTL_ADMIN_CMD = 0xC0484E41  # _IOWR('N', 0x41, struct nvme_admin_cmd)
+# struct nvme_passthru_cmd: opcode, flags, rsvd1, nsid, cdw2, cdw3, metadata, addr,
+# metadata_len, data_len, cdw10..cdw15, timeout_ms, result (72 bytes).
+ADMIN_CMD = struct.Struct("=BBHIIIQQIIIIIIIIII")
+IDENTIFY = 0x06
+CNS_NAMESPACE = 0x00
+IDENTIFY_BYTES = 4096
+VENDOR_OFFSET = 384
+NAME = re.compile(r'"device_name"\s*:\s*"([A-Za-z0-9_-]+)"')
+# GCE's device-name grammar (RFC 1035 label, at most 63 characters).
+DEVICE_NAME = re.compile(r"[a-z]([-a-z0-9]{0,61}[a-z0-9])?")
+SAMPLE = (
+    bytes(VENDOR_OFFSET)
+    + b'{"device_name":"chutes-scratch","disk_type":"PERSISTENT"}'
+).ljust(IDENTIFY_BYTES, b"\0")
+
+
+def device_name(identify):
+    """The GCE device name in an Identify Namespace page, or None."""
+    vendor = bytes(identify[VENDOR_OFFSET:IDENTIFY_BYTES]).split(b"\0", 1)[0]
+    try:
+        text = vendor.decode("ascii")
+    except UnicodeDecodeError:
+        return None
+    match = NAME.search(text)
+    if match is None or not DEVICE_NAME.fullmatch(match.group(1)):
+        return None
+    return match.group(1)
+
+
+def identify_namespace(fd, ioctl=fcntl.ioctl):
+    """The Identify Namespace page (CNS 0) of the namespace open on ``fd``."""
+    nsid = ioctl(fd, NVME_IOCTL_ID)
+    if not 0 < nsid < 0xFFFFFFFF:
+        raise OSError(f"namespace id {nsid}")
+    page = ctypes.create_string_buffer(IDENTIFY_BYTES)
+    command = bytearray(
+        ADMIN_CMD.pack(
+            IDENTIFY, 0, 0, nsid, 0, 0, 0, ctypes.addressof(page), 0, IDENTIFY_BYTES,
+            CNS_NAMESPACE, 0, 0, 0, 0, 0, 0, 0,
+        )
+    )
+    status = ioctl(fd, NVME_IOCTL_ADMIN_CMD, command, True)
+    if status != 0:
+        raise OSError(f"Identify Namespace returned NVMe status {status:#x}")
+    return page.raw
+
+
+def main(argv):
+    if argv == ["--self-test"]:
+        name = device_name(SAMPLE)
+        print(f"CHUTES_GCE_DEVICE_NAME={name}")
+        return 0 if name == "chutes-scratch" else 1
+    if len(argv) != 1 or not argv[0].startswith("/dev/nvme"):
+        print("usage: chutes_gce_nvme_name /dev/nvmeXnY | --self-test", file=sys.stderr)
+        return 2
+    try:
+        fd = os.open(argv[0], os.O_RDONLY | os.O_CLOEXEC)
+        try:
+            page = identify_namespace(fd)
+        finally:
+            os.close(fd)
+    except OSError as exc:
+        print(f"chutes_gce_nvme_name: {argv[0]}: {exc}", file=sys.stderr)
+        return 1
+    name = device_name(page)
+    if name is None:
+        return 1
+    print(f"CHUTES_GCE_DEVICE_NAME={name}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

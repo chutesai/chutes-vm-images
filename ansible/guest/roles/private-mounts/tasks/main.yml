@@ -1,0 +1,69 @@
+---
+- name: Require pinned native CPU or explicit GPU owner mount-helper artifact
+  ansible.builtin.assert:
+    that:
+      - (cpu_only | bool) or ((gpu_artifact | default(false) | bool) and (chutes_byovm | default(false) | bool) and tee_type == 'tdx')
+      - not (storage_node | default(false) | bool)
+      - private_mount_binary_path is defined
+
+# A managed CPU build verifies the helper against the committed CPU lock (chutes-mount); an owner build
+# keeps its private_mount_binary_sha256.
+- name: Resolve the mount helper's expected digest
+  ansible.builtin.set_fact:
+    private_mount_expected_sha256: >-
+      {{ (private_mount_binary_sha256 | default(''))
+         if (chutes_byovm | default(false) | bool)
+         else ((lookup('ansible.builtin.file', cpu_build_inputs_lock_path) | from_json).inputs
+               | selectattr('name', 'equalto', 'chutes-mount')
+               | map(attribute='sha256') | first) }}
+
+- name: Require a declared mount-helper digest
+  ansible.builtin.assert:
+    that:
+      - private_mount_expected_sha256 is match('^[0-9a-f]{64}$')
+    fail_msg: >-
+      {{ 'An owner build supplies private_mount_binary_sha256 (64 hex).'
+         if (chutes_byovm | default(false) | bool)
+         else ('The CPU build-input lock ' ~ cpu_build_inputs_lock_path ~ ' declares no digest for '
+               ~ 'chutes-mount (not-declared): declare it before a managed CPU build.') }}
+
+- name: Inspect mount helper artifact before copying
+  ansible.builtin.stat:
+    path: '{{ private_mount_binary_path }}'
+    checksum_algorithm: sha256
+  delegate_to: localhost
+  become: false
+  register: mount_binary
+
+- name: Reject a changed mount helper artifact
+  ansible.builtin.assert:
+    that: mount_binary.stat.isreg and mount_binary.stat.checksum == private_mount_expected_sha256
+
+- name: Install FUSE runtime support in measured guest
+  ansible.builtin.apt:
+    name: fuse3
+    state: present
+
+- name: Install pinned mount helper before measurement
+  ansible.builtin.copy:
+    src: '{{ private_mount_binary_path }}'
+    dest: /usr/local/bin/chutes-mount
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Enable the container agent's measured private mount capability
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-agent/agent.env
+    regexp: '^CHUTES_PRIVATE_MOUNTS_ENABLED='
+    line: CHUTES_PRIVATE_MOUNTS_ENABLED=true
+  # BYOVM images publish this capability from the chutes-vm-guest role.
+  when: not (chutes_byovm | default(false) | bool)
+
+- name: Load FUSE at boot
+  ansible.builtin.copy:
+    dest: /etc/modules-load.d/chutes-private-mounts.conf
+    content: "fuse\n"
+    owner: root
+    group: root
+    mode: '0644'

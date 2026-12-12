@@ -1,0 +1,72 @@
+---
+# Managed CPU images: a measured nginx server fronts the Unix socket with the owner/verifier allowlist
+# over TLS 1.3. Never on GPU or owner images.
+- name: Refuse a TEE the CPU attestation front has no quote routes for
+  ansible.builtin.assert:
+    that:
+      - (tee_type | default('tdx')) in ['tdx', 'sev-snp', 'snp', 'amd-snp']
+    fail_msg: "the CPU attestation front serves the public quote routes of TDX or SEV-SNP images only"
+
+- name: Install the measured CPU attestation front (nginx)
+  ansible.builtin.template:
+    src: chutes-cpu-attestation.conf.j2
+    dest: /etc/nginx/conf.d/chutes-cpu-attestation.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Remove the nginx default site (nothing else is served on this image)
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+
+- name: Ensure the nginx drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/system/nginx.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Order nginx after the boot-time attestation cert and service
+  ansible.builtin.copy:
+    src: standalone-proxy/nginx-chutes-attestation-proxy.conf
+    dest: /etc/systemd/system/nginx.service.d/10-chutes-attestation-proxy.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+# Managed CPU images also drop module loading, writable sysctls and several capabilities.
+- name: Narrow the root attestation service on managed CPU images
+  ansible.builtin.copy:
+    src: attestation-service-cpu-front.conf
+    dest: /etc/systemd/system/attestation-service.service.d/21-cpu-front.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Enable nginx for the CPU attestation front
+  ansible.builtin.systemd:
+    name: nginx
+    enabled: true
+    daemon_reload: true
+
+# Validate the server block against a throwaway cert so a syntax error fails the build: the IPv4
+# listen moves to a loopback test port and the [::] line is deleted (nginx refuses a duplicate listen).
+- name: Validate the CPU attestation front nginx configuration
+  ansible.builtin.shell: |
+    set -euo pipefail
+    d=$(mktemp -d)
+    trap 'rm -rf "$d"' EXIT
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 \
+      -subj /CN=attestation-front-test -keyout "$d/k.pem" -out "$d/c.pem" >/dev/null 2>&1
+    sed -e "s#/etc/attestation-service/certs/server.crt#$d/c.pem#" \
+        -e "s#/etc/attestation-service/certs/server.key#$d/k.pem#" \
+        -e 's#listen 0.0.0.0:{{ attestation_user_port | default(8443) }} ssl;#listen 127.0.0.1:18443 ssl;#' \
+        -e '/listen \[::\]:{{ attestation_user_port | default(8443) }} ssl;/d' \
+        /etc/nginx/conf.d/chutes-cpu-attestation.conf > "$d/proxy.conf"
+    printf 'pid %s/nginx.pid;\nerror_log stderr;\nevents {}\nhttp { include %s/proxy.conf; }\n' "$d" "$d" > "$d/nginx.conf"
+    nginx -t -q -c "$d/nginx.conf" -p "$d"
+  args:
+    executable: /bin/bash
+  changed_when: false

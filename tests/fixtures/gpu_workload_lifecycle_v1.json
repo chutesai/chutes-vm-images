@@ -1,0 +1,818 @@
+{
+  "accepted_frontiers": [
+    {
+      "claims_sha256": "77e66b8ffded9ee5925e640de4ccb60fb5b8f159d76b88c97eaa28ac6e16a5f5",
+      "created_at": "2026-08-24T12:55:00Z",
+      "gpu_bdfs": [
+        "0000:17:00.0",
+        "0000:2a:00.0"
+      ],
+      "gpu_uuids": [
+        "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+      ],
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "host_id": "workload-host-pcie",
+      "host_key_generation": 2,
+      "isolation_unit_ids": [
+        "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+        "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+      ],
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "operation_id": "11111111-1111-4111-8111-111111111111",
+      "operation_type": "normal_delete",
+      "phase": "intent",
+      "process_incarnation": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "schema": "chutes.gpu-workload-lifecycle-operation.v1",
+      "server_id": "gpu-f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+      "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+      "updated_at": "2026-08-24T13:01:30Z",
+      "version": 1,
+      "workload_owner": "user-workload-owner"
+    },
+    {
+      "claims_sha256": "77e66b8ffded9ee5925e640de4ccb60fb5b8f159d76b88c97eaa28ac6e16a5f5",
+      "created_at": "2026-08-24T12:55:00Z",
+      "gpu_bdfs": [
+        "0000:17:00.0",
+        "0000:2a:00.0"
+      ],
+      "gpu_uuids": [
+        "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+      ],
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "host_id": "workload-host-pcie",
+      "host_key_generation": 2,
+      "isolation_unit_ids": [
+        "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+        "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+      ],
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "operation_id": "11111111-1111-4111-8111-111111111111",
+      "operation_type": "normal_delete",
+      "phase": "physical_result",
+      "physical_result_sha256": "00e520e99445a84c69108ae8b2c22e508334990971969c0337c80725a05a3828",
+      "process_incarnation": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "result_outcome": "released",
+      "schema": "chutes.gpu-workload-lifecycle-operation.v1",
+      "server_id": "gpu-f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+      "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+      "updated_at": "2026-08-24T13:01:30Z",
+      "version": 1,
+      "workload_owner": "user-workload-owner"
+    },
+    {
+      "claims_sha256": "77e66b8ffded9ee5925e640de4ccb60fb5b8f159d76b88c97eaa28ac6e16a5f5",
+      "created_at": "2026-08-24T12:55:00Z",
+      "gpu_bdfs": [
+        "0000:17:00.0",
+        "0000:2a:00.0"
+      ],
+      "gpu_uuids": [
+        "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+      ],
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "host_id": "workload-host-pcie",
+      "host_key_generation": 2,
+      "isolation_unit_ids": [
+        "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+        "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+      ],
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "operation_id": "11111111-1111-4111-8111-111111111111",
+      "operation_type": "normal_delete",
+      "phase": "receipt_accepted",
+      "physical_result_sha256": "00e520e99445a84c69108ae8b2c22e508334990971969c0337c80725a05a3828",
+      "process_incarnation": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "receipt_id": "workload-receipt-1",
+      "receipt_sha256": "c0548877ec274729dd41d5d14de849e669afa50b1654d6c1e31004a0d564f650",
+      "result_outcome": "released",
+      "schema": "chutes.gpu-workload-lifecycle-operation.v1",
+      "server_id": "gpu-f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+      "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+      "updated_at": "2026-08-24T13:01:30Z",
+      "version": 1,
+      "workload_owner": "user-workload-owner"
+    },
+    {
+      "claims_sha256": "77e66b8ffded9ee5925e640de4ccb60fb5b8f159d76b88c97eaa28ac6e16a5f5",
+      "created_at": "2026-08-24T12:55:00Z",
+      "gpu_bdfs": [
+        "0000:17:00.0",
+        "0000:2a:00.0"
+      ],
+      "gpu_uuids": [
+        "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+      ],
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "host_id": "workload-host-pcie",
+      "host_key_generation": 2,
+      "isolation_unit_ids": [
+        "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+        "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+      ],
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "local_release_ack_sha256": "bd0b3572fa341619a3a2ab5a27af0c66524be87c4f14382b017670a3f291a9d6",
+      "operation_id": "11111111-1111-4111-8111-111111111111",
+      "operation_type": "normal_delete",
+      "phase": "local_release_acked",
+      "physical_result_sha256": "00e520e99445a84c69108ae8b2c22e508334990971969c0337c80725a05a3828",
+      "process_incarnation": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "receipt_id": "workload-receipt-1",
+      "receipt_sha256": "c0548877ec274729dd41d5d14de849e669afa50b1654d6c1e31004a0d564f650",
+      "result_outcome": "released",
+      "schema": "chutes.gpu-workload-lifecycle-operation.v1",
+      "server_id": "gpu-f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+      "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+      "updated_at": "2026-08-24T13:01:30Z",
+      "version": 1,
+      "workload_owner": "user-workload-owner"
+    },
+    {
+      "claims_sha256": "77e66b8ffded9ee5925e640de4ccb60fb5b8f159d76b88c97eaa28ac6e16a5f5",
+      "created_at": "2026-08-24T12:55:00Z",
+      "finalized_at": "2026-08-24T13:02:00Z",
+      "gpu_bdfs": [
+        "0000:17:00.0",
+        "0000:2a:00.0"
+      ],
+      "gpu_uuids": [
+        "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+      ],
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "host_id": "workload-host-pcie",
+      "host_key_generation": 2,
+      "isolation_unit_ids": [
+        "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+        "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+      ],
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "lease_state": "released",
+      "local_release_ack_sha256": "bd0b3572fa341619a3a2ab5a27af0c66524be87c4f14382b017670a3f291a9d6",
+      "operation_id": "11111111-1111-4111-8111-111111111111",
+      "operation_type": "normal_delete",
+      "phase": "finalized",
+      "physical_result_sha256": "00e520e99445a84c69108ae8b2c22e508334990971969c0337c80725a05a3828",
+      "process_incarnation": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "receipt_id": "workload-receipt-1",
+      "receipt_sha256": "c0548877ec274729dd41d5d14de849e669afa50b1654d6c1e31004a0d564f650",
+      "result_outcome": "released",
+      "schema": "chutes.gpu-workload-lifecycle-operation.v1",
+      "server_id": "gpu-f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+      "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+      "updated_at": "2026-08-24T13:01:30Z",
+      "version": 1,
+      "workload_owner": "user-workload-owner"
+    }
+  ],
+  "intents": [
+    {
+      "claims_sha256": "77e66b8ffded9ee5925e640de4ccb60fb5b8f159d76b88c97eaa28ac6e16a5f5",
+      "gpu_bdfs": [
+        "0000:17:00.0",
+        "0000:2a:00.0"
+      ],
+      "gpu_uuids": [
+        "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+      ],
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "host_id": "workload-host-pcie",
+      "host_key_generation": 2,
+      "isolation_unit_ids": [
+        "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+        "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+      ],
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "operation_id": "00000000-0000-4000-8000-000000000001",
+      "operation_type": "pre_slot_claim_quarantine",
+      "phase": "intent",
+      "process_incarnation": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "schema": "chutes.gpu-workload-lifecycle-operation.v1",
+      "server_id": "gpu-f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+      "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+      "version": 1,
+      "workload_owner": "user-workload-owner"
+    },
+    {
+      "claims_sha256": "77e66b8ffded9ee5925e640de4ccb60fb5b8f159d76b88c97eaa28ac6e16a5f5",
+      "gpu_bdfs": [
+        "0000:17:00.0",
+        "0000:2a:00.0"
+      ],
+      "gpu_uuids": [
+        "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+      ],
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "host_id": "workload-host-pcie",
+      "host_key_generation": 2,
+      "isolation_unit_ids": [
+        "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+        "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+      ],
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "operation_id": "00000000-0000-4000-8000-000000000002",
+      "operation_type": "launch_rollback",
+      "phase": "intent",
+      "process_incarnation": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "schema": "chutes.gpu-workload-lifecycle-operation.v1",
+      "server_id": "gpu-f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+      "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+      "version": 1,
+      "workload_owner": "user-workload-owner"
+    },
+    {
+      "claims_sha256": "77e66b8ffded9ee5925e640de4ccb60fb5b8f159d76b88c97eaa28ac6e16a5f5",
+      "current_gpu_release_id": "gpu-release-1-12-0",
+      "desired_gpu_release_id": "gpu-release-1-13-0",
+      "desired_release_target_sha256": "3c79bda8555aed11bdd8e4153f1c60dc9d8844cf300eaff059e55f64fcb7c06a",
+      "gpu_bdfs": [
+        "0000:17:00.0",
+        "0000:2a:00.0"
+      ],
+      "gpu_uuids": [
+        "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+      ],
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "host_id": "workload-host-pcie",
+      "host_key_generation": 2,
+      "isolation_unit_ids": [
+        "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+        "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+      ],
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "operation_id": "00000000-0000-4000-8000-000000000003",
+      "operation_type": "release_rollover",
+      "phase": "intent",
+      "process_incarnation": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "schema": "chutes.gpu-workload-lifecycle-operation.v1",
+      "server_id": "gpu-f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+      "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+      "version": 1,
+      "workload_owner": "user-workload-owner"
+    },
+    {
+      "claims_sha256": "77e66b8ffded9ee5925e640de4ccb60fb5b8f159d76b88c97eaa28ac6e16a5f5",
+      "gpu_bdfs": [
+        "0000:17:00.0",
+        "0000:2a:00.0"
+      ],
+      "gpu_uuids": [
+        "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+      ],
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "host_id": "workload-host-pcie",
+      "host_key_generation": 2,
+      "isolation_unit_ids": [
+        "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+        "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+      ],
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "operation_id": "00000000-0000-4000-8000-000000000004",
+      "operation_type": "normal_delete",
+      "phase": "intent",
+      "process_incarnation": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "schema": "chutes.gpu-workload-lifecycle-operation.v1",
+      "server_id": "gpu-f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+      "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+      "version": 1,
+      "workload_owner": "user-workload-owner"
+    },
+    {
+      "gpu_bdfs": [
+        "0000:17:00.0",
+        "0000:2a:00.0"
+      ],
+      "gpu_uuids": [
+        "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+      ],
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "host_id": "workload-host-pcie",
+      "host_key_generation": 2,
+      "isolation_unit_ids": [
+        "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+        "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+      ],
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "operation_id": "00000000-0000-4000-8000-000000000005",
+      "operation_type": "ownerless_lease_recovery",
+      "phase": "intent",
+      "recovery_authorization_id": "workload-recovery-auth-1",
+      "schema": "chutes.gpu-workload-lifecycle-operation.v1",
+      "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+      "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+      "version": 1,
+      "workload_owner": "user-workload-owner"
+    },
+    {
+      "claims_sha256": "77e66b8ffded9ee5925e640de4ccb60fb5b8f159d76b88c97eaa28ac6e16a5f5",
+      "gpu_bdfs": [
+        "0000:17:00.0",
+        "0000:2a:00.0"
+      ],
+      "gpu_uuids": [
+        "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+      ],
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "host_id": "workload-host-pcie",
+      "host_key_generation": 2,
+      "isolation_unit_ids": [
+        "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+        "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+      ],
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "operation_id": "00000000-0000-4000-8000-000000000006",
+      "operation_type": "forced_dead_guest_recovery",
+      "phase": "intent",
+      "process_incarnation": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "recovery_authorization_id": "workload-recovery-auth-1",
+      "schema": "chutes.gpu-workload-lifecycle-operation.v1",
+      "server_id": "gpu-f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+      "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+      "version": 1,
+      "workload_owner": "user-workload-owner"
+    }
+  ],
+  "physical_result_ambiguous_owner": {
+    "collision_domains": [
+      "fabric:1c68fa2875ca05139ad5400c6dd5f4f83c7baf10c2cab000da56adeb3c7ac211",
+      "fabric:9bd9424492e150205af3b95d4116e5edfc991a4ea7c5ac9a901d9b774ef96e6e",
+      "iommu:20",
+      "iommu:21",
+      "reset:pci-reset-0000:17:00.0",
+      "reset:pci-reset-0000:2a:00.0",
+      "upstream_bridge:pci-upstream-0000:17:00.0",
+      "upstream_bridge:pci-upstream-0000:2a:00.0"
+    ],
+    "device_evidence": [
+      {
+        "descriptor_absent": false,
+        "gpu_uuid": "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "holder_pid": 51877,
+        "holder_process_start_ticks": 6531200114,
+        "physical_bdf": "0000:17:00.0",
+        "vfio_device_node": "/dev/vfio/devices/vfio0"
+      },
+      {
+        "absence_proof": "descriptor-scan",
+        "descriptor_absent": true,
+        "gpu_uuid": "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002",
+        "physical_bdf": "0000:2a:00.0",
+        "vfio_device_node": "/dev/vfio/devices/vfio1"
+      }
+    ],
+    "failure_code": "gpu_workload_ambiguous_owner",
+    "failure_reason": "pid 51877 holds /dev/vfio/devices/vfio0 but maps to no lease process contract",
+    "gpu_bdfs": [
+      "0000:17:00.0",
+      "0000:2a:00.0"
+    ],
+    "gpu_uuids": [
+      "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+      "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+    ],
+    "host_boot_generation": 3,
+    "host_boot_id": "11111111-2222-3333-4444-555555555555",
+    "host_id": "workload-host-pcie",
+    "lease_generation": 1,
+    "lease_id": "lease-workload-0001",
+    "operation_id": "00000000-0000-4000-8000-000000000004",
+    "original_drivers_restored": false,
+    "outcome": "quarantined_ambiguous_owner",
+    "qemu_absent": true,
+    "reset_succeeded": false,
+    "schema": "chutes.gpu-workload-physical-result.v1",
+    "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+    "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+    "version": 1
+  },
+  "physical_result_released": {
+    "collision_domains": [
+      "fabric:1c68fa2875ca05139ad5400c6dd5f4f83c7baf10c2cab000da56adeb3c7ac211",
+      "fabric:9bd9424492e150205af3b95d4116e5edfc991a4ea7c5ac9a901d9b774ef96e6e",
+      "iommu:20",
+      "iommu:21",
+      "reset:pci-reset-0000:17:00.0",
+      "reset:pci-reset-0000:2a:00.0",
+      "upstream_bridge:pci-upstream-0000:17:00.0",
+      "upstream_bridge:pci-upstream-0000:2a:00.0"
+    ],
+    "device_evidence": [
+      {
+        "absence_proof": "descriptor-scan",
+        "descriptor_absent": true,
+        "gpu_uuid": "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "physical_bdf": "0000:17:00.0",
+        "vfio_device_node": "/dev/vfio/devices/vfio0"
+      },
+      {
+        "absence_proof": "descriptor-scan",
+        "descriptor_absent": true,
+        "gpu_uuid": "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002",
+        "physical_bdf": "0000:2a:00.0",
+        "vfio_device_node": "/dev/vfio/devices/vfio1"
+      }
+    ],
+    "gpu_bdfs": [
+      "0000:17:00.0",
+      "0000:2a:00.0"
+    ],
+    "gpu_uuids": [
+      "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+      "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+    ],
+    "host_boot_generation": 3,
+    "host_boot_id": "11111111-2222-3333-4444-555555555555",
+    "host_id": "workload-host-pcie",
+    "lease_generation": 1,
+    "lease_id": "lease-workload-0001",
+    "operation_id": "00000000-0000-4000-8000-000000000004",
+    "original_drivers_restored": true,
+    "outcome": "released",
+    "qemu_absent": true,
+    "reset_succeeded": true,
+    "schema": "chutes.gpu-workload-physical-result.v1",
+    "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+    "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+    "version": 1
+  },
+  "physical_result_reset_unverified": {
+    "collision_domains": [
+      "fabric:1c68fa2875ca05139ad5400c6dd5f4f83c7baf10c2cab000da56adeb3c7ac211",
+      "fabric:9bd9424492e150205af3b95d4116e5edfc991a4ea7c5ac9a901d9b774ef96e6e",
+      "iommu:20",
+      "iommu:21",
+      "reset:pci-reset-0000:17:00.0",
+      "reset:pci-reset-0000:2a:00.0",
+      "upstream_bridge:pci-upstream-0000:17:00.0",
+      "upstream_bridge:pci-upstream-0000:2a:00.0"
+    ],
+    "device_evidence": [
+      {
+        "absence_proof": "descriptor-scan",
+        "descriptor_absent": true,
+        "gpu_uuid": "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "physical_bdf": "0000:17:00.0",
+        "vfio_device_node": "/dev/vfio/devices/vfio0"
+      },
+      {
+        "absence_proof": "descriptor-scan",
+        "descriptor_absent": true,
+        "gpu_uuid": "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002",
+        "physical_bdf": "0000:2a:00.0",
+        "vfio_device_node": "/dev/vfio/devices/vfio1"
+      }
+    ],
+    "failure_code": "sbr_wedged",
+    "failure_reason": "GPU reset domain wedged; no descriptor holder remains",
+    "gpu_bdfs": [
+      "0000:17:00.0",
+      "0000:2a:00.0"
+    ],
+    "gpu_uuids": [
+      "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+      "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+    ],
+    "host_boot_generation": 3,
+    "host_boot_id": "11111111-2222-3333-4444-555555555555",
+    "host_id": "workload-host-pcie",
+    "lease_generation": 1,
+    "lease_id": "lease-workload-0001",
+    "operation_id": "00000000-0000-4000-8000-000000000004",
+    "original_drivers_restored": false,
+    "outcome": "quarantined_reset_unverified",
+    "qemu_absent": true,
+    "reset_succeeded": false,
+    "schema": "chutes.gpu-workload-physical-result.v1",
+    "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+    "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+    "version": 1
+  },
+  "physical_result_unkillable_qemu": {
+    "collision_domains": [
+      "fabric:1c68fa2875ca05139ad5400c6dd5f4f83c7baf10c2cab000da56adeb3c7ac211",
+      "fabric:9bd9424492e150205af3b95d4116e5edfc991a4ea7c5ac9a901d9b774ef96e6e",
+      "iommu:20",
+      "iommu:21",
+      "reset:pci-reset-0000:17:00.0",
+      "reset:pci-reset-0000:2a:00.0",
+      "upstream_bridge:pci-upstream-0000:17:00.0",
+      "upstream_bridge:pci-upstream-0000:2a:00.0"
+    ],
+    "device_evidence": [
+      {
+        "descriptor_absent": false,
+        "gpu_uuid": "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "holder_lease_id": "lease-workload-0001",
+        "holder_pid": 48213,
+        "holder_process_start_ticks": 6531178842,
+        "physical_bdf": "0000:17:00.0",
+        "vfio_device_node": "/dev/vfio/devices/vfio0"
+      },
+      {
+        "absence_proof": "descriptor-scan",
+        "descriptor_absent": true,
+        "gpu_uuid": "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002",
+        "physical_bdf": "0000:2a:00.0",
+        "vfio_device_node": "/dev/vfio/devices/vfio1"
+      }
+    ],
+    "failure_code": "gpu_workload_unkillable_qemu",
+    "failure_reason": "QEMU pid 48213 survived SIGKILL while holding /dev/vfio/devices/vfio0",
+    "gpu_bdfs": [
+      "0000:17:00.0",
+      "0000:2a:00.0"
+    ],
+    "gpu_uuids": [
+      "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+      "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+    ],
+    "host_boot_generation": 3,
+    "host_boot_id": "11111111-2222-3333-4444-555555555555",
+    "host_id": "workload-host-pcie",
+    "lease_generation": 1,
+    "lease_id": "lease-workload-0001",
+    "operation_id": "00000000-0000-4000-8000-000000000004",
+    "original_drivers_restored": false,
+    "outcome": "quarantined_unkillable_qemu",
+    "qemu_absent": false,
+    "reset_succeeded": false,
+    "schema": "chutes.gpu-workload-physical-result.v1",
+    "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+    "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+    "version": 1
+  },
+  "quarantined_frontiers": [
+    {
+      "claims_sha256": "77e66b8ffded9ee5925e640de4ccb60fb5b8f159d76b88c97eaa28ac6e16a5f5",
+      "created_at": "2026-08-24T12:55:00Z",
+      "failure_code": "gpu_workload_unkillable_qemu",
+      "failure_reason": "QEMU pid 48213 survived SIGKILL while holding /dev/vfio/devices/vfio0",
+      "finalized_at": "2026-08-24T13:03:00Z",
+      "gpu_bdfs": [
+        "0000:17:00.0",
+        "0000:2a:00.0"
+      ],
+      "gpu_uuids": [
+        "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+      ],
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "host_id": "workload-host-pcie",
+      "host_key_generation": 2,
+      "isolation_unit_ids": [
+        "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+        "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+      ],
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "lease_state": "quarantined",
+      "operation_id": "11111111-1111-4111-8111-111111111111",
+      "operation_type": "normal_delete",
+      "phase": "quarantined",
+      "physical_result_sha256": "18e896833f16fa1fdb58fdf0a01a0fdda70796645f882531d891160c02beb81e",
+      "process_incarnation": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "receipt_id": "workload-receipt-2",
+      "receipt_sha256": "13faaf3ded204d87b4f33576e0061966e1b7ae1e7836eebd30a5e843a20d01bc",
+      "result_outcome": "quarantined_unkillable_qemu",
+      "schema": "chutes.gpu-workload-lifecycle-operation.v1",
+      "server_id": "gpu-f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+      "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+      "updated_at": "2026-08-24T13:01:30Z",
+      "version": 1,
+      "workload_owner": "user-workload-owner"
+    },
+    {
+      "claims_sha256": "77e66b8ffded9ee5925e640de4ccb60fb5b8f159d76b88c97eaa28ac6e16a5f5",
+      "created_at": "2026-08-24T12:55:00Z",
+      "failure_code": "gpu_workload_ambiguous_owner",
+      "failure_reason": "pid 51877 holds /dev/vfio/devices/vfio0 but maps to no lease process contract",
+      "finalized_at": "2026-08-24T13:03:30Z",
+      "gpu_bdfs": [
+        "0000:17:00.0",
+        "0000:2a:00.0"
+      ],
+      "gpu_uuids": [
+        "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+      ],
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "host_id": "workload-host-pcie",
+      "host_key_generation": 2,
+      "isolation_unit_ids": [
+        "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+        "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+      ],
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "lease_state": "quarantined",
+      "operation_id": "11111111-1111-4111-8111-111111111111",
+      "operation_type": "normal_delete",
+      "phase": "quarantined",
+      "physical_result_sha256": "182b771714a97bdf0ed8c88588f2a48b1c3411bca3bf1d144d3dd027bcea8e6b",
+      "process_incarnation": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "result_outcome": "quarantined_ambiguous_owner",
+      "schema": "chutes.gpu-workload-lifecycle-operation.v1",
+      "server_id": "gpu-f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+      "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+      "updated_at": "2026-08-24T13:01:30Z",
+      "version": 1,
+      "workload_owner": "user-workload-owner"
+    }
+  ],
+  "recovery_authorization": {
+    "authorization_id": "workload-recovery-auth-1",
+    "expires_at": "2026-08-24T14:00:00Z",
+    "host_boot_generation": 3,
+    "host_boot_id": "11111111-2222-3333-4444-555555555555",
+    "lease_generation": 1,
+    "lease_id": "lease-workload-0001",
+    "operation": {
+      "gpu_bdfs": [
+        "0000:17:00.0",
+        "0000:2a:00.0"
+      ],
+      "gpu_uuids": [
+        "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+      ],
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "host_id": "workload-host-pcie",
+      "host_key_generation": 2,
+      "isolation_unit_ids": [
+        "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+        "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+      ],
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "operation_id": "00000000-0000-4000-8000-000000000005",
+      "operation_type": "ownerless_lease_recovery",
+      "phase": "intent",
+      "recovery_authorization_id": "workload-recovery-auth-1",
+      "schema": "chutes.gpu-workload-lifecycle-operation.v1",
+      "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+      "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+      "version": 1,
+      "workload_owner": "user-workload-owner"
+    },
+    "recovery_nonce": "592793ad62d123e91ac61ca06e1334cd39d481f9b381ad0a698b4e76098a2c6c",
+    "schema": "chutes.gpu-workload-recovery-authorization.v1",
+    "snapshot_generation": 6,
+    "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+    "version": 1
+  },
+  "recovery_events": [
+    {
+      "authorization_id": "workload-recovery-auth-1",
+      "event_id": "workload-recovery-event-1",
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "operation_id": "00000000-0000-4000-8000-000000000005",
+      "schema": "chutes.gpu-workload-recovery-event.v1",
+      "state": "authorized",
+      "version": 1
+    },
+    {
+      "authorization_id": "workload-recovery-auth-1",
+      "completed_at": "2026-08-24T13:30:00Z",
+      "event_id": "workload-recovery-event-2",
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "local_release_ack_sha256": "bd0b3572fa341619a3a2ab5a27af0c66524be87c4f14382b017670a3f291a9d6",
+      "operation_id": "00000000-0000-4000-8000-000000000005",
+      "receipt_id": "workload-receipt-1",
+      "receipt_sha256": "c0548877ec274729dd41d5d14de849e669afa50b1654d6c1e31004a0d564f650",
+      "reset_result_sha256": "00e520e99445a84c69108ae8b2c22e508334990971969c0337c80725a05a3828",
+      "schema": "chutes.gpu-workload-recovery-event.v1",
+      "state": "completed",
+      "version": 1
+    },
+    {
+      "authorization_id": "workload-recovery-auth-1",
+      "completed_at": "2026-08-24T13:31:00Z",
+      "event_id": "workload-recovery-event-3",
+      "host_boot_generation": 3,
+      "host_boot_id": "11111111-2222-3333-4444-555555555555",
+      "lease_generation": 1,
+      "lease_id": "lease-workload-0001",
+      "operation_id": "00000000-0000-4000-8000-000000000005",
+      "schema": "chutes.gpu-workload-recovery-event.v1",
+      "state": "revoked",
+      "version": 1
+    }
+  ],
+  "release_ack": {
+    "host_boot_generation": 3,
+    "host_boot_id": "11111111-2222-3333-4444-555555555555",
+    "lease_generation": 1,
+    "lease_id": "lease-workload-0001",
+    "local_claim_absent": true,
+    "local_owner_absent": true,
+    "local_slot_absent": true,
+    "local_state_sha256": "c5eccdfcf725f65254ea1d5fdcc565d7793c2793233d368f666256eb00fae5d4",
+    "observed_at": "2026-08-24T13:01:00Z",
+    "operation_id": "00000000-0000-4000-8000-000000000004",
+    "receipt_id": "workload-receipt-1",
+    "result_sha256": "00e520e99445a84c69108ae8b2c22e508334990971969c0337c80725a05a3828",
+    "schema": "chutes.gpu-workload-release-ack.v1",
+    "slot_instance_id": "slot-3f2e1d0c",
+    "version": 1
+  },
+  "reset_receipt_quarantined": {
+    "accepted_at": "2026-08-24T13:00:30Z",
+    "host_boot_generation": 3,
+    "host_boot_id": "11111111-2222-3333-4444-555555555555",
+    "lease_generation": 1,
+    "lease_id": "lease-workload-0001",
+    "local_release_required": false,
+    "operation_id": "00000000-0000-4000-8000-000000000004",
+    "outcome": "quarantined_unkillable_qemu",
+    "phase": "quarantined",
+    "receipt_id": "workload-receipt-2",
+    "result_sha256": "18e896833f16fa1fdb58fdf0a01a0fdda70796645f882531d891160c02beb81e",
+    "schema": "chutes.gpu-workload-reset-receipt.v1",
+    "version": 1
+  },
+  "reset_receipt_released": {
+    "accepted_at": "2026-08-24T13:00:00Z",
+    "host_boot_generation": 3,
+    "host_boot_id": "11111111-2222-3333-4444-555555555555",
+    "lease_generation": 1,
+    "lease_id": "lease-workload-0001",
+    "local_release_required": true,
+    "operation_id": "00000000-0000-4000-8000-000000000004",
+    "outcome": "released",
+    "phase": "receipt_accepted",
+    "receipt_id": "workload-receipt-1",
+    "result_sha256": "00e520e99445a84c69108ae8b2c22e508334990971969c0337c80725a05a3828",
+    "schema": "chutes.gpu-workload-reset-receipt.v1",
+    "version": 1
+  },
+  "reset_receipt_reset_unverified": {
+    "accepted_at": "2026-08-24T13:00:30Z",
+    "host_boot_generation": 3,
+    "host_boot_id": "11111111-2222-3333-4444-555555555555",
+    "lease_generation": 1,
+    "lease_id": "lease-workload-0001",
+    "local_release_required": false,
+    "operation_id": "00000000-0000-4000-8000-000000000004",
+    "outcome": "quarantined_reset_unverified",
+    "phase": "quarantined",
+    "receipt_id": "workload-receipt-3",
+    "result_sha256": "2f827d9140cfd98aaf8a854079aa70ef39b2cf24c7242ba0a2e5a6b919147d6b",
+    "schema": "chutes.gpu-workload-reset-receipt.v1",
+    "version": 1
+  },
+  "schema": "chutes.gpu-workload-lifecycle-fixtures.v1",
+  "version": 1
+}

@@ -1,0 +1,22 @@
+[Unit]
+Description=Customer confidential VM application
+After=chutes-vm-guest.service
+[Service]
+Type=simple
+User=chutes-vm-app
+Group=1000
+ExecStart={{ chutes_vm_application_entrypoint }}
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+RestrictSUIDSGID=yes
+ReadWritePaths=/mnt /tmp
+InaccessiblePaths=/run/chutes-vm /etc/chutes-vm /run/chutes-owner
+MemoryDenyWriteExecute=no
+Restart=no

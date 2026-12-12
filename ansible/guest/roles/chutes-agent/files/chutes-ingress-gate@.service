@@ -1,0 +1,47 @@
+[Unit]
+Description=Chutes measured ingress gate for placement %i
+# Started and stopped only by the agent's placement relay. It alone serves TLS with the pinned key
+# and forwards only requests with a valid instance-bound validator signature; its loss retires the
+# placement.
+
+[Service]
+Type=notify
+NotifyAccess=main
+DynamicUser=yes
+LoadCredential=gate.key:/run/chutes-ingress-gate/%i/gate.key
+LoadCredential=gate.crt:/run/chutes-ingress-gate/%i/gate.crt
+LoadCredential=gate.json:/run/chutes-ingress-gate/%i/gate.json
+Environment="PATH=/opt/chutes-guest/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="VIRTUAL_ENV=/opt/chutes-guest/venv"
+Environment="PYTHONPATH=/opt/chutes-agent"
+Environment="PYTHONDONTWRITEBYTECODE=1"
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_agent.ingress_gate
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
+Slice=chutes-ingress.slice
+Restart=no
+TimeoutStartSec=15
+# Above every connection cap of the gate (2048 connections, 384 upstream legs, the listeners).
+LimitNOFILE=16384
+# In-VM journal only, never the host serial console.
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=chutes-ingress-gate

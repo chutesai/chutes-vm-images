@@ -1,0 +1,16 @@
+[Unit]
+Description=Verify CPU BYOVM claims before networking
+DefaultDependencies=no
+After=local-fs.target rtmr3-extend.service
+Before=network-pre.target systemd-networkd.service chutes-wireguard.service
+Wants=network-pre.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=PYTHONPATH=/opt/chutes-vm-guest:/opt/chutes-agent:/opt/chutes-provision:/opt/chutes-guest-common
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_vm_guest.service boot-gate
+ExecStopPost=/bin/sh -c 'if [ "$SERVICE_RESULT" != success ]; then systemctl --no-block poweroff; fi'
+# The same descriptor limit as chutes-vm-guest.service (the guest default is 1024).
+LimitNOFILE=65536
+[Install]
+WantedBy=network-pre.target

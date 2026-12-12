@@ -1,0 +1,160 @@
+{
+  "observations": [
+    {
+      "date": "2026-10-03",
+      "image_initial_state": "set",
+      "kind": "study-raw-log",
+      "log_sha256": "4f27010864ab9e6e9ab37e7182adb6853da981393451180db5a3d2ed48a664d1",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-a"
+    },
+    {
+      "date": "2026-10-03",
+      "image_initial_state": "none",
+      "kind": "study-raw-log",
+      "log_sha256": "edcd5e0373a2d34c4bbbae8887a1ca2326fed881af30a9e10d827fe553f3bcd6",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "gcpred-tdx-2dc7-dbg",
+      "zone": "us-central1-a"
+    },
+    {
+      "date": "2026-10-03",
+      "image_initial_state": "none",
+      "kind": "study-raw-log",
+      "log_sha256": "365e52759b91f6c5079233157230d386d35c8219e48e59a78e1e9e815e8f1a9b",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "gcpred-tdx-2dc7-dbg",
+      "zone": "us-central1-a"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "none",
+      "kind": "stock-capture",
+      "log_sha256": "8e0c0bd5af7cc6e8ff2300d736fb79b4ee7af023f67ec2937e16d7040ae30a04",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "rocky-linux-10-v20260910",
+      "zone": "us-central1-a"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "none",
+      "kind": "stock-capture",
+      "log_sha256": "8e0c0bd5af7cc6e8ff2300d736fb79b4ee7af023f67ec2937e16d7040ae30a04",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "rocky-linux-10-v20260910",
+      "zone": "us-central1-b"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "83ea4ad18ec6d65a54efa0e2ef3a5fe249a1ce209af423843e4ee25736d3a7d5",
+      "observed_uefi_sha384": "a315a017d8815c680574d2d6c7c593685ef8a8565779217dc6f88835425c54ca12633af3c3aa731e1a2fbf55839a3970",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-a"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "83ea4ad18ec6d65a54efa0e2ef3a5fe249a1ce209af423843e4ee25736d3a7d5",
+      "observed_uefi_sha384": "a315a017d8815c680574d2d6c7c593685ef8a8565779217dc6f88835425c54ca12633af3c3aa731e1a2fbf55839a3970",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-b"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "291e178c2f5993752fee99d87d7825cfd92f14db3c4bdab3fd537755a0f5b9d1",
+      "observed_uefi_sha384": "a315a017d8815c680574d2d6c7c593685ef8a8565779217dc6f88835425c54ca12633af3c3aa731e1a2fbf55839a3970",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-a"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "291e178c2f5993752fee99d87d7825cfd92f14db3c4bdab3fd537755a0f5b9d1",
+      "observed_uefi_sha384": "a315a017d8815c680574d2d6c7c593685ef8a8565779217dc6f88835425c54ca12633af3c3aa731e1a2fbf55839a3970",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-b"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "4f27010864ab9e6e9ab37e7182adb6853da981393451180db5a3d2ed48a664d1",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-a"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "bab548fdeb4c93b934eb647439be1d0a31ef8834ccff22997095334f919a0a87",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-a"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "4f27010864ab9e6e9ab37e7182adb6853da981393451180db5a3d2ed48a664d1",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-b"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "bab548fdeb4c93b934eb647439be1d0a31ef8834ccff22997095334f919a0a87",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-b"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "11dfb71bb2ea1bbcc4c592757b02091608fa03a9d83831ba3e30a615785ce0ba",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-a"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "30bb6bf5428f30df457e3a9b9fae2e4ba4e3eff7a7aa7bc04f33e1ff45b76bce",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-a"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "11dfb71bb2ea1bbcc4c592757b02091608fa03a9d83831ba3e30a615785ce0ba",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-b"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "30bb6bf5428f30df457e3a9b9fae2e4ba4e3eff7a7aa7bc04f33e1ff45b76bce",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-b"
+    }
+  ],
+  "schema": "chutes.gcp-platform-stock-qualification.v1",
+  "subject": "gce-2026-10",
+  "subject_sha256": "8ba965adf6207bfef0019ff2cb2d6b251ac6c37a3700b6bdcb128941a7090228"
+}

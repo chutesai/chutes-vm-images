@@ -1,0 +1,151 @@
+{
+  "schema": "chutes.snp-launch-profiles.v1",
+  "version": 1,
+  "firmware": {
+    "chute": {
+      "filename": "OVMF.amdsev.fd",
+      "pin": "firmware/OVMF.amdsev.fd.sha256"
+    },
+    "storage": {
+      "filename": "OVMF.amdsev.fd",
+      "pin": "firmware/OVMF.amdsev.fd.sha256"
+    }
+  },
+  "qemu": {
+    "package": "qemu-system-x86",
+    "package_version": "1:10.2.1+ds-1ubuntu3.2",
+    "binary_sha256": "0cd4112a8f0cb891eb7c10e8df38c9dfeec8c7389bb22db6aa425f0d6fe733dc",
+    "machine_type": "pc-q35-10.2",
+    "cpu": "EPYC-v4,phys-bits=48",
+    "predictor_cpu": "EPYC-v4,phys-bits=48,guest-phys-bits=48"
+  },
+  "board_model_sha256": "9be862ff7fcde86f3ef1a032116c2b190b8dafe32989381d94af32ad5918bbe5",
+  "profiles": [
+    {
+      "id": "1vcpu-8g",
+      "vcpus": 1,
+      "memory_mib": 8192
+    },
+    {
+      "id": "1vcpu-16g",
+      "vcpus": 1,
+      "memory_mib": 16384
+    },
+    {
+      "id": "1vcpu-32g",
+      "vcpus": 1,
+      "memory_mib": 32768
+    },
+    {
+      "id": "1vcpu-64g",
+      "vcpus": 1,
+      "memory_mib": 65536
+    },
+    {
+      "id": "2vcpu-8g",
+      "vcpus": 2,
+      "memory_mib": 8192
+    },
+    {
+      "id": "2vcpu-16g",
+      "vcpus": 2,
+      "memory_mib": 16384
+    },
+    {
+      "id": "2vcpu-32g",
+      "vcpus": 2,
+      "memory_mib": 32768
+    },
+    {
+      "id": "2vcpu-64g",
+      "vcpus": 2,
+      "memory_mib": 65536
+    },
+    {
+      "id": "4vcpu-8g",
+      "vcpus": 4,
+      "memory_mib": 8192
+    },
+    {
+      "id": "4vcpu-16g",
+      "vcpus": 4,
+      "memory_mib": 16384
+    },
+    {
+      "id": "4vcpu-32g",
+      "vcpus": 4,
+      "memory_mib": 32768
+    },
+    {
+      "id": "4vcpu-64g",
+      "vcpus": 4,
+      "memory_mib": 65536
+    },
+    {
+      "id": "8vcpu-8g",
+      "vcpus": 8,
+      "memory_mib": 8192
+    },
+    {
+      "id": "8vcpu-16g",
+      "vcpus": 8,
+      "memory_mib": 16384
+    },
+    {
+      "id": "8vcpu-32g",
+      "vcpus": 8,
+      "memory_mib": 32768
+    },
+    {
+      "id": "8vcpu-64g",
+      "vcpus": 8,
+      "memory_mib": 65536
+    }
+  ],
+  "roles": {
+    "chute": {
+      "network": {
+        "type": "tap",
+        "queues": 4
+      },
+      "volumes": [
+        {
+          "name": "root",
+          "format": "qcow2"
+        },
+        {
+          "name": "config",
+          "format": "qcow2"
+        },
+        {
+          "name": "scratch",
+          "format": "raw"
+        }
+      ]
+    },
+    "storage": {
+      "network": {
+        "type": "tap",
+        "queues": 4
+      },
+      "volumes": [
+        {
+          "name": "root",
+          "format": "qcow2"
+        },
+        {
+          "name": "config",
+          "format": "qcow2"
+        },
+        {
+          "name": "scratch",
+          "format": "raw"
+        },
+        {
+          "name": "cache",
+          "format": "raw"
+        }
+      ]
+    }
+  }
+}

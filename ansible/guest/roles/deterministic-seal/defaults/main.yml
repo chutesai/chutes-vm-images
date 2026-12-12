@@ -1,0 +1,6 @@
+---
+# The seal's scratch (the reconstruction's stage, both self-check passes and the root image); outputs
+# stay beside final_img_path. A builder may name a tmpfs (0700, not nodev: staging calls mknod).
+seal_work_dir: "{{ final_img_path | dirname }}"
+deterministic_root_image: "{{ seal_work_dir }}/{{ final_img_path | basename }}.root.ext4"
+deterministic_root_manifest: "{{ final_img_path | splitext | first }}.rootfs-manifest.json"

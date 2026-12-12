@@ -1,0 +1,5 @@
+[Unit]
+Description=Chutes sandbox egress services
+
+[Slice]
+MemoryMax=384M

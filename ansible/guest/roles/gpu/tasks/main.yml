@@ -1,0 +1,4 @@
+---
+- name: GPU Device Setup
+  ansible.builtin.include_tasks: device-setup.yml
+  tags: gpu-device-setup

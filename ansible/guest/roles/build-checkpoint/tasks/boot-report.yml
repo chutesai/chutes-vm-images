@@ -1,0 +1,32 @@
+---
+# After the resumed boot: QEMU runs as libvirt's QEMU user with the overlay and the staged copy
+# (read-only) open, and the keyed virt_type. libvirt never opens the store.
+- name: Require the build guest to run from the staged checkpoint as the QEMU user
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+    _build_checkpoint_staged: "{{ libvirt_image_dir }}/{{ vm_name }}-base.qcow2"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - boot-report
+      - --vm-name
+      - "{{ vm_name }}"
+      - --disk
+      - "{{ build_img_path }}"
+      - --staged
+      - "{{ _build_checkpoint_staged }}"
+      - --owner
+      - "{{ qemu_user }}"
+      - --group
+      - "{{ qemu_group }}"
+      - --virt-type
+      - "{{ virt_type }}"
+      - --keyed-virt-type
+      - "{{ build_checkpoint_manifest.builder.virt_type }}"
+  register: _build_checkpoint_boot
+  changed_when: false
+
+- name: Report the resumed boot
+  ansible.builtin.debug:
+    msg: "BUILD-CHECKPOINT boot {{ 'hit' if (build_checkpoint_hit | bool) else 'miss' }} {{ _build_checkpoint_boot.stdout }}"

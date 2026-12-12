@@ -1,0 +1,152 @@
+---
+# The ChuteFS storage node (src/chutes-storage-node, staged to /opt/chutes-storage-node), its units and
+# the persistent-LUKS toolchain; the service runs from the guest venv. Only the storage guest carries
+# it. Runs before the measurement plays, so it is part of the storage guest's own measurement.
+
+- name: Install cryptsetup (persistent LUKS data volume) + xfs/ext4 tools
+  ansible.builtin.apt:
+    name:
+      - cryptsetup-bin
+    state: present
+    update_cache: true
+
+# The data volume is LUKS2 with per-sector integrity tags: load dm-crypt and dm-integrity at boot.
+- name: Load the dm-crypt and dm-integrity targets at boot
+  ansible.builtin.copy:
+    content: "dm_crypt\ndm_integrity\n"
+    dest: /etc/modules-load.d/chutes-storage-data.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Create the storage-node application directory
+  ansible.builtin.file:
+    path: /opt/chutes-storage-node
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# The source travels as one tar packed from a controller copy with directories at 0755, so the
+# checkout's umask-dependent directory modes never reach the image.
+- name: Create a controller directory for the storage-node source archive
+  delegate_to: localhost
+  become: false
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: chutes-storage-node-source
+  register: chutes_storage_node_source_archive_dir
+
+- name: Stage the storage-node source on the controller (file modes kept)
+  delegate_to: localhost
+  become: false
+  ansible.builtin.command:
+    argv:
+      - cp
+      - -R
+      - --preserve=mode,timestamps
+      - --
+      - "{{ playbook_dir }}/../../../src/chutes-storage-node/chutes_storage_node"
+      - "{{ chutes_storage_node_source_archive_dir.path }}/"
+  changed_when: true
+
+- name: Set every staged storage-node directory to 0755 (the copy's directory mode)
+  delegate_to: localhost
+  become: false
+  ansible.builtin.command:
+    argv:
+      - find
+      - "{{ chutes_storage_node_source_archive_dir.path }}/chutes_storage_node"
+      - -type
+      - d
+      - -exec
+      - chmod
+      - "0755"
+      - "{}"
+      - +
+  changed_when: true
+
+- name: Pack the storage-node source on the controller
+  delegate_to: localhost
+  become: false
+  ansible.builtin.command:
+    argv:
+      - tar
+      - --owner=0
+      - --group=0
+      - --numeric-owner
+      - -cf
+      - "{{ chutes_storage_node_source_archive_dir.path }}/chutes-storage-node-source.tar"
+      - -C
+      - "{{ chutes_storage_node_source_archive_dir.path }}"
+      - chutes_storage_node
+  changed_when: true
+
+- name: Copy the storage-node source
+  ansible.builtin.unarchive:
+    src: "{{ chutes_storage_node_source_archive_dir.path }}/chutes-storage-node-source.tar"
+    dest: /opt/chutes-storage-node/
+
+- name: Remove the controller's storage-node source archive
+  delegate_to: localhost
+  become: false
+  ansible.builtin.file:
+    path: "{{ chutes_storage_node_source_archive_dir.path }}"
+    state: absent
+
+- name: Validate the storage-node package imports against the guest venv
+  ansible.builtin.command:
+    cmd: >-
+      /opt/chutes-guest/venv/bin/python -c
+      "import chutes_storage_node.service, chutes_storage_node.volume_setup, chutes_storage_node.router"
+  environment:
+    PYTHONPATH: /opt/chutes-storage-node
+  changed_when: false
+
+- name: Create the ChuteFS storage config directory
+  ansible.builtin.file:
+    path: /etc/chutes-storage
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the ChuteFS storage-node environment defaults
+  ansible.builtin.copy:
+    src: storage.env
+    dest: /etc/chutes-storage/storage.env
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Render the custody client opt-in in the measured storage env
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-storage/storage.env
+    regexp: '^CHUTEFS_CUSTODY_CLIENT_ENABLED='
+    line: "CHUTEFS_CUSTODY_CLIENT_ENABLED={{ 'true' if (chutefs_custody_client_enabled | bool) else 'false' }}"
+    create: false
+
+- name: Install the persistent-data-volume setup systemd unit
+  ansible.builtin.copy:
+    src: chutes-storage-data-setup.service
+    dest: /etc/systemd/system/chutes-storage-data-setup.service
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install the ChuteFS storage-node systemd unit
+  ansible.builtin.copy:
+    src: chutes-storage-node.service
+    dest: /etc/systemd/system/chutes-storage-node.service
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable the ChuteFS storage units (start on boot, not during build)
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    daemon_reload: true
+  loop:
+    - chutes-storage-data-setup.service
+    - chutes-storage-node.service

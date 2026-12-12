@@ -1,0 +1,249 @@
+#!/bin/bash
+# Measured fail-closed boot gate (chutes-boot-hardening-gate.service, FailureAction=poweroff-force).
+# Exit 1 when:
+#   1. a /run/credentials/@* directory is non-empty;
+#   2. panic=, systemd.import_credentials= or systemd.ssh_auto= is not on /proc/cmdline exactly once
+#      with its expected value (the kernel takes the last value);
+#   3. systemd-debug-generator or systemd-ssh-generator is not masked;
+#   4. a generated sshd-* unit exists, or a loaded sshd-* unit is not the packaged sshd-keygen.service
+#      (fragment on the verity root, no drop-in, not transient or generated);
+#   5. a kernel hardening sysctl from 99-chutes-kernel-hardening.conf is missing or not its value;
+#   6. lockdown=integrity or module.sig_enforce=1 is repeated, re-valued, or present but not enforced.
+# --root <dir> re-roots paths for tests and is refused under systemd (INVOCATION_ID).
+set -euo pipefail
+
+EXPECTED_TOKENS=("panic=1" "systemd.import_credentials=no" "systemd.ssh_auto=no")
+GENERATORS=("systemd-debug-generator" "systemd-ssh-generator")
+HARDENING_SYSCTLS=("kexec_load_disabled" "unprivileged_bpf_disabled")
+FS_HARDENING_SYSCTLS=("protected_symlinks=1" "protected_hardlinks=1" "protected_regular=2" "protected_fifos=2")
+MANAGED_KERNEL_TOKENS=("lockdown=integrity" "module.sig_enforce=1")
+PACKAGED_SSHD_KEYGEN="sshd-keygen.service"
+PACKAGED_SSHD_KEYGEN_FRAGMENT="/usr/lib/systemd/system/sshd-keygen.service"
+
+ROOT=""
+if [ "$#" -gt 0 ]; then
+    if [ "$#" -eq 2 ] && [ "$1" = "--root" ]; then
+        if [ -n "${INVOCATION_ID:-}" ]; then
+            echo "chutes-boot-hardening-gate: --root is a test option and is refused under systemd" >&2
+            exit 2
+        fi
+        ROOT="${2%/}"
+        [ -d "$ROOT" ] || { echo "chutes-boot-hardening-gate: --root is not a directory: $2" >&2; exit 2; }
+    else
+        echo "usage: chutes-boot-hardening-gate [--root <dir>]" >&2
+        exit 2
+    fi
+fi
+
+failures=0
+fail() {
+    echo "chutes-boot-hardening-gate: FAIL: $*" >&2
+    echo "CHUTES-BOOT-HARDENING-GATE: $*" > /dev/kmsg 2>/dev/null || true
+    failures=$((failures + 1))
+}
+
+# 1. Imported credentials.
+credentials="$ROOT/run/credentials"
+if [ -d "$credentials" ]; then
+    for dir in "$credentials"/@*; do
+        [ -e "$dir" ] || continue
+        if [ -n "$(ls -A -- "$dir" 2>/dev/null)" ]; then
+            fail "credential directory is not empty: ${dir#"$ROOT"}"
+        fi
+    done
+fi
+
+# 2. Hardening keys on the measured command line: exactly once each, exact value.
+words=()
+cmdline_path="$ROOT/proc/cmdline"
+if [ ! -r "$cmdline_path" ]; then
+    fail "cannot read ${cmdline_path#"$ROOT"}"
+else
+    read -r -a words < "$cmdline_path" || true
+    for expected in "${EXPECTED_TOKENS[@]}"; do
+        key="${expected%%=*}="
+        count=0
+        exact=0
+        for word in "${words[@]}"; do
+            case "$word" in
+                "$key"*)
+                    count=$((count + 1))
+                    [ "$word" = "$expected" ] && exact=$((exact + 1))
+                    ;;
+            esac
+        done
+        if [ "$count" -ne 1 ] || [ "$exact" -ne 1 ]; then
+            fail "kernel command line must carry ${expected} exactly once (found ${count} ${key} token(s), ${exact} exact)"
+        fi
+    done
+fi
+
+# 3. Generator masks.
+for generator in "${GENERATORS[@]}"; do
+    path="$ROOT/etc/systemd/system-generators/$generator"
+    if [ ! -L "$path" ] || [ "$(readlink -- "$path")" != "/dev/null" ]; then
+        fail "${generator} is not masked (${path#"$ROOT"} is not a /dev/null symlink)"
+    fi
+done
+
+# 4. Generator-produced sshd units (systemd-ssh-generator output) and loaded sshd-* units.
+for dir in "$ROOT/run/systemd/generator" "$ROOT/run/systemd/generator.early" "$ROOT/run/systemd/generator.late"; do
+    [ -d "$dir" ] || continue
+    for unit in "$dir"/sshd-*.socket "$dir"/sshd-*.service; do
+        [ -e "$unit" ] || continue
+        fail "generator-produced sshd unit exists: ${unit#"$ROOT"}"
+    done
+done
+# The packaged sshd-keygen.service passes only when systemctl show reports exactly the packaged
+# unit; a failed or unparseable show, a repeated, missing or unexpected property is a finding.
+audit_packaged_sshd_keygen() {
+    local shown line key value seen="" id="" fragment="" dropins="" transient="" source_path=""
+    if ! shown="$(systemctl show --property=Id,FragmentPath,DropInPaths,Transient,SourcePath -- "$PACKAGED_SSHD_KEYGEN" 2>&1)"; then
+        fail "cannot audit ${PACKAGED_SSHD_KEYGEN} (systemctl show failed: $(printf '%s' "$shown" | tr '\n' ' '))"
+        return 0
+    fi
+    while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        case "$line" in
+            *=*) ;;
+            *)
+                fail "cannot audit ${PACKAGED_SSHD_KEYGEN} (unparseable systemctl show line: ${line})"
+                return 0
+                ;;
+        esac
+        key="${line%%=*}"
+        value="${line#*=}"
+        case " ${seen} " in
+            *" ${key} "*)
+                fail "cannot audit ${PACKAGED_SSHD_KEYGEN} (systemctl show repeats ${key})"
+                return 0
+                ;;
+        esac
+        seen="${seen} ${key}"
+        case "$key" in
+            Id) id="$value" ;;
+            FragmentPath) fragment="$value" ;;
+            DropInPaths) dropins="$value" ;;
+            Transient) transient="$value" ;;
+            SourcePath) source_path="$value" ;;
+            *)
+                fail "cannot audit ${PACKAGED_SSHD_KEYGEN} (unexpected systemctl show property: ${key})"
+                return 0
+                ;;
+        esac
+    done <<< "$shown"
+    # SourcePath may be absent; every other property must be reported.
+    for key in Id FragmentPath DropInPaths Transient; do
+        case " ${seen} " in
+            *" ${key} "*) ;;
+            *)
+                fail "cannot audit ${PACKAGED_SSHD_KEYGEN} (systemctl show reports no ${key})"
+                return 0
+                ;;
+        esac
+    done
+    [ "$id" = "$PACKAGED_SSHD_KEYGEN" ] \
+        || fail "${PACKAGED_SSHD_KEYGEN} is not the packaged unit (Id=${id})"
+    [ "$fragment" = "$PACKAGED_SSHD_KEYGEN_FRAGMENT" ] \
+        || fail "${PACKAGED_SSHD_KEYGEN} is not the packaged unit (FragmentPath=${fragment}, expected ${PACKAGED_SSHD_KEYGEN_FRAGMENT})"
+    [ -z "$dropins" ] \
+        || fail "${PACKAGED_SSHD_KEYGEN} carries drop-ins (DropInPaths=${dropins})"
+    [ "$transient" = "no" ] \
+        || fail "${PACKAGED_SSHD_KEYGEN} is not the packaged unit (Transient=${transient})"
+    [ -z "$source_path" ] \
+        || fail "${PACKAGED_SSHD_KEYGEN} is generated (SourcePath=${source_path})"
+}
+if listed="$(systemctl list-units --all --plain --no-legend 'sshd-*' 2>&1)"; then
+    others=""
+    packaged=0
+    while IFS= read -r line; do
+        name=""
+        read -r name _rest <<< "$line" || true
+        [ -n "$name" ] || continue
+        if [ "$name" = "$PACKAGED_SSHD_KEYGEN" ]; then
+            packaged=$((packaged + 1))
+        else
+            others="${others}${line}"$'\n'
+        fi
+    done <<< "$listed"
+    if [ -n "$others" ]; then
+        fail "sshd-* units are loaded: $(printf '%s' "$others" | tr '\n' ' ')"
+    fi
+    if [ "$packaged" -gt 1 ]; then
+        fail "cannot audit the unit set (systemctl list-units lists ${PACKAGED_SSHD_KEYGEN} ${packaged} times)"
+    elif [ "$packaged" -eq 1 ]; then
+        audit_packaged_sshd_keygen
+    fi
+else
+    fail "cannot audit the unit set (systemctl list-units failed: ${listed})"
+fi
+
+# 5. Kernel hardening sysctls: both must read exactly 1 (missing or any other value is a finding).
+for sysctl in "${HARDENING_SYSCTLS[@]}"; do
+    path="$ROOT/proc/sys/kernel/$sysctl"
+    value=""
+    if [ -r "$path" ]; then
+        read -r value < "$path" || true
+    fi
+    if [ "$value" != "1" ]; then
+        fail "kernel.${sysctl} must read 1 (found ${value:-nothing at ${path#"$ROOT"}})"
+    fi
+done
+# The link and file protections: each must read exactly its value.
+for entry in "${FS_HARDENING_SYSCTLS[@]}"; do
+    sysctl="${entry%%=*}"
+    expected="${entry#*=}"
+    path="$ROOT/proc/sys/fs/$sysctl"
+    value=""
+    if [ -r "$path" ]; then
+        read -r value < "$path" || true
+    fi
+    if [ "$value" != "$expected" ]; then
+        fail "fs.${sysctl} must read ${expected} (found ${value:-nothing at ${path#"$ROOT"}})"
+    fi
+done
+
+# 6. Managed kernel tokens: when present, exactly once with the exact value, and in force.
+for expected in "${MANAGED_KERNEL_TOKENS[@]}"; do
+    key="${expected%%=*}="
+    count=0
+    exact=0
+    for word in "${words[@]}"; do
+        case "$word" in
+            "$key"*)
+                count=$((count + 1))
+                [ "$word" = "$expected" ] && exact=$((exact + 1))
+                ;;
+        esac
+    done
+    [ "$count" -eq 0 ] && continue
+    if [ "$count" -ne 1 ] || [ "$exact" -ne 1 ]; then
+        fail "kernel command line may carry ${key} only as ${expected}, once (found ${count} ${key} token(s), ${exact} exact)"
+        continue
+    fi
+    if [ "$key" = "lockdown=" ]; then
+        mode=""
+        if [ -r "$ROOT/sys/kernel/security/lockdown" ]; then
+            read -r mode < "$ROOT/sys/kernel/security/lockdown" || true
+        fi
+        case " ${mode} " in
+            *" [integrity] "* | *" [confidentiality] "*) ;;
+            *) fail "lockdown=integrity is on the command line but the kernel lockdown is not in force (found ${mode:-nothing})" ;;
+        esac
+    else
+        enforced=""
+        if [ -r "$ROOT/sys/module/module/parameters/sig_enforce" ]; then
+            read -r enforced < "$ROOT/sys/module/module/parameters/sig_enforce" || true
+        fi
+        if [ "$enforced" != "Y" ]; then
+            fail "module.sig_enforce=1 is on the command line but module signatures are not enforced (found ${enforced:-nothing})"
+        fi
+    fi
+done
+
+if [ "$failures" -ne 0 ]; then
+    echo "chutes-boot-hardening-gate: ${failures} finding(s); refusing to continue the boot" >&2
+    exit 1
+fi
+echo "chutes-boot-hardening-gate: ok (credentials empty, hardening tokens exact, generators masked, no sshd-* units but the packaged sshd-keygen.service, kernel sysctls set)"
+exit 0

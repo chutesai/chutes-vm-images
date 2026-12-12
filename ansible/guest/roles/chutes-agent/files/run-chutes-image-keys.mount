@@ -1,0 +1,13 @@
+[Unit]
+Description=Chutes image-key hand-off: root-only guest-memory tmpfs (owner image keys of encrypted images)
+# chutes-provision writes an accepted owner image key here and the agent consumes and deletes it.
+# Root only, never mounted into a container or written to the scratch disk.
+DefaultDependencies=no
+Before=local-fs.target
+Conflicts=umount.target
+
+[Mount]
+What=tmpfs
+Where=/run/chutes-image-keys
+Type=tmpfs
+Options=mode=0700,uid=0,gid=0,nosuid,nodev,noexec,size=1m

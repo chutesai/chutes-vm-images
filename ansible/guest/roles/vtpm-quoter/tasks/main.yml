@@ -1,0 +1,113 @@
+---
+# vtpm-quoter: build and install the GCE vTPM quoter (GCP SEV-SNP images only, where the SNP launch
+# measurement covers only Google's firmware). The agent quotes PCR0-9 with the GCE AK; a GCP SNP pin
+# carries PCR4 (boot applications), PCR7 (Secure Boot state), PCR8 (the grub cmdline with
+# verity.roothash) and PCR9 (kernel and initrd). Built with the locked Go toolchain (GOTOOLCHAIN=local,
+# -mod=readonly); only the static binary stays in the rootfs.
+
+- name: Install pinned Go toolchain (for building the vTPM quoter)
+  vars:
+    vtpm_go_lock_entry: >-
+      {{ (lookup('ansible.builtin.file', cpu_build_inputs_lock_path) | from_json).inputs
+         | selectattr('name', 'equalto', 'go-toolchain-linux-amd64') | first }}
+  block:
+    - name: Refuse an undeclared Go toolchain lock entry before the fetch
+      ansible.builtin.assert:
+        that:
+          - vtpm_go_lock_entry.sha256 is match('^[0-9a-f]{64}$')
+          - vtpm_go_lock_entry.url == 'https://go.dev/dl/go' ~ vtpm_go_version ~ '.linux-amd64.tar.gz'
+        fail_msg: >-
+          The CPU build-input lock {{ cpu_build_inputs_lock_path }} declares no digest for
+          go-toolchain-linux-amd64 (not-declared) or names another URL.
+
+    - name: Download Go {{ vtpm_go_version }}
+      ansible.builtin.get_url:
+        url: "{{ vtpm_go_lock_entry.url }}"
+        checksum: "sha256:{{ vtpm_go_lock_entry.sha256 }}"
+        dest: /tmp/go.tar.gz
+        mode: "0644"
+        timeout: 120
+
+    - name: Extract Go to /usr/local
+      ansible.builtin.unarchive:
+        src: /tmp/go.tar.gz
+        dest: /usr/local
+        remote_src: true
+
+- name: Stage the vTPM quoter source
+  ansible.builtin.copy:
+    src: vtpm-quote/
+    dest: /usr/local/src/vtpm-quote/
+    mode: "0644"
+
+# chutes-runtime-events/v1: the runtime event log replays to PCR15, so the quoter also selects it
+# (stage 0's selection tool, which requires PCR0, 4, 7, 8, 9 and 15).
+- name: Stage the PCR selection tool (runtime events)
+  when: chutes_runtime_events | default(false) | bool
+  ansible.builtin.copy:
+    src: ../../owner-vm-stage0/files/owner-vm-stage0-quoter-pcrs.py
+    dest: /usr/local/src/vtpm-quoter-pcrs.py
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Quote PCR15 beside PCR0-9 (runtime events)
+  when: chutes_runtime_events | default(false) | bool
+  ansible.builtin.command:
+    argv:
+      - python3
+      - /usr/local/src/vtpm-quoter-pcrs.py
+      - --main-go
+      - /usr/local/src/vtpm-quote/main.go
+      - --pcrs
+      - "0,1,2,3,4,5,6,7,8,9,15"
+  changed_when: true
+
+# go keeps day-named telemetry under os.UserConfigDir()/go/telemetry, which would make two builds of
+# one commit differ, and reads no GOTELEMETRY from the environment: run both go commands with
+# XDG_CONFIG_HOME in the build scratch after go telemetry off.
+- name: Turn Go telemetry off for the quoter build
+  ansible.builtin.command:
+    cmd: /usr/local/go/bin/go telemetry off
+  environment: &vtpm_go_build_environment
+    # A static binary from the locked toolchain only (no toolchain download, the module graph as go.sum records).
+    CGO_ENABLED: "0"
+    GOTOOLCHAIN: local
+    GOFLAGS: -mod=readonly
+    GOPATH: /usr/local/src/gopath
+    GOCACHE: /usr/local/src/gocache
+    XDG_CONFIG_HOME: /usr/local/src/go-config
+    PATH: "/usr/local/go/bin:{{ ansible_env.PATH }}"
+  changed_when: true
+
+- name: Build the static vTPM quoter binary
+  ansible.builtin.command:
+    cmd: /usr/local/go/bin/go build -trimpath -o /usr/local/bin/chutes-vtpm-quote .
+    chdir: /usr/local/src/vtpm-quote
+  environment: *vtpm_go_build_environment
+  changed_when: true
+
+- name: Verify the binary is present + executable
+  ansible.builtin.file:
+    path: /usr/local/bin/chutes-vtpm-quote
+    mode: "0755"
+    owner: root
+    group: root
+
+- name: Remove the Go toolchain + build caches + source (keep the image minimal)
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /usr/local/go
+    - /usr/local/src/vtpm-quote
+    - /usr/local/src/gopath
+    - /usr/local/src/gocache
+    - /usr/local/src/go-config
+    - /tmp/go.tar.gz
+
+- name: Remove the PCR selection tool (runtime events)
+  when: chutes_runtime_events | default(false) | bool
+  ansible.builtin.file:
+    path: /usr/local/src/vtpm-quoter-pcrs.py
+    state: absent

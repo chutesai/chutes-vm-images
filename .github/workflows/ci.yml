@@ -1,0 +1,79 @@
+# Tests and hardware-free build checks on CPython 3.12. On pull requests, a change to a path that
+# reaches a guest image (scripts/image_paths.py) must also bump ansible/guest/VERSION.
+# actions/checkout pinned by commit (v4.2.2).
+name: ci
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+env:
+  POETRY_VERSION: "2.4.1"
+  ANSIBLE_CORE_VERSION: "2.19.4"
+  SHELLCHECK_PY_VERSION: "0.11.0.1"
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          persist-credentials: false
+      - id: sandbox-runtime
+        run: echo "commit=$(git rev-parse HEAD:external/chutes-sandbox-runtime)" >> "$GITHUB_OUTPUT"
+      # The chutes-sandbox-runtime submodule is checked out at the commit HEAD records with the
+      # read-only deploy key SANDBOX_RUNTIME_DEPLOY_KEY, which is removed after this step.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          repository: chutesai/chutes-sandbox-runtime
+          ref: ${{ steps.sandbox-runtime.outputs.commit }}
+          path: external/chutes-sandbox-runtime
+          ssh-key: ${{ secrets.SANDBOX_RUNTIME_DEPLOY_KEY }}
+          persist-credentials: false
+      - run: git submodule update --init --recursive
+      - run: python3 --version
+      - run: pipx install "poetry==${POETRY_VERSION}"
+      - run: scripts/install-cosign.sh "$RUNNER_TEMP/bin"
+      - run: PATH="$RUNNER_TEMP/bin:$PATH" make test
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          persist-credentials: false
+      - id: sandbox-runtime
+        run: echo "commit=$(git rev-parse HEAD:external/chutes-sandbox-runtime)" >> "$GITHUB_OUTPUT"
+      # The chutes-sandbox-runtime submodule is checked out at the commit HEAD records with the
+      # read-only deploy key SANDBOX_RUNTIME_DEPLOY_KEY, which is removed after this step.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          repository: chutesai/chutes-sandbox-runtime
+          ref: ${{ steps.sandbox-runtime.outputs.commit }}
+          path: external/chutes-sandbox-runtime
+          ssh-key: ${{ secrets.SANDBOX_RUNTIME_DEPLOY_KEY }}
+          persist-credentials: false
+      - run: git submodule update --init --recursive
+      - name: Build-check tools
+        run: |
+          python3 -m venv /tmp/verify-tools
+          /tmp/verify-tools/bin/pip install --quiet "ansible-core==${ANSIBLE_CORE_VERSION}" "shellcheck-py==${SHELLCHECK_PY_VERSION}"
+          /tmp/verify-tools/bin/ansible-galaxy collection install community.general ansible.posix
+      - run: >-
+          make verify
+          ANSIBLE_PLAYBOOK=/tmp/verify-tools/bin/ansible-playbook
+          SHELLCHECK=/tmp/verify-tools/bin/shellcheck
+  version:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: A change that reaches a guest image bumps ansible/guest/VERSION
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed="$(git diff --no-renames --name-only "$BASE"...HEAD)"
+          image="$(python3 scripts/image_paths.py <<< "$changed")"
+          if [ -n "$image" ] && ! grep -qx 'ansible/guest/VERSION' <<< "$changed"; then
+            printf 'image paths changed without an ansible/guest/VERSION bump:\n%s\n' "$image"
+            exit 1
+          fi

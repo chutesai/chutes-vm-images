@@ -1,0 +1,145 @@
+---
+# The sandbox-node role (sandbox class only). No default exists for the endpoint overlay's
+# variables (sandbox_platform_endpoint_names, sandbox_platform_endpoint_cidrs,
+# sandbox_dns_upstreams, sandbox_mirror_endpoint, sandbox_api_endpoint (ADDRESS:PORT, sandbox-api's
+# VPC listener for a runner TD's relay), chutes_sandbox_client_cert_src): the role's first task
+# refuses a build without them.
+sandbox_install_root: /opt/chutes-sandbox
+sandbox_etc: /etc/chutes-sandbox
+sandbox_python: /opt/chutes-guest/venv/bin/python
+# The member network (one IPv4 CIDR, one of sandbox_platform_endpoint_cidrs) from which the NIC
+# accepts TCP 18443, the model relay port of a variant run's runner: the relay ingress
+# (templates/sbx_relay_ingress.nft.j2, chutes-sandbox-relay-ingress.service). Set only by the
+# image whose runner TD can be a variant run's runner (the standard TDX sandbox site image); empty
+# (every other image): no relay ingress.
+sandbox_relay_ingress_from: ""
+# The role's source-to-destination table (external/chutes-sandbox-runtime/src/ ->
+# sandbox_install_root); the unit and drop-in import tests lay out a temporary tree from this same
+# table.
+sandbox_node_packages:
+  - src: chutes-sandbox/chutes_sandbox
+    dest: chutes_sandbox
+  - src: chutes-sandbox-common/chutes_sandbox_common
+    dest: chutes_sandbox_common
+  - src: chutes-sandboxd/chutes_sandboxd
+    dest: chutes_sandboxd
+  - src: chutes-sandbox-egress/chutes_sandbox_egress
+    dest: chutes_sandbox_egress
+  - src: chutes-sandbox-member/chutes_sandbox_member
+    dest: chutes_sandbox_member
+# The build's lower-layer probe and its record on the build VM's /run (outside the image), and the
+# record beside the image on the build host (the GCP provenance step's --sandbox-lower-layers input:
+# <final image base>.sandbox-lower-layers.json).
+sandbox_lower_layers_probe: /run/chutes-sandbox-build-lower-layers.py
+sandbox_lower_layers_remote: /run/chutes-sandbox-build-lower-layers.json
+sandbox_lower_layers_record: >-
+  {{ (hostvars[groups['host'] | first].final_img_path | splitext | first)
+  ~ '.sandbox-lower-layers.json' }}
+# tasks/gvisor.yml: the gVisor runtime every standard sandbox member image carries (one image
+# per TEE serves runc and gVisor members; a member's runtime is fixed at its claim). One pinned
+# release, the latest at qualification (re-qualified by the qualification probes at each later pin):
+# the tarball by its published sha512 and our sha256, and exactly the shared module's
+# GVISOR_BINARIES (runsc and the six gvisor-bin/ sidecars) by sha256
+# (tests/unit/sandbox/test_gvisor_role.py holds the names equal); runsc-fd-parking and
+# containerd-shim-runsc-v1 are never installed.
+sandbox_gvisor_release: release-20261116.0
+sandbox_gvisor_url: "https://storage.googleapis.com/gvisor/releases/release/20261116.0/x86_64/gvisor.tar.bz2"
+sandbox_gvisor_tarball:
+  sha256: e22638939473759a8602e80f2b96a9b67e4afcdf58f2c51db52b1a8e9031ea45
+  sha512: c87d792d5842efb70c38ee822124cfe0821a547715e7abcf3f2b14997cd02784edaa0b91e238ec5c27a25a1b9e00bf98113398eb62a0778d8d20d4e222f8b0e0
+sandbox_gvisor_binaries:
+  - {name: gvisor-bin/checkpointgofer, sha256: 43e28b875e783be6f3ec524cffba25ee2593179a9bccdb6b9f2aa6b0d1c72f6b}
+  - {name: gvisor-bin/gvisor-proc-umounter, sha256: b3bbbaef5ddc62084e5febd19d3acca14f3d42b2a25d8552fb40def699467019}
+  - {name: gvisor-bin/gvisor-sentry-prewarmer, sha256: 046e3ec1de3aa7b7ec7ce53b4f0d1e08db15987847606a8e361133d5c5bd3d73}
+  - {name: gvisor-bin/gvisor_sentry, sha256: 7a0d58899a37a32faa3862f14167289f9166b3be14138be35e27b873c78a465b}
+  - {name: gvisor-bin/runsc-metric-server, sha256: 56c2fd14d787757eee504a7aca1c1dd89b00f52106b7db8b115fe120a4326784}
+  - {name: gvisor-bin/runsc-netgofer, sha256: 310684a0da30b53c926096b92ec37a2e0754d1fbd5871fa61431a709165caf45}
+  - {name: runsc, sha256: 946f34ba34c45c0e97d0a9871a29b27ba8fe21e5389ede2c04729c9f16bad51b}
+sandbox_gvisor_bin_dir: /usr/local/bin
+# The exec-identity wrapper podman registers as runtime "runsc" (pinned path: the shared module's
+# GVISOR_EXEC_WRAPPER_PATH), and the measured busybox bound read-only in gVisor slots for files by
+# tar through exec (the image's own busybox-static package, a static executable).
+sandbox_gvisor_exec_wrapper: /usr/local/libexec/chutes-sandbox/runsc-exec
+# The runc exec-identity wrapper podman registers as runtime "runc" (containers.conf), on every
+# image this role builds (the OpenShell variant's included: its grader runs on runc): the path
+# chutes_sandboxd.oci_runtime.RUNC_EXEC_WRAPPER_PATH names.
+sandbox_runc_exec_wrapper: /usr/local/libexec/chutes-sandbox/runc-exec
+sandbox_gvisor_files_helper: /etc/chutes-sandbox/bin/busybox
+sandbox_gvisor_files_helper_source: /usr/bin/busybox
+# The files helper's package, pinned: the version qualification found in the image from the build's
+# apt snapshot; the build installs exactly it and refuses another, and the image re-check runs the
+# copier on the image.
+sandbox_gvisor_busybox_package: busybox-static
+sandbox_gvisor_busybox_version: "1:1.37.0-7ubuntu1"
+# The build VM's staging directory (on /run: never in the image), and the provenance record kept
+# beside the image on the build host (the GCP provenance step's --sandbox-oci-runtimes input).
+sandbox_gvisor_staging: /run/chutes-sandbox-gvisor-build
+sandbox_gvisor_record: >-
+  {{ (hostvars[groups['host'] | first].final_img_path | splitext | first)
+  ~ '.sandbox-oci-runtimes.json' }}
+# Build-time import checks: each runs with exactly its unit's environment (env -i), cwd /, -B.
+sandbox_import_check_sandboxd: >-
+  import importlib.util, chutes_sandboxd.app, chutes_sandboxd.close, chutes_sandboxd.config,
+  chutes_sandboxd.egress_link, chutes_sandboxd.gvisor_probe, chutes_sandboxd.handoff,
+  chutes_sandboxd.objects, chutes_sandboxd.oci_runtime, chutes_sandboxd.operations,
+  chutes_sandboxd.peers, chutes_sandboxd.proctree, chutes_sandboxd.sequencer,
+  chutes_sandboxd.tls, chutes_sandboxd.upload, chutes_sandbox.network,
+  chutes_sandbox.resources, chutes_sandbox.storage;
+  assert importlib.util.find_spec("chutes_sandboxd.__main__")
+sandbox_import_check_egress: >-
+  import importlib.util, chutes_sandbox_egress.broker, chutes_sandbox_egress.dns,
+  chutes_sandbox_egress.dot, chutes_sandbox_egress.link, chutes_sandbox_egress.peek,
+  chutes_sandbox_egress.policy, chutes_sandbox_egress.resolver, chutes_sandboxd.objects;
+  assert importlib.util.find_spec("chutes_sandbox_egress.__main__")
+sandbox_import_check_member: >-
+  import importlib.util, chutes_sandbox_member.app, chutes_sandbox_member.config,
+  chutes_sandbox_member.ledger, chutes_sandbox_member.local, chutes_sandbox_member.slices,
+  chutes_sandboxd.member_link, chutes_sandbox.slot_relay;
+  assert importlib.util.find_spec("chutes_sandbox_member.__main__")
+sandbox_import_check_agent: >-
+  import chutes_sandbox.dispatch, chutes_sandbox.member, chutes_sandbox_member,
+  chutes_sandbox.slices, chutes_sandbox.slot_relay, chutes_sandbox.warm,
+  chutes_sandbox_common.sandbox_session, chutes_agent.service;
+  from chutes_agent.config import AgentConfig; assert AgentConfig().sandbox_node is True
+# The OpenShell variant (tasks/openshell.yml), for an inventory with sandbox_openshell only. The pin
+# is chutes_sandbox.openshell.release's (tests/unit/sandbox/ test_openshell_components.py holds the
+# two equal): OpenShell v0.1.10's x86_64 tarballs and their checksum files, published at
+# github.com/ai-openshell/openshell (NVIDIA/OpenShell redirects there).
+sandbox_openshell_release_url: "https://github.com/ai-openshell/openshell/releases/download/v0.1.10/"
+sandbox_openshell_assets:
+  - {name: openshell-checksums-sha256.txt, sha256: b3ce5e8c3f7af02d4b9b397c0a48dfecfc2d6839c3da6386fd1aad5f47332fda}
+  - {name: openshell-gateway-checksums-sha256.txt, sha256: 44bfaeed7b58ed3f27d0b0696b6d982241ad7f20ca55a1f934211144901ecb7d}
+  - {name: openshell-gateway-x86_64-unknown-linux-gnu.tar.gz, sha256: 2d609a3fa586aacdd29834f66379bb6ec565549a6dc572285115d2c129d078ac}
+  - {name: openshell-sandbox-checksums-sha256.txt, sha256: 7175a15606b4b7f06b10901a7fa7457737a8a0bfdf1c1e706942c5a9a90897da}
+  - {name: openshell-sandbox-x86_64-unknown-linux-musl.tar.gz, sha256: 4ee38fbf38a9d3f383f958f868f1eefabb31f1e095d4e08f44a1394ab0a0b95c}
+  - {name: openshell-supervisor-checksums-sha256.txt, sha256: 3b9e201f203c55ddabd1161eb2eb70638da9e892ace2ca387c96fd98a5defe67}
+  - {name: openshell-supervisor-x86_64-unknown-linux-gnu.tar.gz, sha256: d7aa20027d37ec828969fc9179082aa99578ba270d617116ac348c008c7a6ef6}
+  - {name: openshell-x86_64-unknown-linux-musl.tar.gz, sha256: 2467a09d839bb9af43bf1d649d72e77e596578cbd8e567b6e55a0c504c222f5f}
+# The OpenShell CLI's own user and group ids (chutes_sandbox.openshell.layout.CLI_UID, CLI_GID).
+sandbox_openshell_cli_uid: 850
+sandbox_openshell_cli_gid: 850
+# NVIDIA's telemetry names: the variant inventory lists them among its platform endpoint names.
+sandbox_openshell_denied_names:
+  - "telemetry.data.nvidia.com"
+# The packages whose name service or agent could ask the metadata server.
+sandbox_openshell_forbidden_packages:
+  - google-compute-engine
+  - google-compute-engine-oslogin
+  - google-guest-agent
+  - google-osconfig-agent
+  - libnss-ldap
+  - libnss-ldapd
+  - libnss-sss
+  - libnss-nis
+  - libnss-winbind
+sandbox_openshell_bin_dir: /opt/chutes-openshell/bin
+# One OCI archive per image (runtime.tar, supervisor.tar), written by openshell_install.py; the image
+# carries no podman store (each variant start loads the archives into that sandbox's own store).
+sandbox_openshell_image_archives: /opt/chutes-openshell/images
+# The build VM's staging directory (on /run: never in the image).
+sandbox_openshell_staging: /run/chutes-openshell-build
+sandbox_import_check_openshell: >-
+  import yaml, chutes_sandbox_common.openshell_policy, chutes_sandbox.openshell.agent,
+  chutes_sandbox.openshell.capture, chutes_sandbox.openshell.credentials,
+  chutes_sandbox.openshell.handoff, chutes_sandbox.openshell.lifecycle,
+  chutes_sandbox.openshell.otlp, chutes_sandbox.openshell.readback, chutes_sandboxd.variant

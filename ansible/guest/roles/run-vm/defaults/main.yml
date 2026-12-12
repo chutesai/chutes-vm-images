@@ -1,0 +1,22 @@
+charts_dir: "{{ repo_root }}/charts"
+logfile: "{{ repo_root }}/tdx-image-build.log"
+vnc_port: "5901"
+cloud_init_dir: "{{ repo_root }}/out/run-vm"
+user_data_file: "{{ cloud_init_dir }}/user-data"
+no_cache: "{{ lookup('env', 'NO_CACHE') | default('false', true) | lower }}"
+debug: "{{ lookup('env', 'DEBUG') | default('false', true) | lower }}"
+ssh_public_key_path: "~/.ssh/id_ed25519.pub"
+ssh_private_key_path: "~/.ssh/id_ed25519"
+build_vm_ram: 16384
+build_vm_vcpus: 8
+build_vm_mac: "52:54:00:60:a6:0a"
+build_vm_ip: "192.168.122.176"
+# The GPU playbook's growth of the base cloud image (the CPU classes set the same 12G in
+# vars/cpu-release.yml); a GPU owner image that needs more sets it in its overlay.
+base_img_resize: "12G"
+# Empty: pick the fastest mirror at build time. Set in the inventory to pin one.
+apt_mirror: ""
+# The build-time apt fetch URL (empty: fetch apt_mirror itself): a mirror or cache of the pinned
+# snapshot whose path ends with apt_mirror's /ubuntu/<T>. The seal restores apt_mirror and refuses
+# a root that names its host. Not a build input.
+apt_fetch_base_url: ""

@@ -1,0 +1,66 @@
+---
+# inventory.snp-turin-vms.yml: the vms.chutes.ai site's AMD SEV-SNP CPU-only guest image, Turin family
+# (release channel vms-turin).
+# Use with: ansible-playbook -i inventory.snp-turin-vms.yml playbooks/cpu-tee-vm.yml
+#
+# inventory.snp-vms.yml with its own build_env and snp_processor_model: the same image, whose
+# provenance names cpu-baremetal-snp-turin-<ver>-<n>vcpu.
+all:
+  children:
+    vm:
+      hosts: # Dynamically populated by the run-vm role
+    host:
+      hosts:
+        localhost:
+          ansible_connection: local
+          # The site's release label. A host var on purpose: an inventory host var outranks group_vars/all.yml.
+          vm_version: "1.14.0+vms13"
+
+  vars:
+    ansible_user: "{{ lookup('env', 'USER') }}"
+
+    # --- CPU-only TEE image settings ---
+    cpu_only: true
+    apt_mirror: "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z"
+    attestation_standalone: true
+    build_env: "snp-turin-vms"
+    # Runtime events (chutes-runtime-events/v1): bare-metal SEV-SNP has no runtime register, so the
+    # agent keeps the event log under its signed runtime statement.
+    chutes_runtime_events: true
+    debug_build: false
+    # No guest login: no login account with passwordless sudo, no :22 and
+    # no guest sshd; every guest_ops token is refused. The owner's access is the job's own sshd.
+    guest_login_enabled: false
+    # The container scratch keeps its integrity tags in guest memory: a
+    # replayed or moved block reads as an I/O error within the boot.
+    scratch_memory_tags: true
+
+    # --- AMD SEV-SNP ---
+    tee_type: "sev-snp"
+    # The committed firmware (checked against firmware/OVMF.amdsev.fd.sha256).
+    snp_ovmf_path: "{{ repo_root }}/firmware/OVMF.amdsev.fd"
+    # Launch policy 0x30000 (SMT allowed, reserved bit set, no DEBUG, no ABI floor), as the host launcher uses.
+    snp_launch_policy: 196608
+    snp_default_vcpus: 4
+    # One image, one launch digest per vCPU class (the count changes only the VMSA).
+    snp_measure_vcpus: "1 2 4 8"
+    snp_vcpu_type: "EPYC-v4"
+    # Committed so each family's provenance comes from its own inventory (provenance only, not the image).
+    snp_processor_model: "Turin"
+    # The site's sev-snp-measure 0.0.13 venv at exactly this path and its lock (the lock pins the shebang).
+    snp_measure_tool: "/opt/vms-site/sev-snp-measure/venv/bin/sev-snp-measure"
+    snp_measure_tool_lock: "{{ repo_root }}/guest-tools/requirements/sev-snp-measure.vms.lock.json"
+    snp_measure_python: "python3"
+
+    # No SSH key baked in; the build reaches its build VM through run-vm's cloud-init key.
+    guest_ssh_keys: []
+
+    # The measured validator identity (build inputs, never host-supplied): the vms.chutes.ai site validator.
+    validator_socket_url: "wss://34.72.151.153"
+    validator_registry: "34.72.151.153"
+    validator: "5CahiA67yj2nq5nVKeF1KXsdjJ8NLYS44uzXKZGcYCDgXDBR"
+    # The site's managed-control (API) origin (/etc/chutes-agent/managed-control-url).
+    chutes_managed_control_url: "https://34.72.151.153"
+    # The site edge verifies the client certificate itself.
+    chutes_send_client_cert_header: false
+    prime_wait_timeout: 300

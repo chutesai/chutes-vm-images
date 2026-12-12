@@ -1,0 +1,49 @@
+---
+# inventory.storage-vms.yml: the vms.chutes.ai site's Intel TDX ChuteFS storage guest image.
+# Use with: ansible-playbook -i inventory.storage-vms.yml playbooks/cpu-tee-vm.yml
+#
+# inventory.storage.yml with the site's committed values (validator identity, release label, build_env),
+# so a site build records dev_identity false.
+all:
+  children:
+    vm:
+      hosts: # Dynamically populated by the run-vm role
+    host:
+      hosts:
+        localhost:
+          ansible_connection: local
+          # The site's release label. A host var on purpose: an inventory host var outranks group_vars/all.yml.
+          vm_version: "1.14.0+vms13"
+
+  vars:
+    ansible_user: "{{ lookup('env', 'USER') }}"
+
+    # --- CPU-only TEE image settings ---
+    cpu_only: true
+    apt_mirror: "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z"
+    tee_type: "tdx"
+    provider: "bare-metal"
+    attestation_standalone: true
+    build_env: "storage-vms"
+    # No runtime events: the storage guest runs no placements (chutes-runtime-events/v1 is the
+    # container classes').
+    chutes_runtime_events: false
+    debug_build: false
+    # No guest login: no login account with passwordless sudo, no :22 and
+    # no guest sshd; every guest_ops token is refused. The owner's access is the job's own sshd.
+    guest_login_enabled: false
+
+    # --- ChuteFS storage TD ---
+    storage_node: true
+
+    guest_ssh_keys: []
+
+    # The measured validator identity (build inputs, never host-supplied): the vms.chutes.ai site validator.
+    validator_socket_url: "wss://34.72.151.153"
+    validator_registry: "34.72.151.153"
+    validator: "5CahiA67yj2nq5nVKeF1KXsdjJ8NLYS44uzXKZGcYCDgXDBR"
+    # The site's managed-control (API) origin (/etc/chutes-agent/managed-control-url).
+    chutes_managed_control_url: "https://34.72.151.153"
+    # The site edge verifies the client certificate itself.
+    chutes_send_client_cert_header: false
+    prime_wait_timeout: 300

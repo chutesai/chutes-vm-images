@@ -1,0 +1,2282 @@
+{
+  "catalog_shapes": [
+    {
+      "name": "flat-row-under-its-flat-id",
+      "shape": {
+        "gpu_count": 2,
+        "guest_pci_slot_map": [
+          "0000:01:00.0",
+          "0000:02:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+        "memory_mib": 229376,
+        "mmio64_mib": 262144,
+        "profile_id": "rtxpro6000-snp-8gpu",
+        "scratch_gb": 2048,
+        "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+        "vcpus": 28
+      },
+      "valid": true
+    },
+    {
+      "name": "flat-row-one-gpu",
+      "shape": {
+        "gpu_count": 1,
+        "guest_pci_slot_map": [
+          "0000:01:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-1gpu-flat",
+        "memory_mib": 114688,
+        "mmio64_mib": 131072,
+        "profile_id": "rtxpro6000-snp-8gpu",
+        "scratch_gb": 2048,
+        "shape_id": "rtxpro6000-snp-8gpu-1gpu-flat",
+        "vcpus": 14
+      },
+      "valid": true
+    },
+    {
+      "name": "flat-row-eight-gpus",
+      "shape": {
+        "gpu_count": 8,
+        "guest_pci_slot_map": [
+          "0000:01:00.0",
+          "0000:02:00.0",
+          "0000:03:00.0",
+          "0000:04:00.0",
+          "0000:05:00.0",
+          "0000:06:00.0",
+          "0000:07:00.0",
+          "0000:08:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-8gpu-flat",
+        "memory_mib": 917504,
+        "mmio64_mib": 1048576,
+        "profile_id": "rtxpro6000-snp-8gpu",
+        "scratch_gb": 2048,
+        "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+        "vcpus": 112
+      },
+      "valid": true
+    },
+    {
+      "name": "layout-row",
+      "shape": {
+        "gpu_count": 2,
+        "guest_pci_slot_map": [
+          "0000:81:00.0",
+          "0000:a1:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-tdx-1.14.0-rtxpro6000-8gpu-2gpu-n01",
+        "memory_mib": 229376,
+        "mmio64_mib": 262144,
+        "profile_id": "rtxpro6000-8gpu",
+        "scratch_gb": 2048,
+        "shape_id": "rtxpro6000-8gpu-2gpu-n01",
+        "vcpus": 28
+      },
+      "valid": true
+    },
+    {
+      "name": "flat-map-under-layout-id",
+      "shape": {
+        "gpu_count": 2,
+        "guest_pci_slot_map": [
+          "0000:01:00.0",
+          "0000:02:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+        "memory_mib": 229376,
+        "mmio64_mib": 262144,
+        "profile_id": "rtxpro6000-snp-8gpu",
+        "scratch_gb": 2048,
+        "shape_id": "rtxpro6000-snp-8gpu-2gpu-n00",
+        "vcpus": 28
+      },
+      "valid": false
+    },
+    {
+      "name": "pxb-map-under-flat-id",
+      "shape": {
+        "gpu_count": 2,
+        "guest_pci_slot_map": [
+          "0000:81:00.0",
+          "0000:82:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+        "memory_mib": 229376,
+        "mmio64_mib": 262144,
+        "profile_id": "rtxpro6000-snp-8gpu",
+        "scratch_gb": 2048,
+        "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+        "vcpus": 28
+      },
+      "valid": false
+    },
+    {
+      "name": "flat-id-of-another-profile",
+      "shape": {
+        "gpu_count": 2,
+        "guest_pci_slot_map": [
+          "0000:01:00.0",
+          "0000:02:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+        "memory_mib": 229376,
+        "mmio64_mib": 262144,
+        "profile_id": "rtxpro6000-snp-8gpu",
+        "scratch_gb": 2048,
+        "shape_id": "rtxpro6000-snp-other-2gpu-flat",
+        "vcpus": 28
+      },
+      "valid": false
+    },
+    {
+      "name": "flat-map-out-of-order",
+      "shape": {
+        "gpu_count": 2,
+        "guest_pci_slot_map": [
+          "0000:02:00.0",
+          "0000:01:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+        "memory_mib": 229376,
+        "mmio64_mib": 262144,
+        "profile_id": "rtxpro6000-snp-8gpu",
+        "scratch_gb": 2048,
+        "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+        "vcpus": 28
+      },
+      "valid": false
+    }
+  ],
+  "claims": [
+    {
+      "name": "snp-flat-claims",
+      "set": {
+        "expected_guest_pci_slots": [
+          "0000:01:00.0",
+          "0000:02:00.0"
+        ],
+        "image_version": "1.14.0",
+        "kernel_measurement_mode": "snp-kernel-hashes",
+        "machine_type": "pc-q35-10.2",
+        "measurement_name": "gpu-baremetal-snp-genoa-1.14.0-rtxpro6000-snp-8gpu-rtxpro6000-snp-8gpu-2gpu-flat-platform",
+        "memory_mib": 229376,
+        "mmio64_mib": 262144,
+        "profile_contract_sha256": "cfeba52af5da71e97ae3eaf16317cdf46ed1331065355171dadb203c8bf4e059",
+        "profile_id": "rtxpro6000-snp-8gpu",
+        "qemu_package_version": "1:10.2.1+ds-1ubuntu3.2",
+        "scratch_gb": 2048,
+        "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+        "tdvf_sha256": "9788c5933fdc7d9881ab13f66d7ee8aa1a1f0773ea1003553fd62971e6cfbc60",
+        "vcpus": 28
+      },
+      "valid": true
+    }
+  ],
+  "documents": [
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [],
+            "status": "inactive"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-committed-inactive",
+      "sha256": "6d3b3a1d5419891b4640e59113fd2b90d354db3797ff0d02571ce4aa68475088",
+      "tee_type": "sev-snp",
+      "valid": true
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-1gpu-flat",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-1gpu-flat",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+                "vcpus": 28
+              },
+              {
+                "gpu_count": 4,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-4gpu-flat",
+                "memory_mib": 458752,
+                "mmio64_mib": 524288,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-4gpu-flat",
+                "vcpus": 56
+              },
+              {
+                "gpu_count": 8,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0",
+                  "0000:05:00.0",
+                  "0000:06:00.0",
+                  "0000:07:00.0",
+                  "0000:08:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-8gpu-flat",
+                "memory_mib": 917504,
+                "mmio64_mib": 1048576,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+                "vcpus": 112
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-active-flat",
+      "sha256": "cfeba52af5da71e97ae3eaf16317cdf46ed1331065355171dadb203c8bf4e059",
+      "tee_type": "sev-snp",
+      "valid": true
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:81:00.0"
+                ],
+                "measurement_name": "gpu-platform-tdx-1.14.0-rtxpro6000-8gpu-1gpu-n0",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-8gpu-1gpu-n0",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:81:00.0",
+                  "0000:a1:00.0"
+                ],
+                "measurement_name": "gpu-platform-tdx-1.14.0-rtxpro6000-8gpu-2gpu-n01",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-8gpu-2gpu-n01",
+                "vcpus": 28
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "unsupported_profiles": [],
+        "version": 1
+      },
+      "name": "tdx-minimal-layout",
+      "sha256": "6f4beccd18cc33009a27292be850aa4fe57dc170a31dd3d2d7c3e4e37ca8a356",
+      "tee_type": "tdx",
+      "valid": true
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              8
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "multi_gpu_mode": "protected-pcie",
+            "nvswitch_count": 4,
+            "pcie_only": false,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 8,
+                "guest_nvswitch_slot_map": [
+                  "0000:c1:00.0",
+                  "0000:c2:00.0",
+                  "0000:c3:00.0",
+                  "0000:c4:00.0"
+                ],
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0",
+                  "0000:05:00.0",
+                  "0000:06:00.0",
+                  "0000:07:00.0",
+                  "0000:08:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-8gpu-flat",
+                "memory_mib": 917504,
+                "mmio64_mib": 1048576,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+                "vcpus": 112
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-fabric-keys",
+      "rule": "snp-pcie-only",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "nvswitch_count": 4,
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-1gpu-flat",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-1gpu-flat",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+                "vcpus": 28
+              },
+              {
+                "gpu_count": 4,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-4gpu-flat",
+                "memory_mib": 458752,
+                "mmio64_mib": 524288,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-4gpu-flat",
+                "vcpus": 56
+              },
+              {
+                "gpu_count": 8,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0",
+                  "0000:05:00.0",
+                  "0000:06:00.0",
+                  "0000:07:00.0",
+                  "0000:08:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-8gpu-flat",
+                "memory_mib": 917504,
+                "mmio64_mib": 1048576,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+                "vcpus": 112
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-nvswitch-count",
+      "rule": "snp-pcie-only",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              8
+            ],
+            "fabric_manager_required": true,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": false,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 8,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0",
+                  "0000:05:00.0",
+                  "0000:06:00.0",
+                  "0000:07:00.0",
+                  "0000:08:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-8gpu-flat",
+                "memory_mib": 917504,
+                "mmio64_mib": 1048576,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+                "vcpus": 112
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-not-pcie-only",
+      "rule": "snp-pcie-only",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "fabric_manager_required": true,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-1gpu-flat",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-1gpu-flat",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+                "vcpus": 28
+              },
+              {
+                "gpu_count": 4,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-4gpu-flat",
+                "memory_mib": 458752,
+                "mmio64_mib": 524288,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-4gpu-flat",
+                "vcpus": 56
+              },
+              {
+                "gpu_count": 8,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0",
+                  "0000:05:00.0",
+                  "0000:06:00.0",
+                  "0000:07:00.0",
+                  "0000:08:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-8gpu-flat",
+                "memory_mib": 917504,
+                "mmio64_mib": 1048576,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+                "vcpus": 112
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-fabric-manager",
+      "rule": "snp-pcie-only",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "fabric_manager_required": false,
+            "fabric_tenancy": "shared",
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-1gpu-flat",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-1gpu-flat",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+                "vcpus": 28
+              },
+              {
+                "gpu_count": 4,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-4gpu-flat",
+                "memory_mib": 458752,
+                "mmio64_mib": 524288,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-4gpu-flat",
+                "vcpus": 56
+              },
+              {
+                "gpu_count": 8,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0",
+                  "0000:05:00.0",
+                  "0000:06:00.0",
+                  "0000:07:00.0",
+                  "0000:08:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-8gpu-flat",
+                "memory_mib": 917504,
+                "mmio64_mib": 1048576,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+                "vcpus": 112
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-tenancy-key",
+      "rule": "exact-keys",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-1gpu-flat",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-1gpu-flat",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 4,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-4gpu-flat",
+                "memory_mib": 458752,
+                "mmio64_mib": 524288,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-4gpu-flat",
+                "vcpus": 56
+              },
+              {
+                "gpu_count": 8,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0",
+                  "0000:05:00.0",
+                  "0000:06:00.0",
+                  "0000:07:00.0",
+                  "0000:08:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-8gpu-flat",
+                "memory_mib": 917504,
+                "mmio64_mib": 1048576,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+                "vcpus": 112
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-repeated-vcpus",
+      "rule": "snp-distinct-vcpus",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:81:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-1gpu-n0",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-1gpu-n0",
+                "vcpus": 14
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-layout-shape",
+      "rule": "form-bound-to-tee",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:81:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-1gpu-flat",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-1gpu-flat",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+                "vcpus": 28
+              },
+              {
+                "gpu_count": 4,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-4gpu-flat",
+                "memory_mib": 458752,
+                "mmio64_mib": 524288,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-4gpu-flat",
+                "vcpus": 56
+              },
+              {
+                "gpu_count": 8,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0",
+                  "0000:05:00.0",
+                  "0000:06:00.0",
+                  "0000:07:00.0",
+                  "0000:08:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-8gpu-flat",
+                "memory_mib": 917504,
+                "mmio64_mib": 1048576,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+                "vcpus": 112
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-pxb-map-under-flat-id",
+      "rule": "plan-form",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-1gpu-n0",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-1gpu-n0",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+                "vcpus": 28
+              },
+              {
+                "gpu_count": 4,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-4gpu-flat",
+                "memory_mib": 458752,
+                "mmio64_mib": 524288,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-4gpu-flat",
+                "vcpus": 56
+              },
+              {
+                "gpu_count": 8,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0",
+                  "0000:05:00.0",
+                  "0000:06:00.0",
+                  "0000:07:00.0",
+                  "0000:08:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-8gpu-flat",
+                "memory_mib": 917504,
+                "mmio64_mib": 1048576,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+                "vcpus": 112
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-flat-map-under-layout-id",
+      "rule": "plan-form",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:02:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-1gpu-flat",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-1gpu-flat",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+                "vcpus": 28
+              },
+              {
+                "gpu_count": 4,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-4gpu-flat",
+                "memory_mib": 458752,
+                "mmio64_mib": 524288,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-4gpu-flat",
+                "vcpus": 56
+              },
+              {
+                "gpu_count": 8,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0",
+                  "0000:05:00.0",
+                  "0000:06:00.0",
+                  "0000:07:00.0",
+                  "0000:08:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-8gpu-flat",
+                "memory_mib": 917504,
+                "mmio64_mib": 1048576,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+                "vcpus": 112
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-skipped-flat-slot",
+      "rule": "plan-form",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 9,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0",
+                  "0000:05:00.0",
+                  "0000:06:00.0",
+                  "0000:07:00.0",
+                  "0000:08:00.0",
+                  "0000:09:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-9gpu-flat",
+                "memory_mib": 114688,
+                "mmio64_mib": 1179648,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-9gpu-flat",
+                "vcpus": 126
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-nine-gpus",
+      "rule": "plan-form",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0"
+                ],
+                "measurement_name": "gpu-platform-tdx-1.14.0-rtxpro6000-snp-8gpu-1gpu-flat",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-1gpu-flat",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+                "vcpus": 28
+              },
+              {
+                "gpu_count": 4,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-4gpu-flat",
+                "memory_mib": 458752,
+                "mmio64_mib": 524288,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-4gpu-flat",
+                "vcpus": 56
+              },
+              {
+                "gpu_count": 8,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0",
+                  "0000:05:00.0",
+                  "0000:06:00.0",
+                  "0000:07:00.0",
+                  "0000:08:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-8gpu-flat",
+                "memory_mib": 917504,
+                "mmio64_mib": 1048576,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+                "vcpus": 112
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-tdx-measurement-name",
+      "rule": "snp-measurement-name",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-1gpu-flat",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+                "vcpus": 28
+              },
+              {
+                "gpu_count": 4,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-4gpu-flat",
+                "memory_mib": 458752,
+                "mmio64_mib": 524288,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-4gpu-flat",
+                "vcpus": 56
+              },
+              {
+                "gpu_count": 8,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0",
+                  "0000:05:00.0",
+                  "0000:06:00.0",
+                  "0000:07:00.0",
+                  "0000:08:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-8gpu-flat",
+                "memory_mib": 917504,
+                "mmio64_mib": 1048576,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+                "vcpus": 112
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-other-shape-name",
+      "rule": "snp-measurement-name",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "fw_cfg": [
+                  "name=opt/ovmf/X-PciMmio64Mb1,string=131072"
+                ],
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-1gpu-flat",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-1gpu-flat",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+                "vcpus": 28
+              },
+              {
+                "gpu_count": 4,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-4gpu-flat",
+                "memory_mib": 458752,
+                "mmio64_mib": 524288,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-4gpu-flat",
+                "vcpus": 56
+              },
+              {
+                "gpu_count": 8,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0",
+                  "0000:05:00.0",
+                  "0000:06:00.0",
+                  "0000:07:00.0",
+                  "0000:08:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-8gpu-flat",
+                "memory_mib": 917504,
+                "mmio64_mib": 1048576,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+                "vcpus": 112
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-fw-cfg-key",
+      "rule": "exact-keys",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-8gpu-1gpu-flat",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-8gpu-1gpu-flat",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-8gpu-2gpu-flat",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-8gpu-2gpu-flat",
+                "vcpus": 28
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-tdx-profile-id",
+      "rule": "disjoint-profile-ids",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-1gpu-flat",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-1gpu-flat",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+                "vcpus": 28
+              },
+              {
+                "gpu_count": 4,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-4gpu-flat",
+                "memory_mib": 458752,
+                "mmio64_mib": 524288,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-4gpu-flat",
+                "vcpus": 56
+              },
+              {
+                "gpu_count": 8,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0",
+                  "0000:05:00.0",
+                  "0000:06:00.0",
+                  "0000:07:00.0",
+                  "0000:08:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-8gpu-flat",
+                "memory_mib": 917504,
+                "mmio64_mib": 1048576,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+                "vcpus": 112
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "tdx",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-explicit-tdx-tee-type",
+      "rule": "tee-type-key",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-1gpu-flat",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-1gpu-flat",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-2gpu-flat",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+                "vcpus": 28
+              },
+              {
+                "gpu_count": 4,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-4gpu-flat",
+                "memory_mib": 458752,
+                "mmio64_mib": 524288,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-4gpu-flat",
+                "vcpus": 56
+              },
+              {
+                "gpu_count": 8,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0",
+                  "0000:02:00.0",
+                  "0000:03:00.0",
+                  "0000:04:00.0",
+                  "0000:05:00.0",
+                  "0000:06:00.0",
+                  "0000:07:00.0",
+                  "0000:08:00.0"
+                ],
+                "measurement_name": "gpu-platform-snp-1.14.0-rtxpro6000-snp-8gpu-8gpu-flat",
+                "memory_mib": 917504,
+                "mmio64_mib": 1048576,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+                "vcpus": 112
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "amd-snp",
+        "unsupported_profiles": [
+          {
+            "profile_id": "b200-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "b300-8gpu",
+            "reason": "SEV-SNP nvle is refused"
+          },
+          {
+            "profile_id": "h200-8gpu",
+            "reason": "SEV-SNP Protected PCIe is refused"
+          }
+        ],
+        "version": 1
+      },
+      "name": "snp-unknown-tee-type",
+      "rule": "tee-type-key",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:01:00.0"
+                ],
+                "measurement_name": "gpu-platform-tdx-1.14.0-rtxpro6000-8gpu-1gpu-flat",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-8gpu-1gpu-flat",
+                "vcpus": 14
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "unsupported_profiles": [],
+        "version": 1
+      },
+      "name": "tdx-flat-shape",
+      "rule": "form-bound-to-tee",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-snp-legacy",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:81:00.0"
+                ],
+                "measurement_name": "gpu-platform-tdx-1.14.0-rtxpro6000-snp-legacy-1gpu-n0",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-legacy-1gpu-n0",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:81:00.0",
+                  "0000:a1:00.0"
+                ],
+                "measurement_name": "gpu-platform-tdx-1.14.0-rtxpro6000-snp-legacy-2gpu-n01",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-snp-legacy-2gpu-n01",
+                "vcpus": 28
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "unsupported_profiles": [],
+        "version": 1
+      },
+      "name": "tdx-snp-marker-id",
+      "rule": "disjoint-profile-ids",
+      "valid": false
+    },
+    {
+      "document": {
+        "profiles": [
+          {
+            "candidate_gpu_counts": [
+              1,
+              2
+            ],
+            "fabric_manager_required": false,
+            "gpu_identifier": "rtxpro6000",
+            "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "pcie_only": true,
+            "profile_id": "rtxpro6000-8gpu",
+            "shapes": [
+              {
+                "gpu_count": 1,
+                "guest_pci_slot_map": [
+                  "0000:81:00.0"
+                ],
+                "measurement_name": "gpu-platform-tdx-1.14.0-rtxpro6000-8gpu-1gpu-n0",
+                "memory_mib": 114688,
+                "mmio64_mib": 131072,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-8gpu-1gpu-n0",
+                "vcpus": 14
+              },
+              {
+                "gpu_count": 2,
+                "guest_pci_slot_map": [
+                  "0000:81:00.0",
+                  "0000:a1:00.0"
+                ],
+                "measurement_name": "gpu-platform-tdx-1.14.0-rtxpro6000-8gpu-2gpu-n01",
+                "memory_mib": 229376,
+                "mmio64_mib": 262144,
+                "scratch_gb": 2048,
+                "shape_id": "rtxpro6000-8gpu-2gpu-n01",
+                "vcpus": 28
+              }
+            ],
+            "status": "active"
+          }
+        ],
+        "schema": "chutes.gpu-platform-profile-contract.v1",
+        "tee_type": "sev-snp",
+        "unsupported_profiles": [],
+        "version": 1
+      },
+      "name": "tdx-with-snp-tee-type",
+      "rule": "disjoint-profile-ids",
+      "valid": false
+    }
+  ],
+  "flat_max_gpus": 8,
+  "flat_slot_maps": [
+    {
+      "gpu_count": 1,
+      "shape_id": "rtxpro6000-snp-8gpu-1gpu-flat",
+      "slots": [
+        "0000:01:00.0"
+      ]
+    },
+    {
+      "gpu_count": 2,
+      "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat",
+      "slots": [
+        "0000:01:00.0",
+        "0000:02:00.0"
+      ]
+    },
+    {
+      "gpu_count": 3,
+      "shape_id": "rtxpro6000-snp-8gpu-3gpu-flat",
+      "slots": [
+        "0000:01:00.0",
+        "0000:02:00.0",
+        "0000:03:00.0"
+      ]
+    },
+    {
+      "gpu_count": 4,
+      "shape_id": "rtxpro6000-snp-8gpu-4gpu-flat",
+      "slots": [
+        "0000:01:00.0",
+        "0000:02:00.0",
+        "0000:03:00.0",
+        "0000:04:00.0"
+      ]
+    },
+    {
+      "gpu_count": 5,
+      "shape_id": "rtxpro6000-snp-8gpu-5gpu-flat",
+      "slots": [
+        "0000:01:00.0",
+        "0000:02:00.0",
+        "0000:03:00.0",
+        "0000:04:00.0",
+        "0000:05:00.0"
+      ]
+    },
+    {
+      "gpu_count": 6,
+      "shape_id": "rtxpro6000-snp-8gpu-6gpu-flat",
+      "slots": [
+        "0000:01:00.0",
+        "0000:02:00.0",
+        "0000:03:00.0",
+        "0000:04:00.0",
+        "0000:05:00.0",
+        "0000:06:00.0"
+      ]
+    },
+    {
+      "gpu_count": 7,
+      "shape_id": "rtxpro6000-snp-8gpu-7gpu-flat",
+      "slots": [
+        "0000:01:00.0",
+        "0000:02:00.0",
+        "0000:03:00.0",
+        "0000:04:00.0",
+        "0000:05:00.0",
+        "0000:06:00.0",
+        "0000:07:00.0"
+      ]
+    },
+    {
+      "gpu_count": 8,
+      "shape_id": "rtxpro6000-snp-8gpu-8gpu-flat",
+      "slots": [
+        "0000:01:00.0",
+        "0000:02:00.0",
+        "0000:03:00.0",
+        "0000:04:00.0",
+        "0000:05:00.0",
+        "0000:06:00.0",
+        "0000:07:00.0",
+        "0000:08:00.0"
+      ]
+    }
+  ],
+  "owner_claims": [
+    {
+      "name": "owner-snp-kernel-hashes",
+      "set": {
+        "kernel_measurement_mode": "snp-kernel-hashes"
+      },
+      "valid": false
+    }
+  ],
+  "plan_forms": [
+    {
+      "form": "flat",
+      "gpu_count": 2,
+      "guest_pci_slot_map": [
+        "0000:01:00.0",
+        "0000:02:00.0"
+      ],
+      "name": "flat",
+      "profile_id": "rtxpro6000-snp-8gpu",
+      "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat"
+    },
+    {
+      "form": "layout",
+      "gpu_count": 2,
+      "guest_pci_slot_map": [
+        "0000:81:00.0",
+        "0000:a1:00.0"
+      ],
+      "name": "layout",
+      "profile_id": "rtxpro6000-8gpu",
+      "shape_id": "rtxpro6000-8gpu-2gpu-n01"
+    },
+    {
+      "form": "refused",
+      "gpu_count": 2,
+      "guest_pci_slot_map": [
+        "0000:01:00.0",
+        "0000:02:00.0"
+      ],
+      "name": "flat-map-under-layout-id",
+      "profile_id": "rtxpro6000-snp-8gpu",
+      "shape_id": "rtxpro6000-snp-8gpu-2gpu-n00"
+    },
+    {
+      "form": "refused",
+      "gpu_count": 2,
+      "guest_pci_slot_map": [
+        "0000:81:00.0",
+        "0000:82:00.0"
+      ],
+      "name": "pxb-map-under-flat-id",
+      "profile_id": "rtxpro6000-snp-8gpu",
+      "shape_id": "rtxpro6000-snp-8gpu-2gpu-flat"
+    },
+    {
+      "form": "refused",
+      "gpu_count": 9,
+      "guest_pci_slot_map": [
+        "0000:01:00.0",
+        "0000:02:00.0",
+        "0000:03:00.0",
+        "0000:04:00.0",
+        "0000:05:00.0",
+        "0000:06:00.0",
+        "0000:07:00.0",
+        "0000:08:00.0",
+        "0000:09:00.0"
+      ],
+      "name": "nine-flat",
+      "profile_id": "rtxpro6000-snp-8gpu",
+      "shape_id": "rtxpro6000-snp-8gpu-9gpu-flat"
+    }
+  ],
+  "refused_flat_counts": [
+    0,
+    9,
+    true,
+    "2"
+  ],
+  "schema": "chutes.gpu-platform-snp-vectors",
+  "snp_profile_marker": "-snp-",
+  "tee_types": [
+    "tdx",
+    "sev-snp"
+  ],
+  "version": 1
+}

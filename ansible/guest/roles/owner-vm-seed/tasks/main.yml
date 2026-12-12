@@ -1,0 +1,264 @@
+---
+# owner-vm-seed: build seed.ext4 in the build guest from the pinned apt snapshot as a deterministic
+# ext4; it is inside the measured verity root, so its sha256 is part of the release.
+
+- name: Require a pinned apt snapshot for the seed
+  ansible.builtin.assert:
+    that:
+      - (apt_mirror | default('')) | length > 0
+      - owner_vm_stage0_release | default('') | length > 0
+    fail_msg: >-
+      The seed is part of the measured stage-0 root: build it from a pinned apt snapshot
+      (apt_mirror) for a named release (owner_vm_stage0_release).
+
+- name: List the packages installed before the seed builder
+  ansible.builtin.command:
+    argv:
+      - dpkg-query
+      - --show
+      - --showformat=${db:Status-Status} ${Package}\n
+  register: owner_vm_seed_packages_before
+  changed_when: false
+
+- name: Install the seed builder
+  ansible.builtin.apt:
+    name:
+      - mmdebstrap
+      - e2fsprogs
+      - ubuntu-keyring
+    state: present
+
+- name: List the packages installed with the seed builder
+  ansible.builtin.command:
+    argv:
+      - dpkg-query
+      - --show
+      - --showformat=${db:Status-Status} ${Package}\n
+  register: owner_vm_seed_packages_after
+  changed_when: false
+
+# The seed builder's own packages (mmdebstrap, uidmap's setuid helpers among them), purged after the build.
+- name: Record the seed builder's own packages
+  ansible.builtin.set_fact:
+    owner_vm_seed_builder_packages: >-
+      {{ (owner_vm_seed_packages_after.stdout_lines | select('match', '^installed ') | map('regex_replace', '^installed ', '') | list)
+         | difference(owner_vm_seed_packages_before.stdout_lines | select('match', '^installed ') | map('regex_replace', '^installed ', '') | list) }}
+
+- name: Start from an empty seed work directory
+  ansible.builtin.file:
+    path: "{{ owner_vm_seed_work }}"
+    state: absent
+
+- name: Create the seed work directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+  loop:
+    - "{{ owner_vm_seed_work }}"
+    - "{{ owner_vm_seed_work }}/scratch"
+
+- name: Stage the seed tools
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ owner_vm_seed_work }}/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - { src: owner-vm-seed-finish.sh, dest: finish.sh }
+    - { src: owner-vm-seed-scrub.sh, dest: scrub.sh }
+    - { src: "{{ playbook_dir }}/../../../guest-tools/scripts/reconstruct-rootfs.py", dest: reconstruct-rootfs.py }
+    - { src: "{{ playbook_dir }}/../../../guest-tools/scripts/normalize-shadow-dates.py", dest: normalize-shadow-dates.py }
+
+# With apt_fetch_base_url mmdebstrap fetches through it (only the value run-vm checked); apt checks
+# the snapshot's signed InRelease either way. mmdebstrap runs its index update as `apt-get update
+# --error-on=any` (APT::Update::Error-Mode any) and stops on its failure. Pass no --aptopt for that:
+# mmdebstrap writes every --aptopt into the seed's /etc/apt/apt.conf.d/99mmdebstrap.
+- name: Require the build-time apt fetch URL run-vm checked
+  when: (apt_fetch_base_url | default('')) | length > 0
+  ansible.builtin.assert:
+    that:
+      - (hostvars[groups['host'] | first]['effective_apt_fetch_url'] | default('')) == apt_fetch_base_url
+    fail_msg: >-
+      apt_fetch_base_url {{ apt_fetch_base_url }} is not the value run-vm checked on the build host
+      ({{ hostvars[groups['host'] | first]['effective_apt_fetch_url'] | default('none: run-vm did not run') }}).
+
+- name: Bootstrap the seed root from the pinned snapshot (mmdebstrap minbase)
+  vars:
+    owner_vm_seed_mirror: >-
+      {{ apt_fetch_base_url if (apt_fetch_base_url | default('')) | length > 0
+         else (apt_mirror if apt_mirror is match('^https?://') else 'http://' ~ apt_mirror ~ '/ubuntu') }}
+  ansible.builtin.command:
+    argv:
+      - mmdebstrap
+      - --variant=minbase
+      - --mode=root
+      - --format=directory
+      - --components=main,restricted,universe
+      - "--include={{ owner_vm_seed_packages | join(',') }}"
+      - --aptopt=Acquire::Check-Valid-Until "false"
+      - "{{ owner_vm_seed_suite }}"
+      - "{{ owner_vm_seed_work }}/root"
+      - "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] {{ owner_vm_seed_mirror }} {{ owner_vm_seed_suite }} main restricted universe"
+      - "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] {{ owner_vm_seed_mirror }} {{ owner_vm_seed_suite }}-updates main restricted universe"
+      - "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] {{ owner_vm_seed_mirror }} {{ owner_vm_seed_suite }}-security main restricted universe"
+  # Maintainer-script compiles ignore this; the scrub below removes what they write.
+  environment:
+    SOURCE_DATE_EPOCH: "{{ owner_vm_seed_epoch | string }}"
+    PYTHONDONTWRITEBYTECODE: "1"
+  changed_when: true
+
+- name: Finish the seed tree offline
+  ansible.builtin.command:
+    argv:
+      - "{{ owner_vm_seed_work }}/finish.sh"
+      - "{{ owner_vm_seed_work }}/root"
+      - "{{ owner_vm_seed_archive }}"
+      - "{{ owner_vm_seed_security }}"
+      - "{{ owner_vm_seed_suite }}"
+  environment:
+    PYTHONDONTWRITEBYTECODE: "1"
+  changed_when: true
+
+- name: Normalize the seed's password-change dates (reproducible /etc/shadow)
+  ansible.builtin.command:
+    argv:
+      - python3
+      - "{{ owner_vm_seed_work }}/normalize-shadow-dates.py"
+      - --root
+      - "{{ owner_vm_seed_work }}/root"
+      - --epoch
+      - "{{ owner_vm_seed_epoch | string }}"
+  environment:
+    PYTHONDONTWRITEBYTECODE: "1"
+  changed_when: true
+
+# reconstruct-rootfs.py refuses bytecode; this is the last edit before the seed is reconstructed.
+- name: Remove Python bytecode from the seed root (the guest seal's scrub)
+  ansible.builtin.command:
+    argv:
+      - "{{ owner_vm_seed_work }}/scrub.sh"
+      - "{{ owner_vm_seed_work }}/root"
+  changed_when: true
+
+- name: Size the seed image (content plus headroom, 64 MiB aligned)
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      used=$(du -sxb {{ (owner_vm_seed_work ~ '/root') | quote }} | cut -f1)
+      echo $(( ((used * (100 + {{ owner_vm_seed_headroom_percent | int }}) / 100) / 67108864 + 2) * 67108864 ))
+    executable: /bin/bash
+  register: owner_vm_seed_size
+  changed_when: false
+
+- name: Reconstruct the seed as a deterministic ext4 (twice built and compared)
+  ansible.builtin.command:
+    argv:
+      - python3
+      - "{{ owner_vm_seed_work }}/reconstruct-rootfs.py"
+      - --source
+      - "{{ owner_vm_seed_work }}/root"
+      - --manifest
+      - "{{ owner_vm_seed_work }}/seed-manifest.json"
+      - --output
+      - "{{ owner_vm_seed_work }}/scratch/seed.ext4"
+      - --work-dir
+      - "{{ owner_vm_seed_work }}/scratch"
+      - --epoch
+      - "{{ owner_vm_seed_epoch | string }}"
+      - --uuid-namespace
+      - "chutes-owner-vm/v1/seed:{{ owner_vm_stage0_release }}"
+      - --size-bytes
+      - "{{ owner_vm_seed_size.stdout | trim }}"
+      - --label
+      - owner-root
+      - --exclude-contents
+      - dev
+      - --exclude-contents
+      - proc
+      - --exclude-contents
+      - sys
+      - --exclude-contents
+      - run
+      - --exclude-contents
+      - tmp
+      - --refuse-package-archives
+      - --pin-lifetime-writes
+      # The passes start at least 75 s and end at least 60 s apart, so a minute-granular clock leak fails
+      # the self-check.
+      - --self-check
+      - --min-pass-separation
+      - "75"
+      - --min-end-gap
+      - "60"
+  environment:
+    PYTHONDONTWRITEBYTECODE: "1"
+  changed_when: true
+
+# The stage-0 role creates the rest of stage 0's directories.
+- name: Create the seed's directory in the stage-0 root
+  ansible.builtin.file:
+    path: "{{ owner_vm_seed_output | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install the seed into the stage-0 root
+  ansible.builtin.copy:
+    src: "{{ owner_vm_seed_work }}/scratch/seed.ext4"
+    dest: "{{ owner_vm_seed_output }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Record the seed's digest beside it (catalog owner_vm.seed)
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      digest=$(sha256sum {{ owner_vm_seed_output | quote }} | cut -d' ' -f1)
+      printf '{"os":"%s","sha256":"%s"}\n' {{ owner_vm_seed_os | quote }} "$digest" > {{ (owner_vm_seed_output | dirname ~ '/seed.json') | quote }}
+      chmod 0644 {{ (owner_vm_seed_output | dirname ~ '/seed.json') | quote }}
+      echo "seed $digest"
+    executable: /bin/bash
+  register: owner_vm_seed_digest
+  changed_when: true
+
+- name: Report the seed digest
+  ansible.builtin.debug:
+    msg: "{{ owner_vm_seed_digest.stdout }}"
+
+- name: Remove the seed work tree from the stage-0 root
+  ansible.builtin.file:
+    path: "{{ owner_vm_seed_work }}"
+    state: absent
+
+- name: Purge the seed builder (mmdebstrap and everything it alone brought in)
+  ansible.builtin.apt:
+    name: "{{ owner_vm_seed_builder_packages }}"
+    state: absent
+    purge: true
+  when: owner_vm_seed_builder_packages | length > 0
+
+- name: Require the seed builder gone from the stage-0 root
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      for package in mmdebstrap uidmap {{ owner_vm_seed_builder_packages | map('quote') | join(' ') }}; do
+        if dpkg-query --show --showformat='${db:Status-Status}' "$package" 2>/dev/null | grep -qx installed; then
+          echo "seed builder package still installed: $package" >&2
+          exit 1
+        fi
+      done
+      for path in /usr/bin/mmdebstrap /usr/bin/newuidmap /usr/bin/newgidmap; do
+        if [ -e "$path" ]; then
+          echo "seed builder file left in the stage-0 root: $path" >&2
+          exit 1
+        fi
+      done
+    executable: /bin/bash
+  changed_when: false

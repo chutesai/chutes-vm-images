@@ -1,0 +1,70 @@
+---
+# After the final chroot operation and before the verity format.
+- name: Require an explicit release namespace for filesystem reconstruction
+  ansible.builtin.assert:
+    that:
+      - vm_version is defined
+      - vm_version | string | length > 0
+      - verity_source_date_epoch is defined
+
+- name: Read the exact allocated root partition size
+  ansible.builtin.command:
+    argv: [blockdev, --getsize64, "{{ verity_root }}"]
+  register: deterministic_root_size
+  changed_when: false
+
+# The package-archive switch refuses any non-directory under var/cache/apt/archives and a
+# srcpkgcache.bin. The two passes run serially, the second at least 75 s after the first starts, ending
+# at least 60 s apart (--min-end-gap), so a minute-granular clock leak differs between them.
+# --pin-lifetime-writes fixes the ext4 lifetime-writes counter so the bytes do not depend on e2fsprogs'
+# cache evictions.
+- name: Reconstruct a normalized root filesystem twice before sealing
+  ansible.builtin.command:
+    argv:
+      - python3
+      - "{{ repo_root }}/guest-tools/scripts/reconstruct-rootfs.py"
+      - --source
+      - "{{ verity_root_mount }}"
+      - --manifest
+      - "{{ deterministic_root_manifest }}"
+      - --output
+      - "{{ deterministic_root_image }}"
+      - --work-dir
+      - "{{ seal_work_dir }}"
+      - --epoch
+      - "{{ verity_source_date_epoch | string }}"
+      - --uuid-namespace
+      - "{{ vm_version | string }}"
+      - --size-bytes
+      - "{{ deterministic_root_size.stdout | trim }}"
+      - --self-check
+      - --min-pass-separation
+      - "75"
+      - --min-end-gap
+      - "60"
+      - --pin-lifetime-writes
+      - --refuse-package-archives
+      - --exclude-contents
+      - boot
+      - --exclude-contents
+      - run
+      - --exclude-contents
+      - dev
+      - --exclude-contents
+      - proc
+      - --exclude-contents
+      - sys
+  register: deterministic_root_reconstruct
+  changed_when: true
+
+- name: Report the root self-check passes (times, gaps, floor wait)
+  ansible.builtin.debug:
+    msg: "{{ deterministic_root_reconstruct.stderr_lines }}"
+
+- name: Record the normalized root manifest digest
+  ansible.builtin.shell: >-
+    sha256sum {{ deterministic_root_manifest | quote }} | awk '{print $1}' >
+    {{ (deterministic_root_manifest ~ '.sha256') | quote }}
+  args:
+    executable: /bin/bash
+  changed_when: true

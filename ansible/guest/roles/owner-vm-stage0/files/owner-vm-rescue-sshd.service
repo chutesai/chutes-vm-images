@@ -1,0 +1,13 @@
+[Unit]
+Description=Owner VM stage 0: rescue sshd (10.66.0.1:22, root, the owner's keys)
+# Never enabled: the stage-0 service starts it only after the owner's OCK-signed rescue-commit, the
+# guest-authority seal (bare metal) and the rescue event.
+ConditionPathExists=/run/chutes-owner-vm-rescue/sshd_config
+
+[Service]
+Type=exec
+RuntimeDirectory=sshd
+RuntimeDirectoryMode=0755
+ExecStartPre=/usr/sbin/sshd -t -f /run/chutes-owner-vm-rescue/sshd_config
+ExecStart=/usr/sbin/sshd -D -e -f /run/chutes-owner-vm-rescue/sshd_config
+Restart=on-failure

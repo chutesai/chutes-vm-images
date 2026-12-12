@@ -1,0 +1,84 @@
+---
+# In-guest ingress policy on every cpu-tee-vm.yml image and the GPU image (never conditioned on
+# tee_type, provider, storage_node or owner_connect). A missing ruleset, a failed nft -f or a failed
+# verifier powers the guest off before it registers. The owner-only set admits :22 (the guest
+# login's sshd) except on a workload-only image or one whose inventory sets
+# guest_login_enabled: false (the vms.chutes.ai site images).
+
+- name: Install nftables (pinned snapshot mirror)
+  ansible.builtin.apt:
+    name: nftables
+    state: present
+    update_cache: true
+
+- name: Verify nft is present (fail-closed; the policy unit needs it before networking)
+  ansible.builtin.command: "bash -lc 'command -v nft && nft --version'"
+  register: chutes_ingress_nft_version
+  changed_when: false
+
+- name: Require an nftables new enough for the idempotent `destroy table` reload
+  ansible.builtin.assert:
+    that:
+      - (chutes_ingress_nft_version.stdout | regex_search('nftables v?([0-9][0-9.]*)', '\\1') | first) is version(chutes_ingress_min_nft_version, '>=')
+    fail_msg: >-
+      nft reports '{{ chutes_ingress_nft_version.stdout }}'; the in-guest ingress policy needs
+      nftables >= {{ chutes_ingress_min_nft_version }} (destroy table). Refusing to build an image
+      whose policy unit would fail (and power the guest off) at boot.
+
+- name: Refuse a second firewall stack (ufw must not be active beside nftables)
+  ansible.builtin.command: "bash -lc 'if command -v ufw >/dev/null 2>&1; then ufw status; else echo \"ufw not installed\"; fi'"
+  register: chutes_ingress_ufw_status
+  changed_when: false
+  failed_when: "'Status: active' in chutes_ingress_ufw_status.stdout"
+
+- name: Create the ingress policy directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /etc/chutes-ingress
+    - /etc/systemd/system/chutes-agent.service.d
+    - /etc/systemd/system/chutes-provision.service.d
+    - /etc/systemd/system/nginx.service.d
+
+- name: Render the measured base ruleset
+  ansible.builtin.template:
+    src: base.nft.j2
+    dest: /etc/chutes-ingress/base.nft
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Check the rendered ruleset parses (dry run, no kernel change)
+  ansible.builtin.command: nft -c -f /etc/chutes-ingress/base.nft
+  changed_when: false
+
+- name: Install the boot verifier
+  ansible.builtin.copy:
+    src: chutes-ingress-verify
+    dest: /usr/local/sbin/chutes-ingress-verify
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the fail-closed policy unit and the agent/provision drop-ins
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - { src: chutes-ingress-policy.service, dest: /etc/systemd/system/chutes-ingress-policy.service }
+    - { src: 20-ingress-policy-agent.conf, dest: /etc/systemd/system/chutes-agent.service.d/20-ingress-policy.conf }
+    - { src: 20-ingress-policy-provision.conf, dest: /etc/systemd/system/chutes-provision.service.d/20-ingress-policy.conf }
+    - { src: 20-ingress-policy-provision.conf, dest: /etc/systemd/system/nginx.service.d/20-ingress-policy.conf }
+
+- name: Enable the ingress policy unit (starts at boot, not during the build)
+  ansible.builtin.systemd:
+    name: chutes-ingress-policy.service
+    enabled: true
+    daemon_reload: true

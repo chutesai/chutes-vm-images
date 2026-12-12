@@ -1,0 +1,2713 @@
+{
+  "admitted_tnvl_status": 3,
+  "document": {
+    "keys": [
+      "schema",
+      "version",
+      "environment",
+      "cc_feature",
+      "dev_tools_mode",
+      "multi_gpu_mode",
+      "gpus_ready_state",
+      "nvswitches"
+    ],
+    "schema": "chutes.gpu-guest-cc-state",
+    "version": 1
+  },
+  "nscq_tnvl_status": {
+    "-1": "unknown",
+    "0": "disabled",
+    "1": "enabled",
+    "2": "failure",
+    "3": "locked"
+  },
+  "nvml_fields": {
+    "cc_feature": "ccFeature",
+    "dev_tools_mode": "devToolsMode",
+    "environment": "environment",
+    "gpus_ready_state": "gpus_ready_state",
+    "multi_gpu_mode": "multiGpuMode"
+  },
+  "nvml_values": {
+    "cc_feature": {
+      "0": "disabled",
+      "1": "enabled"
+    },
+    "dev_tools_mode": {
+      "0": "off",
+      "1": "on"
+    },
+    "environment": {
+      "0": "unavailable",
+      "1": "sim",
+      "2": "prod"
+    },
+    "gpus_ready_state": {
+      "0": "not-ready",
+      "1": "ready"
+    },
+    "multi_gpu_mode": {
+      "0": "none",
+      "1": "protected-pcie",
+      "2": "nvle"
+    }
+  },
+  "postures": {
+    "none": {
+      "cc_feature": "enabled",
+      "dev_tools_mode": "off",
+      "environment": "prod",
+      "multi_gpu_mode": "none"
+    },
+    "nvle": {
+      "cc_feature": "enabled",
+      "dev_tools_mode": "off",
+      "environment": "prod",
+      "multi_gpu_mode": "nvle"
+    },
+    "protected-pcie": {
+      "cc_feature": "disabled",
+      "dev_tools_mode": "off",
+      "environment": "prod",
+      "multi_gpu_mode": "protected-pcie"
+    }
+  },
+  "records": {
+    "none": {
+      "multi_gpu_mode": "none",
+      "nvswitch_count": 0
+    },
+    "nvle": {
+      "multi_gpu_mode": "nvle",
+      "nvswitch_count": 0
+    },
+    "protected-pcie": {
+      "multi_gpu_mode": "protected-pcie",
+      "nvswitch_count": 4
+    }
+  },
+  "schema": "chutes.gpu-guest-cc-state-vectors",
+  "vectors": [
+    {
+      "api": "accept",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": null,
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "none",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "none-compliant",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 0
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "accepted",
+      "record": "none"
+    },
+    {
+      "api": "accept",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": null,
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "ready",
+        "multi_gpu_mode": "none",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "none-compliant-ready",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 1,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 0
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "accepted",
+      "record": "none"
+    },
+    {
+      "api": "accept",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-0200-4e1c-9a7d-000000000001",
+        "GPU-00000002-0200-4e1c-9a7d-000000000002",
+        "GPU-00000003-0200-4e1c-9a7d-000000000003",
+        "GPU-00000004-0200-4e1c-9a7d-000000000004",
+        "GPU-00000005-0200-4e1c-9a7d-000000000005",
+        "GPU-00000006-0200-4e1c-9a7d-000000000006",
+        "GPU-00000007-0200-4e1c-9a7d-000000000007",
+        "GPU-00000008-0200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": null,
+      "document": {
+        "cc_feature": "disabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "protected-pcie-compliant",
+      "nscq": {
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ]
+      },
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 1
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "accepted",
+      "record": "protected-pcie"
+    },
+    {
+      "api": "accept",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-b200-4e1c-9a7d-000000000001",
+        "GPU-00000002-b200-4e1c-9a7d-000000000002",
+        "GPU-00000003-b200-4e1c-9a7d-000000000003",
+        "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "GPU-00000005-b200-4e1c-9a7d-000000000005",
+        "GPU-00000006-b200-4e1c-9a7d-000000000006",
+        "GPU-00000007-b200-4e1c-9a7d-000000000007",
+        "GPU-00000008-b200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": null,
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "nvle",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "nvle-compliant",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": {
+          "GPU-00000001-b200-4e1c-9a7d-000000000001": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000002-b200-4e1c-9a7d-000000000002": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000003-b200-4e1c-9a7d-000000000003": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000004-b200-4e1c-9a7d-000000000004": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000005-b200-4e1c-9a7d-000000000005": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000006-b200-4e1c-9a7d-000000000006": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000007-b200-4e1c-9a7d-000000000007": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000008-b200-4e1c-9a7d-000000000008": {
+            "isNvleEnabled": 1
+          }
+        },
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 2
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "accepted",
+      "record": "nvle"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": {
+        "key": "dev_tools_mode",
+        "nvml": 1
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "on",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "none",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "none-dev-tools-on",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 1,
+          "environment": 2,
+          "multiGpuMode": 0
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 1,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "none"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": {
+        "key": "cc_feature",
+        "nvml": 0
+      },
+      "document": {
+        "cc_feature": "disabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "none",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "none-cc-feature-disabled",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 0
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "none"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": {
+        "key": "environment",
+        "nvml": 1
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "sim",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "none",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "none-environment-sim",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 1,
+          "multiGpuMode": 0
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 1
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "none"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": {
+        "key": "environment",
+        "nvml": 0
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "unavailable",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "none",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "none-environment-unavailable",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 0,
+          "multiGpuMode": 0
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 0
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "none"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": {
+        "key": "multi_gpu_mode",
+        "nvml": 1
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "none-multi-gpu-mode-protected-pcie",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 1
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "none"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": {
+        "key": "cc_feature",
+        "nvml": 0
+      },
+      "document": {
+        "cc_feature": "disabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "none-protected-pcie-posture",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 1
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "none"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": {
+        "key": "multi_gpu_mode",
+        "nvml": 2
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "nvle",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "none-nvle-posture",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 2
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "none"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": {
+        "key": "environment",
+        "nvml": 7
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "unknown",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "none",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "none-unknown-environment",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 7,
+          "multiGpuMode": 0
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 7
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "none"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": {
+        "key": "cc_feature",
+        "nvml": 4
+      },
+      "document": {
+        "cc_feature": "unknown",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "none",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "none-unknown-cc-feature",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 4,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 0
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 4,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "none"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": {
+        "key": "dev_tools_mode",
+        "nvml": 9
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "unknown",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "none",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "none-unknown-dev-tools-mode",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 9,
+          "environment": 2,
+          "multiGpuMode": 0
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 9,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "none"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": {
+        "key": "multi_gpu_mode",
+        "nvml": 3
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "unknown",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "none-unknown-multi-gpu-mode",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 3
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "none"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": {
+        "key": "gpus_ready_state",
+        "nvml": 5
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "unknown",
+        "multi_gpu_mode": "none",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "none-unknown-ready-state",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 5,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 0
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "none"
+    },
+    {
+      "api": null,
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": {
+        "call": "nvmlSystemGetConfComputeSettings",
+        "return": 25
+      },
+      "document": null,
+      "name": "none-settings-nonzero-return-zeroed-struct",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": null,
+        "settings_return": 25,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-read",
+      "record": "none"
+    },
+    {
+      "api": null,
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": {
+        "call": "nvmlSystemGetConfComputeSettings",
+        "field": "ccFeature"
+      },
+      "document": null,
+      "name": "none-settings-state-disagreement",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 0
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-read",
+      "record": "none"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-6000-4e1c-9a7d-000000000001"
+      ],
+      "deviation": {
+        "count": 1,
+        "key": "nvswitches"
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "none",
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          }
+        ],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "none-with-a-switch",
+      "nscq": null,
+      "nvle": null,
+      "nvml": null,
+      "outcome": "refused-posture",
+      "record": "none"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-0200-4e1c-9a7d-000000000001",
+        "GPU-00000002-0200-4e1c-9a7d-000000000002",
+        "GPU-00000003-0200-4e1c-9a7d-000000000003",
+        "GPU-00000004-0200-4e1c-9a7d-000000000004",
+        "GPU-00000005-0200-4e1c-9a7d-000000000005",
+        "GPU-00000006-0200-4e1c-9a7d-000000000006",
+        "GPU-00000007-0200-4e1c-9a7d-000000000007",
+        "GPU-00000008-0200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "key": "cc_feature",
+        "nvml": 1
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "protected-pcie-cc-feature-enabled",
+      "nscq": {
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ]
+      },
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 1
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "protected-pcie"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-0200-4e1c-9a7d-000000000001",
+        "GPU-00000002-0200-4e1c-9a7d-000000000002",
+        "GPU-00000003-0200-4e1c-9a7d-000000000003",
+        "GPU-00000004-0200-4e1c-9a7d-000000000004",
+        "GPU-00000005-0200-4e1c-9a7d-000000000005",
+        "GPU-00000006-0200-4e1c-9a7d-000000000006",
+        "GPU-00000007-0200-4e1c-9a7d-000000000007",
+        "GPU-00000008-0200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "key": "dev_tools_mode",
+        "nvml": 1
+      },
+      "document": {
+        "cc_feature": "disabled",
+        "dev_tools_mode": "on",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "protected-pcie-dev-tools-on",
+      "nscq": {
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ]
+      },
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 0,
+          "devToolsMode": 1,
+          "environment": 2,
+          "multiGpuMode": 1
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 0,
+          "devToolsMode": 1,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "protected-pcie"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-0200-4e1c-9a7d-000000000001",
+        "GPU-00000002-0200-4e1c-9a7d-000000000002",
+        "GPU-00000003-0200-4e1c-9a7d-000000000003",
+        "GPU-00000004-0200-4e1c-9a7d-000000000004",
+        "GPU-00000005-0200-4e1c-9a7d-000000000005",
+        "GPU-00000006-0200-4e1c-9a7d-000000000006",
+        "GPU-00000007-0200-4e1c-9a7d-000000000007",
+        "GPU-00000008-0200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "nvswitch": "SWX-00000002-5a19-4c0d-8e21-000000000002",
+        "tnvl_status": -1
+      },
+      "document": {
+        "cc_feature": "disabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": -1,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "protected-pcie-switch-tnvl-unknown",
+      "nscq": {
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": -1,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ]
+      },
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 1
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "protected-pcie"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-0200-4e1c-9a7d-000000000001",
+        "GPU-00000002-0200-4e1c-9a7d-000000000002",
+        "GPU-00000003-0200-4e1c-9a7d-000000000003",
+        "GPU-00000004-0200-4e1c-9a7d-000000000004",
+        "GPU-00000005-0200-4e1c-9a7d-000000000005",
+        "GPU-00000006-0200-4e1c-9a7d-000000000006",
+        "GPU-00000007-0200-4e1c-9a7d-000000000007",
+        "GPU-00000008-0200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "nvswitch": "SWX-00000002-5a19-4c0d-8e21-000000000002",
+        "tnvl_status": 0
+      },
+      "document": {
+        "cc_feature": "disabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 0,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "protected-pcie-switch-tnvl-disabled",
+      "nscq": {
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 0,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ]
+      },
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 1
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "protected-pcie"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-0200-4e1c-9a7d-000000000001",
+        "GPU-00000002-0200-4e1c-9a7d-000000000002",
+        "GPU-00000003-0200-4e1c-9a7d-000000000003",
+        "GPU-00000004-0200-4e1c-9a7d-000000000004",
+        "GPU-00000005-0200-4e1c-9a7d-000000000005",
+        "GPU-00000006-0200-4e1c-9a7d-000000000006",
+        "GPU-00000007-0200-4e1c-9a7d-000000000007",
+        "GPU-00000008-0200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "nvswitch": "SWX-00000002-5a19-4c0d-8e21-000000000002",
+        "tnvl_status": 1
+      },
+      "document": {
+        "cc_feature": "disabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 1,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "protected-pcie-switch-tnvl-enabled",
+      "nscq": {
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 1,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ]
+      },
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 1
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "protected-pcie"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-0200-4e1c-9a7d-000000000001",
+        "GPU-00000002-0200-4e1c-9a7d-000000000002",
+        "GPU-00000003-0200-4e1c-9a7d-000000000003",
+        "GPU-00000004-0200-4e1c-9a7d-000000000004",
+        "GPU-00000005-0200-4e1c-9a7d-000000000005",
+        "GPU-00000006-0200-4e1c-9a7d-000000000006",
+        "GPU-00000007-0200-4e1c-9a7d-000000000007",
+        "GPU-00000008-0200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "nvswitch": "SWX-00000002-5a19-4c0d-8e21-000000000002",
+        "tnvl_status": 2
+      },
+      "document": {
+        "cc_feature": "disabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 2,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "protected-pcie-switch-tnvl-failure",
+      "nscq": {
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 2,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ]
+      },
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 1
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "protected-pcie"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-0200-4e1c-9a7d-000000000001",
+        "GPU-00000002-0200-4e1c-9a7d-000000000002",
+        "GPU-00000003-0200-4e1c-9a7d-000000000003",
+        "GPU-00000004-0200-4e1c-9a7d-000000000004",
+        "GPU-00000005-0200-4e1c-9a7d-000000000005",
+        "GPU-00000006-0200-4e1c-9a7d-000000000006",
+        "GPU-00000007-0200-4e1c-9a7d-000000000007",
+        "GPU-00000008-0200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "count": 3,
+        "key": "nvswitches"
+      },
+      "document": {
+        "cc_feature": "disabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          }
+        ],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "protected-pcie-three-switches",
+      "nscq": {
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          }
+        ]
+      },
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 1
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "protected-pcie"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-0200-4e1c-9a7d-000000000001",
+        "GPU-00000002-0200-4e1c-9a7d-000000000002",
+        "GPU-00000003-0200-4e1c-9a7d-000000000003",
+        "GPU-00000004-0200-4e1c-9a7d-000000000004",
+        "GPU-00000005-0200-4e1c-9a7d-000000000005",
+        "GPU-00000006-0200-4e1c-9a7d-000000000006",
+        "GPU-00000007-0200-4e1c-9a7d-000000000007",
+        "GPU-00000008-0200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "duplicate": "SWX-00000001-5a19-4c0d-8e21-000000000001",
+        "key": "nvswitches"
+      },
+      "document": {
+        "cc_feature": "disabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          }
+        ],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "protected-pcie-duplicate-switch-uuid",
+      "nscq": {
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          }
+        ]
+      },
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 1
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "protected-pcie"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-0200-4e1c-9a7d-000000000001",
+        "GPU-00000002-0200-4e1c-9a7d-000000000002",
+        "GPU-00000003-0200-4e1c-9a7d-000000000003",
+        "GPU-00000004-0200-4e1c-9a7d-000000000004",
+        "GPU-00000005-0200-4e1c-9a7d-000000000005",
+        "GPU-00000006-0200-4e1c-9a7d-000000000006",
+        "GPU-00000007-0200-4e1c-9a7d-000000000007",
+        "GPU-00000008-0200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "key": "cc_feature",
+        "nvml": 1
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "none",
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "protected-pcie-none-posture-with-switches",
+      "nscq": {
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ]
+      },
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 0
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "protected-pcie"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-0200-4e1c-9a7d-000000000001",
+        "GPU-00000002-0200-4e1c-9a7d-000000000002",
+        "GPU-00000003-0200-4e1c-9a7d-000000000003",
+        "GPU-00000004-0200-4e1c-9a7d-000000000004",
+        "GPU-00000005-0200-4e1c-9a7d-000000000005",
+        "GPU-00000006-0200-4e1c-9a7d-000000000006",
+        "GPU-00000007-0200-4e1c-9a7d-000000000007",
+        "GPU-00000008-0200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "key": "cc_feature",
+        "nvml": 1
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "nvle",
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "protected-pcie-nvle-posture",
+      "nscq": {
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000002-5a19-4c0d-8e21-000000000002"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000003-5a19-4c0d-8e21-000000000003"
+          },
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000004-5a19-4c0d-8e21-000000000004"
+          }
+        ]
+      },
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 2
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "protected-pcie"
+    },
+    {
+      "api": null,
+      "claimed_gpu_uuids": [
+        "GPU-00000001-0200-4e1c-9a7d-000000000001",
+        "GPU-00000002-0200-4e1c-9a7d-000000000002",
+        "GPU-00000003-0200-4e1c-9a7d-000000000003",
+        "GPU-00000004-0200-4e1c-9a7d-000000000004",
+        "GPU-00000005-0200-4e1c-9a7d-000000000005",
+        "GPU-00000006-0200-4e1c-9a7d-000000000006",
+        "GPU-00000007-0200-4e1c-9a7d-000000000007",
+        "GPU-00000008-0200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "call": "chutes-nvswitch-state"
+      },
+      "document": null,
+      "name": "protected-pcie-switch-reader-failure",
+      "nscq": {
+        "error": "chutes-nvswitch-state exited 1"
+      },
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": null,
+        "settings": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 1
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-read",
+      "record": "protected-pcie"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-b200-4e1c-9a7d-000000000001",
+        "GPU-00000002-b200-4e1c-9a7d-000000000002",
+        "GPU-00000003-b200-4e1c-9a7d-000000000003",
+        "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "GPU-00000005-b200-4e1c-9a7d-000000000005",
+        "GPU-00000006-b200-4e1c-9a7d-000000000006",
+        "GPU-00000007-b200-4e1c-9a7d-000000000007",
+        "GPU-00000008-b200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "key": "multi_gpu_mode",
+        "nvml": 0
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "none",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "nvle-multi-gpu-mode-none",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": {
+          "GPU-00000001-b200-4e1c-9a7d-000000000001": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000002-b200-4e1c-9a7d-000000000002": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000003-b200-4e1c-9a7d-000000000003": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000004-b200-4e1c-9a7d-000000000004": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000005-b200-4e1c-9a7d-000000000005": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000006-b200-4e1c-9a7d-000000000006": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000007-b200-4e1c-9a7d-000000000007": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000008-b200-4e1c-9a7d-000000000008": {
+            "isNvleEnabled": 1
+          }
+        },
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 0
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "nvle"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-b200-4e1c-9a7d-000000000001",
+        "GPU-00000002-b200-4e1c-9a7d-000000000002",
+        "GPU-00000003-b200-4e1c-9a7d-000000000003",
+        "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "GPU-00000005-b200-4e1c-9a7d-000000000005",
+        "GPU-00000006-b200-4e1c-9a7d-000000000006",
+        "GPU-00000007-b200-4e1c-9a7d-000000000007",
+        "GPU-00000008-b200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "key": "multi_gpu_mode",
+        "nvml": 1
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "nvle-multi-gpu-mode-protected-pcie",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": {
+          "GPU-00000001-b200-4e1c-9a7d-000000000001": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000002-b200-4e1c-9a7d-000000000002": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000003-b200-4e1c-9a7d-000000000003": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000004-b200-4e1c-9a7d-000000000004": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000005-b200-4e1c-9a7d-000000000005": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000006-b200-4e1c-9a7d-000000000006": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000007-b200-4e1c-9a7d-000000000007": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000008-b200-4e1c-9a7d-000000000008": {
+            "isNvleEnabled": 1
+          }
+        },
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 1
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "nvle"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-b200-4e1c-9a7d-000000000001",
+        "GPU-00000002-b200-4e1c-9a7d-000000000002",
+        "GPU-00000003-b200-4e1c-9a7d-000000000003",
+        "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "GPU-00000005-b200-4e1c-9a7d-000000000005",
+        "GPU-00000006-b200-4e1c-9a7d-000000000006",
+        "GPU-00000007-b200-4e1c-9a7d-000000000007",
+        "GPU-00000008-b200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "key": "cc_feature",
+        "nvml": 0
+      },
+      "document": {
+        "cc_feature": "disabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "protected-pcie",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "nvle-protected-pcie-posture",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": {
+          "GPU-00000001-b200-4e1c-9a7d-000000000001": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000002-b200-4e1c-9a7d-000000000002": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000003-b200-4e1c-9a7d-000000000003": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000004-b200-4e1c-9a7d-000000000004": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000005-b200-4e1c-9a7d-000000000005": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000006-b200-4e1c-9a7d-000000000006": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000007-b200-4e1c-9a7d-000000000007": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000008-b200-4e1c-9a7d-000000000008": {
+            "isNvleEnabled": 1
+          }
+        },
+        "settings": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 1
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "nvle"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-b200-4e1c-9a7d-000000000001",
+        "GPU-00000002-b200-4e1c-9a7d-000000000002",
+        "GPU-00000003-b200-4e1c-9a7d-000000000003",
+        "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "GPU-00000005-b200-4e1c-9a7d-000000000005",
+        "GPU-00000006-b200-4e1c-9a7d-000000000006",
+        "GPU-00000007-b200-4e1c-9a7d-000000000007",
+        "GPU-00000008-b200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "key": "cc_feature",
+        "nvml": 0
+      },
+      "document": {
+        "cc_feature": "disabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "nvle",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "nvle-cc-feature-disabled",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": {
+          "GPU-00000001-b200-4e1c-9a7d-000000000001": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000002-b200-4e1c-9a7d-000000000002": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000003-b200-4e1c-9a7d-000000000003": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000004-b200-4e1c-9a7d-000000000004": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000005-b200-4e1c-9a7d-000000000005": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000006-b200-4e1c-9a7d-000000000006": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000007-b200-4e1c-9a7d-000000000007": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000008-b200-4e1c-9a7d-000000000008": {
+            "isNvleEnabled": 1
+          }
+        },
+        "settings": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 2
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 0,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "nvle"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-b200-4e1c-9a7d-000000000001",
+        "GPU-00000002-b200-4e1c-9a7d-000000000002",
+        "GPU-00000003-b200-4e1c-9a7d-000000000003",
+        "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "GPU-00000005-b200-4e1c-9a7d-000000000005",
+        "GPU-00000006-b200-4e1c-9a7d-000000000006",
+        "GPU-00000007-b200-4e1c-9a7d-000000000007",
+        "GPU-00000008-b200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "key": "dev_tools_mode",
+        "nvml": 1
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "on",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "nvle",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "nvle-dev-tools-on",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": {
+          "GPU-00000001-b200-4e1c-9a7d-000000000001": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000002-b200-4e1c-9a7d-000000000002": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000003-b200-4e1c-9a7d-000000000003": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000004-b200-4e1c-9a7d-000000000004": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000005-b200-4e1c-9a7d-000000000005": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000006-b200-4e1c-9a7d-000000000006": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000007-b200-4e1c-9a7d-000000000007": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000008-b200-4e1c-9a7d-000000000008": {
+            "isNvleEnabled": 1
+          }
+        },
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 1,
+          "environment": 2,
+          "multiGpuMode": 2
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 1,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "nvle"
+    },
+    {
+      "api": "refuse",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-b200-4e1c-9a7d-000000000001",
+        "GPU-00000002-b200-4e1c-9a7d-000000000002",
+        "GPU-00000003-b200-4e1c-9a7d-000000000003",
+        "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "GPU-00000005-b200-4e1c-9a7d-000000000005",
+        "GPU-00000006-b200-4e1c-9a7d-000000000006",
+        "GPU-00000007-b200-4e1c-9a7d-000000000007",
+        "GPU-00000008-b200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "count": 1,
+        "key": "nvswitches"
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "nvle",
+        "nvswitches": [
+          {
+            "tnvl_status": 3,
+            "uuid": "SWX-00000001-5a19-4c0d-8e21-000000000001"
+          }
+        ],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "nvle-with-switches",
+      "nscq": null,
+      "nvle": {
+        "GPU-00000001-b200-4e1c-9a7d-000000000001": 1,
+        "GPU-00000002-b200-4e1c-9a7d-000000000002": 1,
+        "GPU-00000003-b200-4e1c-9a7d-000000000003": 1,
+        "GPU-00000004-b200-4e1c-9a7d-000000000004": 1,
+        "GPU-00000005-b200-4e1c-9a7d-000000000005": 1,
+        "GPU-00000006-b200-4e1c-9a7d-000000000006": 1,
+        "GPU-00000007-b200-4e1c-9a7d-000000000007": 1,
+        "GPU-00000008-b200-4e1c-9a7d-000000000008": 1
+      },
+      "nvml": null,
+      "outcome": "refused-posture",
+      "record": "nvle"
+    },
+    {
+      "api": "accept",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-b200-4e1c-9a7d-000000000001",
+        "GPU-00000002-b200-4e1c-9a7d-000000000002",
+        "GPU-00000003-b200-4e1c-9a7d-000000000003",
+        "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "GPU-00000005-b200-4e1c-9a7d-000000000005",
+        "GPU-00000006-b200-4e1c-9a7d-000000000006",
+        "GPU-00000007-b200-4e1c-9a7d-000000000007",
+        "GPU-00000008-b200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "gpu": "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "isNvleEnabled": 0
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "nvle",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "nvle-gpu-nvle-0",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": {
+          "GPU-00000001-b200-4e1c-9a7d-000000000001": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000002-b200-4e1c-9a7d-000000000002": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000003-b200-4e1c-9a7d-000000000003": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000004-b200-4e1c-9a7d-000000000004": {
+            "isNvleEnabled": 0
+          },
+          "GPU-00000005-b200-4e1c-9a7d-000000000005": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000006-b200-4e1c-9a7d-000000000006": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000007-b200-4e1c-9a7d-000000000007": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000008-b200-4e1c-9a7d-000000000008": {
+            "isNvleEnabled": 1
+          }
+        },
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 2
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "nvle"
+    },
+    {
+      "api": "accept",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-b200-4e1c-9a7d-000000000001",
+        "GPU-00000002-b200-4e1c-9a7d-000000000002",
+        "GPU-00000003-b200-4e1c-9a7d-000000000003",
+        "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "GPU-00000005-b200-4e1c-9a7d-000000000005",
+        "GPU-00000006-b200-4e1c-9a7d-000000000006",
+        "GPU-00000007-b200-4e1c-9a7d-000000000007",
+        "GPU-00000008-b200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "gpu": "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "isNvleEnabled": 2
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "nvle",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "nvle-gpu-nvle-2",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": {
+          "GPU-00000001-b200-4e1c-9a7d-000000000001": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000002-b200-4e1c-9a7d-000000000002": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000003-b200-4e1c-9a7d-000000000003": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000004-b200-4e1c-9a7d-000000000004": {
+            "isNvleEnabled": 2
+          },
+          "GPU-00000005-b200-4e1c-9a7d-000000000005": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000006-b200-4e1c-9a7d-000000000006": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000007-b200-4e1c-9a7d-000000000007": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000008-b200-4e1c-9a7d-000000000008": {
+            "isNvleEnabled": 1
+          }
+        },
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 2
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-posture",
+      "record": "nvle"
+    },
+    {
+      "api": null,
+      "claimed_gpu_uuids": [
+        "GPU-00000001-b200-4e1c-9a7d-000000000001",
+        "GPU-00000002-b200-4e1c-9a7d-000000000002",
+        "GPU-00000003-b200-4e1c-9a7d-000000000003",
+        "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "GPU-00000005-b200-4e1c-9a7d-000000000005",
+        "GPU-00000006-b200-4e1c-9a7d-000000000006",
+        "GPU-00000007-b200-4e1c-9a7d-000000000007",
+        "GPU-00000008-b200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "error": "NOT_SUPPORTED",
+        "gpu": "GPU-00000004-b200-4e1c-9a7d-000000000004"
+      },
+      "document": null,
+      "name": "nvle-gpu-not-supported",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": {
+          "GPU-00000001-b200-4e1c-9a7d-000000000001": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000002-b200-4e1c-9a7d-000000000002": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000003-b200-4e1c-9a7d-000000000003": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000004-b200-4e1c-9a7d-000000000004": {
+            "error": "NOT_SUPPORTED"
+          },
+          "GPU-00000005-b200-4e1c-9a7d-000000000005": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000006-b200-4e1c-9a7d-000000000006": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000007-b200-4e1c-9a7d-000000000007": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000008-b200-4e1c-9a7d-000000000008": {
+            "isNvleEnabled": 1
+          }
+        },
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 2
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-read",
+      "record": "nvle"
+    },
+    {
+      "api": null,
+      "claimed_gpu_uuids": [
+        "GPU-00000001-b200-4e1c-9a7d-000000000001",
+        "GPU-00000002-b200-4e1c-9a7d-000000000002",
+        "GPU-00000003-b200-4e1c-9a7d-000000000003",
+        "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "GPU-00000005-b200-4e1c-9a7d-000000000005",
+        "GPU-00000006-b200-4e1c-9a7d-000000000006",
+        "GPU-00000007-b200-4e1c-9a7d-000000000007",
+        "GPU-00000008-b200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "error": "ARGUMENT_VERSION_MISMATCH",
+        "gpu": "GPU-00000004-b200-4e1c-9a7d-000000000004"
+      },
+      "document": null,
+      "name": "nvle-gpu-argument-version-mismatch",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": {
+          "GPU-00000001-b200-4e1c-9a7d-000000000001": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000002-b200-4e1c-9a7d-000000000002": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000003-b200-4e1c-9a7d-000000000003": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000004-b200-4e1c-9a7d-000000000004": {
+            "error": "ARGUMENT_VERSION_MISMATCH"
+          },
+          "GPU-00000005-b200-4e1c-9a7d-000000000005": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000006-b200-4e1c-9a7d-000000000006": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000007-b200-4e1c-9a7d-000000000007": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000008-b200-4e1c-9a7d-000000000008": {
+            "isNvleEnabled": 1
+          }
+        },
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 2
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-read",
+      "record": "nvle"
+    },
+    {
+      "api": null,
+      "claimed_gpu_uuids": [
+        "GPU-00000001-b200-4e1c-9a7d-000000000001",
+        "GPU-00000002-b200-4e1c-9a7d-000000000002",
+        "GPU-00000003-b200-4e1c-9a7d-000000000003",
+        "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "GPU-00000005-b200-4e1c-9a7d-000000000005",
+        "GPU-00000006-b200-4e1c-9a7d-000000000006",
+        "GPU-00000007-b200-4e1c-9a7d-000000000007",
+        "GPU-00000008-b200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "binding": "12.550",
+        "gpu": "GPU-00000001-b200-4e1c-9a7d-000000000001"
+      },
+      "document": null,
+      "name": "nvle-binding-without-nvlink-info",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "12.550",
+        "gpus_ready_state": 0,
+        "nvlink_info": {
+          "GPU-00000001-b200-4e1c-9a7d-000000000001": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000002-b200-4e1c-9a7d-000000000002": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000003-b200-4e1c-9a7d-000000000003": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000004-b200-4e1c-9a7d-000000000004": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000005-b200-4e1c-9a7d-000000000005": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000006-b200-4e1c-9a7d-000000000006": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000007-b200-4e1c-9a7d-000000000007": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000008-b200-4e1c-9a7d-000000000008": {
+            "isNvleEnabled": 1
+          }
+        },
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 2
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-read",
+      "record": "nvle"
+    },
+    {
+      "api": null,
+      "claimed_gpu_uuids": [
+        "GPU-00000001-b200-4e1c-9a7d-000000000001",
+        "GPU-00000002-b200-4e1c-9a7d-000000000002",
+        "GPU-00000003-b200-4e1c-9a7d-000000000003",
+        "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "GPU-00000005-b200-4e1c-9a7d-000000000005",
+        "GPU-00000006-b200-4e1c-9a7d-000000000006",
+        "GPU-00000007-b200-4e1c-9a7d-000000000007",
+        "GPU-00000008-b200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "error": "NOT_FOUND",
+        "gpu": "GPU-00000008-b200-4e1c-9a7d-000000000008"
+      },
+      "document": null,
+      "name": "nvle-unknown-gpu-uuid",
+      "nscq": null,
+      "nvle": null,
+      "nvml": {
+        "binding": "13.580",
+        "gpus_ready_state": 0,
+        "nvlink_info": {
+          "GPU-00000001-b200-4e1c-9a7d-000000000001": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000002-b200-4e1c-9a7d-000000000002": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000003-b200-4e1c-9a7d-000000000003": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000004-b200-4e1c-9a7d-000000000004": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000005-b200-4e1c-9a7d-000000000005": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000006-b200-4e1c-9a7d-000000000006": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000007-b200-4e1c-9a7d-000000000007": {
+            "isNvleEnabled": 1
+          },
+          "GPU-00000008-b200-4e1c-9a7d-000000000008": {
+            "handle_error": "NOT_FOUND"
+          }
+        },
+        "settings": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2,
+          "multiGpuMode": 2
+        },
+        "settings_return": 0,
+        "state": {
+          "ccFeature": 1,
+          "devToolsMode": 0,
+          "environment": 2
+        }
+      },
+      "outcome": "refused-read",
+      "record": "nvle"
+    },
+    {
+      "api": "accept",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-b200-4e1c-9a7d-000000000001",
+        "GPU-00000002-b200-4e1c-9a7d-000000000002",
+        "GPU-00000003-b200-4e1c-9a7d-000000000003",
+        "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "GPU-00000005-b200-4e1c-9a7d-000000000005",
+        "GPU-00000006-b200-4e1c-9a7d-000000000006",
+        "GPU-00000007-b200-4e1c-9a7d-000000000007",
+        "GPU-00000008-b200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "key": "nvle",
+        "missing": [
+          "GPU-00000008-b200-4e1c-9a7d-000000000008"
+        ]
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "nvle",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "nvle-partial-nvle-map",
+      "nscq": null,
+      "nvle": {
+        "GPU-00000001-b200-4e1c-9a7d-000000000001": 1,
+        "GPU-00000002-b200-4e1c-9a7d-000000000002": 1,
+        "GPU-00000003-b200-4e1c-9a7d-000000000003": 1,
+        "GPU-00000004-b200-4e1c-9a7d-000000000004": 1,
+        "GPU-00000005-b200-4e1c-9a7d-000000000005": 1,
+        "GPU-00000006-b200-4e1c-9a7d-000000000006": 1,
+        "GPU-00000007-b200-4e1c-9a7d-000000000007": 1
+      },
+      "nvml": null,
+      "outcome": "refused-posture",
+      "record": "nvle"
+    },
+    {
+      "api": "accept",
+      "claimed_gpu_uuids": [
+        "GPU-00000001-b200-4e1c-9a7d-000000000001",
+        "GPU-00000002-b200-4e1c-9a7d-000000000002",
+        "GPU-00000003-b200-4e1c-9a7d-000000000003",
+        "GPU-00000004-b200-4e1c-9a7d-000000000004",
+        "GPU-00000005-b200-4e1c-9a7d-000000000005",
+        "GPU-00000006-b200-4e1c-9a7d-000000000006",
+        "GPU-00000007-b200-4e1c-9a7d-000000000007",
+        "GPU-00000008-b200-4e1c-9a7d-000000000008"
+      ],
+      "deviation": {
+        "key": "nvle",
+        "missing": [
+          "GPU-00000001-b200-4e1c-9a7d-000000000001",
+          "GPU-00000002-b200-4e1c-9a7d-000000000002",
+          "GPU-00000003-b200-4e1c-9a7d-000000000003",
+          "GPU-00000004-b200-4e1c-9a7d-000000000004",
+          "GPU-00000005-b200-4e1c-9a7d-000000000005",
+          "GPU-00000006-b200-4e1c-9a7d-000000000006",
+          "GPU-00000007-b200-4e1c-9a7d-000000000007",
+          "GPU-00000008-b200-4e1c-9a7d-000000000008"
+        ]
+      },
+      "document": {
+        "cc_feature": "enabled",
+        "dev_tools_mode": "off",
+        "environment": "prod",
+        "gpus_ready_state": "not-ready",
+        "multi_gpu_mode": "nvle",
+        "nvswitches": [],
+        "schema": "chutes.gpu-guest-cc-state",
+        "version": 1
+      },
+      "name": "nvle-empty-nvle-map",
+      "nscq": null,
+      "nvle": {},
+      "nvml": null,
+      "outcome": "refused-posture",
+      "record": "nvle"
+    }
+  ],
+  "version": 1
+}

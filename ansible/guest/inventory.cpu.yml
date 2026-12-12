@@ -1,0 +1,32 @@
+---
+# inventory.cpu.yml: the CPU-only Intel TDX guest image.
+# Use with: ansible-playbook -i inventory.cpu.yml playbooks/cpu-tee-vm.yml
+all:
+  children:
+    vm:
+      hosts: # Dynamically populated by the run-vm role
+    host:
+      hosts:
+        localhost:
+          ansible_connection: local
+
+  vars:
+    ansible_user: "{{ lookup('env', 'USER') }}"
+
+    # --- CPU-only TEE image settings ---
+    cpu_only: true
+    apt_mirror: "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z"
+    tee_type: "tdx"
+    provider: "bare-metal"
+    attestation_standalone: true
+    build_env: "cpu"
+    debug_build: false
+
+    # No SSH key baked in; the build reaches its build VM through run-vm's cloud-init key.
+    guest_ssh_keys: []
+
+    # The measured validator identity (build inputs, never host-supplied).
+    validator_socket_url: "wss://ws.chutes.ai"
+    validator_registry: "registry.chutes.ai"
+    validator: "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+    prime_wait_timeout: 300

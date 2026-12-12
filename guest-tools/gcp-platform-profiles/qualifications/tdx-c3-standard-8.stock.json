@@ -1,0 +1,52 @@
+{
+  "observations": [
+    {
+      "date": "2026-10-03",
+      "image_initial_state": "none",
+      "kind": "study-raw-log",
+      "log_sha256": "edcd5e0373a2d34c4bbbae8887a1ca2326fed881af30a9e10d827fe553f3bcd6",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "gcpred-tdx-2dc7-dbg",
+      "zone": "us-central1-a"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "11dfb71bb2ea1bbcc4c592757b02091608fa03a9d83831ba3e30a615785ce0ba",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-a"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "30bb6bf5428f30df457e3a9b9fae2e4ba4e3eff7a7aa7bc04f33e1ff45b76bce",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-a"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "11dfb71bb2ea1bbcc4c592757b02091608fa03a9d83831ba3e30a615785ce0ba",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-b"
+    },
+    {
+      "date": "2026-10-06",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "30bb6bf5428f30df457e3a9b9fae2e4ba4e3eff7a7aa7bc04f33e1ff45b76bce",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-b"
+    }
+  ],
+  "schema": "chutes.gcp-platform-stock-qualification.v1",
+  "subject": "tdx-c3-standard-8",
+  "subject_sha256": "982f7697a29e82c67f113fc0e5a577e1fc38d9d5cf68405e9c826de27a44d96e"
+}

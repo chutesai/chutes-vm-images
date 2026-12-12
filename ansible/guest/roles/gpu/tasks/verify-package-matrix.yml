@@ -1,0 +1,69 @@
+---
+- name: Read retained NVIDIA driver package matrix
+  ansible.builtin.command:
+    argv:
+      - dpkg-query
+      - --show
+      - '--showformat=${Status}|${Version}'
+      - "{{ item }}"
+  loop: "{{ gpu_required_driver_packages }}"
+  register: retained_nvidia_driver_packages
+  changed_when: false
+
+- name: Verify retained NVIDIA driver package matrix
+  ansible.builtin.assert:
+    that:
+      - item.stdout == "install ok installed|" ~ nvidia_pkg_version
+    fail_msg: >-
+      Final image cleanup changed or removed {{ item.item }}; expected
+      {{ nvidia_pkg_version }}, reported {{ item.stdout | default('missing') }}.
+  loop: "{{ retained_nvidia_driver_packages.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read retained NVIDIA driver support package matrix
+  ansible.builtin.command:
+    argv:
+      - dpkg-query
+      - --show
+      - '--showformat=${Status}|${Version}'
+      - "{{ item.name }}"
+  loop: "{{ gpu_required_driver_support_packages }}"
+  register: retained_nvidia_driver_support_packages
+  changed_when: false
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Verify retained NVIDIA driver support package matrix
+  ansible.builtin.assert:
+    that:
+      - item.stdout == "install ok installed|" ~ item.item.version
+    fail_msg: >-
+      Final image cleanup changed or removed {{ item.item.name }}; expected
+      {{ item.item.version }}, reported {{ item.stdout | default('missing') }}.
+  loop: "{{ retained_nvidia_driver_support_packages.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+
+- name: Read retained NVIDIA Container Toolkit package matrix
+  ansible.builtin.command:
+    argv:
+      - dpkg-query
+      - --show
+      - '--showformat=${Status}|${Version}'
+      - "{{ item }}"
+  loop: "{{ gpu_required_container_packages }}"
+  register: retained_nvidia_container_packages
+  changed_when: false
+
+- name: Verify retained NVIDIA Container Toolkit package matrix
+  ansible.builtin.assert:
+    that:
+      - item.stdout == "install ok installed|" ~ nvidia_container_toolkit_version
+    fail_msg: >-
+      Final image cleanup changed or removed {{ item.item }}; expected
+      {{ nvidia_container_toolkit_version }}, reported
+      {{ item.stdout | default('missing') }}.
+  loop: "{{ retained_nvidia_container_packages.results }}"
+  loop_control:
+    label: "{{ item.item }}"

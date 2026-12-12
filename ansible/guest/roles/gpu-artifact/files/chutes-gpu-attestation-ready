@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+socket=/run/attestation-service/attestation.sock
+attempt=0
+while [ "$attempt" -lt 60 ]; do
+    if [ -S "$socket" ] && \
+       curl --fail --silent --show-error --unix-socket "$socket" \
+            http://localhost/health >/dev/null; then
+        exit 0
+    fi
+    attempt=$((attempt + 1))
+    sleep 1
+done
+echo "attestation service did not become healthy" >&2
+exit 1

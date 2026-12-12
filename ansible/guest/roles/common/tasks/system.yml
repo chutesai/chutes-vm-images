@@ -1,0 +1,402 @@
+---
+- name: Clean sources and proxy
+  block:
+    - name: Remove containerd.io if installed
+      ansible.builtin.apt:
+        name: containerd.io
+        state: absent
+
+    - name: Remove unwanted files in sources.list.d
+      ansible.builtin.find:
+        paths: /etc/apt/sources.list.d
+        patterns:
+          - "*"
+        excludes:
+          - "ubuntu.sources"
+          - "cuda-*.list"
+          - "deadsnakes.list"
+          - "docker.list"
+          - "nvidia-docker-container.list"
+        file_type: file
+      register: apt_files_to_remove
+
+    - name: Delete found files
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      with_items: "{{ apt_files_to_remove.files }}"
+
+    - name: Remove proxy configuration files
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      with_fileglob:
+        - "/etc/apt/apt.conf.d/*proxy*"
+
+    - name: Remove proxy settings from apt.conf
+      ansible.builtin.lineinfile:
+        path: /etc/apt/apt.conf
+        regexp: "{{ item }}"
+        state: absent
+      with_items:
+        - "Acquire::http::Proxy"
+        - "Acquire::https::Proxy"
+      when: ansible_path_apt_conf.stat.exists is defined and ansible_path_apt_conf.stat.exists
+
+    - name: Unset all snap proxy settings
+      ansible.builtin.command: snap unset system {{ item }}
+      loop:
+        - proxy.http
+        - proxy.https
+        - proxy.no-proxy
+      register: snap_unset_result
+      changed_when: true
+      failed_when: false
+
+- name: Select fastest apt mirror
+  ansible.builtin.include_tasks: mirror.yml
+
+- name: Setup system packages
+  block:
+    # The task's status is apt update's: the error mode makes a transient fetch error fail it too (the
+    # same apt binary, so the same binary-scoped apt configuration and update hooks run).
+    - name: Clean and update apt cache
+      ansible.builtin.shell: |
+        apt clean
+        apt -o APT::Update::Error-Mode=any update
+      changed_when: true
+
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Stop and disable ALL unattended upgrade components
+      block:
+        - name: Stop and disable unattended upgrade services and timers
+          ansible.builtin.systemd:
+            name: "{{ item }}"
+            state: stopped
+            enabled: false
+            masked: true  # This prevents them from being started by other services
+          loop:
+            - unattended-upgrades.service
+            - apt-daily.service
+            - apt-daily.timer
+            - apt-daily-upgrade.service
+            - apt-daily-upgrade.timer
+          ignore_errors: true
+          register: service_stops
+
+        # pgrep -x matches the 15-character comm, never the command line (-f would match this shell):
+        # unattended-upgr is unattended-upgrade(-shutdown), apt.systemd.dai is apt.systemd.daily.
+        - name: Wait for processes to actually die
+          ansible.builtin.shell: |
+            timeout=60
+            while [ $timeout -gt 0 ] && pgrep -x "unattended-upgr|apt.systemd.dai" >/dev/null 2>&1; do
+              echo "Waiting for apt processes to terminate..."
+              sleep 2
+              timeout=$((timeout - 2))
+            done
+          changed_when: false
+
+        - name: Remove any stale lock files after killing processes
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: absent
+          loop:
+            - /var/lib/dpkg/lock
+            - /var/lib/dpkg/lock-frontend
+            - /var/cache/apt/archives/lock
+          ignore_errors: true
+
+    # Optional build-host package cache: a .deb reaches apt's archive directory only when its SHA256 is
+    # the signed index's for its package, version and architecture (apt itself checks only the size).
+    - name: Seed the build guest's package archives from the build-host package cache
+      when: build_apt_cache_dir | default('') | length > 0
+      block:
+        - name: Create a scratch directory for the packed build-host package cache
+          delegate_to: localhost
+          become: false
+          ansible.builtin.tempfile:
+            state: directory
+            prefix: chutes-apt-
+          register: _common_apt_scratch
+
+        - name: Pack the build-host package cache for the build guest
+          delegate_to: localhost
+          become: false
+          ansible.builtin.command:
+            argv:
+              - python3
+              - "{{ playbook_dir }}/../../../guest-tools/scripts/apt-archive-cache.py"
+              - pack
+              - --cache
+              - "{{ build_apt_cache_dir }}"
+              - --output
+              - "{{ _common_apt_scratch.path }}/seed.tar"
+          changed_when: false
+
+        - name: Copy the packed build-host package cache into the build guest
+          ansible.builtin.copy:
+            src: "{{ _common_apt_scratch.path }}/seed.tar"
+            dest: /var/tmp/chutes-apt-seed.tar
+            owner: root
+            group: root
+            mode: '0600'
+
+        - name: Check each cached package archive against the signed index
+          ansible.builtin.command:
+            argv:
+              - python3
+              - -I
+              - -B
+              - "-"
+              - seed
+              - --tar
+              - /var/tmp/chutes-apt-seed.tar
+            stdin: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../../guest-tools/scripts/apt-archive-cache.py') }}"
+          register: _common_apt_seed
+          changed_when: true
+
+        - name: Record the seeded package archives in the build log
+          ansible.builtin.debug:
+            msg: "{{ _common_apt_seed.stdout }}"
+      always:
+        - name: Remove the packed build-host package cache from the build guest
+          ansible.builtin.file:
+            path: /var/tmp/chutes-apt-seed.tar
+            state: absent
+
+        - name: Remove the scratch directory of the packed build-host package cache
+          when: _common_apt_scratch.path is defined
+          delegate_to: localhost
+          become: false
+          ansible.builtin.file:
+            path: "{{ _common_apt_scratch.path }}"
+            state: absent
+
+    - name: Install system packages
+      ansible.builtin.package:
+        name: "{{ system_packages }}"
+        state: present
+
+    - name: Log Ubuntu-specific package installation
+      ansible.builtin.debug:
+        msg: "Installing Ubuntu-specific packages (15-30 min on first run). Monitor via SSH: tail -f /var/log/dpkg.log"
+
+    - name: Install Ubuntu-specific packages
+      ansible.builtin.apt:
+        name:
+          - socat
+          - vim
+          - jq
+          - bc
+          - libclang-dev
+          - npm
+          - clang
+          - libssl-dev
+          - llvm
+          - libudev1
+          - protobuf-compiler
+          - python3
+          - python3-pip
+          - python3-venv
+          - docker.io
+          - docker-compose-v2
+          - build-essential
+          - nginx
+          - redis
+          - iproute2
+          - ffmpeg
+          - rsyslog
+          - libpq-dev
+          - snapd
+          - iputils-ping
+          - systemd-timesyncd
+        update_cache: true
+
+    - name: Set vim as default editor
+      community.general.alternatives:
+        name: editor
+        path: /usr/bin/vim
+        priority: 1
+
+# Every class installs the exact native kernel of its 26.04 line.
+- name: Install the pinned native guest kernel and headers
+  ansible.builtin.apt:
+    name:
+      - "linux-image-{{ guest_native_kernel_release }}={{ guest_native_kernel_version }}"
+      - "linux-headers-{{ guest_native_kernel_release }}={{ guest_native_kernel_version }}"
+    state: present
+    allow_downgrade: true
+
+# A managed bare-metal build boots its line's reproduced bzImage: /boot/vmlinuz-<release> is replaced
+# after a digest check and the official image is diverted outside /boot and every vmlinuz-* glob.
+# GCP and owner builds keep the archive kernel. The dm-verity export re-checks the same lock.
+- name: Replace the managed guest kernel with the locked bzImage
+  when:
+    - (provider | default('')) != 'gcp'
+    - not (chutes_byovm | default(false) | bool)
+  vars:
+    guest_kernel_release_of_class: "{{ guest_native_kernel_release }}"
+    guest_kernel_lock: "{{ lookup('ansible.builtin.file', guest_kernel_lock_path) | from_json }}"
+    guest_kernel_locked_image: "/usr/lib/chutes/kernel-locked/vmlinuz-{{ guest_kernel_release_of_class }}"
+    guest_kernel_diverted_image: "/usr/lib/chutes/kernel-diverted/vmlinuz-{{ guest_kernel_release_of_class }}"
+  block:
+    - name: Require the class's declared kernel build lock and its reproduced bzImage
+      ansible.builtin.assert:
+        that:
+          - guest_kernel_lock.schema == 'chutes.kernel-build-lock.v1'
+          - guest_kernel_lock.status == 'declared'
+          - guest_kernel_lock.expected_sha256 | default('') is match('^[0-9a-f]{64}$')
+          - guest_kernel_lock.line == guest_kernel_release_of_class
+          - guest_kernel_bzimage_src | default('') | length > 0
+        fail_msg: >-
+          {{ guest_kernel_lock_path }} is not the declared kernel build lock of
+          {{ guest_kernel_release_of_class }}, or guest_kernel_bzimage_src is unset: managed kernel
+          replacement refuses an undeclared lock and needs that lock's reproduced bzImage in
+          guest_kernel_bzimage_src.
+
+    - name: Create the locked and diverted kernel directories (outside /boot)
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+      loop:
+        - /usr/lib/chutes/kernel-locked
+        - /usr/lib/chutes/kernel-diverted
+
+    - name: Stage the locked bzImage
+      ansible.builtin.copy:
+        src: "{{ guest_kernel_bzimage_src }}"
+        dest: "{{ guest_kernel_locked_image }}"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Read the staged bzImage's digest
+      ansible.builtin.stat:
+        path: "{{ guest_kernel_locked_image }}"
+        checksum_algorithm: sha256
+        get_checksum: true
+      register: guest_kernel_staged
+
+    - name: Require the staged bzImage to be the lock's declared digest
+      ansible.builtin.assert:
+        that:
+          - guest_kernel_staged.stat.exists
+          - guest_kernel_staged.stat.checksum == guest_kernel_lock.expected_sha256
+        fail_msg: >-
+          The staged bzImage is not the declared digest of {{ guest_kernel_lock_path }}:
+          the managed kernel is not replaced.
+
+    - name: Divert the official kernel image outside /boot
+      ansible.builtin.command:
+        argv:
+          - dpkg-divert
+          - --rename
+          - --divert
+          - "{{ guest_kernel_diverted_image }}"
+          - "/boot/vmlinuz-{{ guest_kernel_release_of_class }}"
+      register: guest_kernel_divert
+      changed_when: "'Adding' in guest_kernel_divert.stdout"
+
+    - name: Install the locked bzImage as the class's /boot/vmlinuz-<release>
+      ansible.builtin.copy:
+        src: "{{ guest_kernel_locked_image }}"
+        dest: "/boot/vmlinuz-{{ guest_kernel_release_of_class }}"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0600"
+
+# Purge Lambda's lambda-* packages from a base image that carries them.
+- name: Check Lambda packages
+  block:
+    - name: Get list of installed lambda packages
+      ansible.builtin.package_facts:
+        manager: apt
+      when: ansible_facts.packages is not defined
+
+    - name: Set fact for lambda packages
+      ansible.builtin.set_fact:
+        lambda_packages_list: >-
+          {{ ansible_facts.packages | dict2items | selectattr('key', 'match', 'lambda') | map(attribute='key') | list }}
+
+    - name: Check if lambda version file exists
+      ansible.builtin.stat:
+        path: /etc/lambda-version
+      register: lambda_version_file
+
+    - name: Check if another lambda package file exists, backup
+      ansible.builtin.stat:
+        path: /etc/systemd/system/lambda-jupyter.service
+      register: lambda_file_backup
+
+    - name: Remove lambda packages
+      ansible.builtin.apt:
+        name: "{{ lambda_packages_list }}"
+        state: absent
+        purge: true
+      when:
+        - lambda_version_file.stat.exists or lambda_file_backup.stat.exists
+        - lambda_packages_list | length > 0
+
+- name: Disable swap
+  block:
+    - name: Disable swap - command
+      ansible.builtin.command: swapoff -a
+      when: swap_disable
+      changed_when: false
+
+    - name: Disable swap - fstab
+      ansible.builtin.replace:
+        path: /etc/fstab
+        regexp: ^([^#].*\sswap\s+.*)$
+        replace: "# \\1"
+      when: swap_disable
+
+- name: Remove default cloud image user accounts
+  ansible.builtin.user:
+    name: "{{ item }}"
+    state: absent
+    remove: true
+  loop:
+    - ubuntu
+    - debian
+    - centos
+    - ec2-user
+    - cloud-user
+  failed_when: false
+
+- name: Configure and ensure time synchronization
+  block:
+    - name: Set timezone
+      community.general.timezone:
+        name: "{{ timezone }}"
+
+    - name: Ensure timesyncd is installed and enabled
+      ansible.builtin.systemd:
+        name: systemd-timesyncd
+        state: started
+        enabled: true
+
+    - name: Configure NTP servers
+      ansible.builtin.lineinfile:
+        path: /etc/systemd/timesyncd.conf
+        regexp: "^#?NTP="
+        line: "NTP=pool.ntp.org"
+
+    - name: Enable NTP time synchronization
+      ansible.builtin.command: timedatectl set-ntp true
+      changed_when: false
+      notify: Restart timesyncd service
+
+    - name: Make sure timesyncd service is enabled
+      ansible.builtin.systemd:
+        name: systemd-timesyncd
+        enabled: true
+        state: started
+      notify: Restart timesyncd service

@@ -1,0 +1,3 @@
+# Measured source of the NVIDIA PCI topology lock, copied to /run/udev/rules.d after coldplug.
+# Vendor-scoped (PCI_ID=10DE:*): virtio hot-adds never match.
+SUBSYSTEM=="pci", ACTION=="add|remove", ENV{PCI_ID}=="10DE:*", RUN+="/usr/local/sbin/chutes-pci-topology-violation"

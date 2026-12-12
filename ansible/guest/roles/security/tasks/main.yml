@@ -1,0 +1,25 @@
+---
+- name: Security hardening
+  tags: security
+  block:
+    - name: Chroot and init hardening
+      ansible.builtin.include_tasks: chroot-hardening.yml
+      tags:
+        - chroot-hardening
+        - init-hardening
+
+    - name: Disable cloud-init
+      ansible.builtin.include_tasks: disable-cloud-init.yml
+      tags:
+        - chroot-hardening
+        - init-hardening
+
+    - name: No plaintext egress (swap, core dumps, container/console logging)
+      ansible.builtin.include_tasks: no-egress.yml
+      tags:
+        - no-egress
+
+    - name: Fail-closed boot hardening
+      ansible.builtin.include_tasks: boot-hardening.yml
+      tags:
+        - boot-hardening

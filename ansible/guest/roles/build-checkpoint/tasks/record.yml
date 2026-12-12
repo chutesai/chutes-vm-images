@@ -1,0 +1,29 @@
+---
+# Only a checkpoint-resumed build (a hit) writes <base>.dev-build-record.json and its .sig, after the
+# in-run provenance signing and with the same key. Not provenance; nothing consumes it.
+- name: Write and sign the dev build record of the checkpoint-resumed build
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - record
+      - --store
+      - "{{ build_checkpoint_store }}"
+      - --key
+      - "{{ build_checkpoint_key }}"
+      - --base
+      - "{{ final_img_path | splitext | first }}"
+      - --version
+      - "{{ vm_version }}"
+      - --signing-key
+      - "{{ provenance_cosign_key_src }}"
+      - --artifact-dir
+      - "{{ gcp_export_dir | default('') }}"
+  register: _build_checkpoint_record
+  changed_when: true
+
+- name: Report the dev build record
+  ansible.builtin.debug:
+    msg: "BUILD-CHECKPOINT record {{ _build_checkpoint_record.stdout }}"

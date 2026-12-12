@@ -1,0 +1,103 @@
+# inventory.sandbox-tdx-gcp-vms.yml — the vms.chutes.ai sandbox component's GCP Model-A Intel TDX
+# sandbox-class image. Built only by
+#   tools/sandbox-image/build.sh --tee tdx --site vms ...
+# which takes no --overlay, --extra-var or --prediction-rows and passes its staged inputs (the
+# CPython archive, the firmware index and the reference build) only as data: everything the image
+# measures about its stack is committed here.
+#
+# inventory.sandbox-tdx-gcp.yml with the sandbox site's identity committed: the validator ss58, its
+# socket, registry and managed-control origins, the trust files the image bakes and the sandbox
+# endpoints (what the identity and sandbox endpoints overlays supply for a dev build). A site build
+# names this file, so cpu-build-identity.py compares the effective identity with these values and
+# records dev_identity false. inventory.sandbox-tdx-gcp.yml keeps chutes production's identity.
+# The own build_env keeps the site build's images apart from the twin's. The release label stays
+# the sandbox class's own (testctl's measurement-name grammar refuses "+").
+#
+# The site identity (the identity commit; the component's public identity
+# record of 2026-10-31): the sandbox validator's hotkey; its socket, registry and managed-control
+# origins on the API VM's VPC address 10.80.0.10; the platform endpoints, which add the
+# component's static address 136.116.60.112 and the member network 10.84.0.0/20; and the public
+# trust files committed under guest-tools/sbx-site-trust/, each named from playbook_dir (which an
+# extra var cannot re-point): the sandbox validator CA, the launch-config public key, the
+# chute-image cosign public key and sandboxd's client certificate. Public halves only.
+#
+# Rebuild deadline 2027-12-02T15:39:40Z: sandboxd's client certificate (sbx-sandboxd-client.crt)
+# is self-signed and expires then. sandboxd pins it as its only TLS trust anchor and OpenSSL
+# enforces its notAfter, so an image built from this identity refuses sandbox_api's handshake
+# from that moment; replacing the certificate means rebuilding the images.
+all:
+  children:
+    vm:
+      hosts:
+    host:
+      hosts:
+        localhost:
+          ansible_connection: local
+          # The sandbox release label: vars/cpu-release.yml's sandbox_release. A host var on
+          # purpose: an inventory host var outranks group_vars/all.yml.
+          vm_version: "1.25.2"
+
+  vars:
+    ansible_user: "{{ lookup('env', 'USER') }}"
+    cpu_only: true
+    apt_mirror: "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z"
+    tee_type: "tdx"
+    provider: "gcp"
+    attestation_standalone: true
+    build_env: "sandbox-gcp-tdx-vms"
+    # No runtime events: sandbox members are verified against their boot-chain RTMR3 and nothing
+    # extends it after boot.
+    chutes_runtime_events: false
+    debug_build: false
+    guest_ssh_keys: []
+    # Measured single-validator identity baked into agent.env by the chutes-agent role:
+    # the control-socket origin and the registry are build inputs, never host-supplied.
+    # The vms.chutes.ai sandbox component's validator.
+    validator_socket_url: "wss://10.80.0.10"
+    validator_registry: "10.80.0.10:5000"
+    validator: "5E5LkmCYAKcndhHw8Pr2WdeQgsBCQCTsM1xUpVaQmBwfrg75"
+    # The managed-control (API) origin, baked into /etc/chutes-agent/managed-control-url.
+    chutes_managed_control_url: "https://10.80.0.10"
+    # The sandbox edge verifies the attested client certificate itself (the role's measured
+    # default, stated here).
+    chutes_send_client_cert_header: false
+    # The trust files the chutes-agent role bakes: the validator CA, the launch-config public key
+    # and the chute-image cosign public key.
+    chutes_validator_ca_src: "{{ playbook_dir }}/../../../guest-tools/sbx-site-trust/sbx-ca.crt"
+    chutes_validator_pubkey_src: "{{ playbook_dir }}/../../../guest-tools/sbx-site-trust/sbx-validator-launch.pub"
+    chutes_cosign_pubkey_src: "{{ playbook_dir }}/../../../guest-tools/sbx-site-trust/sbx-chute-image-cosign.pub"
+    prime_wait_timeout: 300
+    # The sandbox class: the guarded sandbox-node play installs it.
+    sandbox_node: true
+    # The sandbox endpoints the sandbox-node role bakes, and sandboxd's pinned client certificate.
+    sandbox_platform_endpoint_names:
+      - "internal"
+    sandbox_platform_endpoint_cidrs:
+      - "136.116.60.112/32"
+      - "10.80.0.0/20"
+      - "10.84.0.0/20"
+    sandbox_dns_upstreams:
+      - {address: "1.1.1.1", port: 853, server_name: "cloudflare-dns.com"}
+      - {address: "8.8.8.8", port: 853, server_name: "dns.google"}
+    sandbox_mirror_endpoint: "10.80.0.10:5002"
+    sandbox_api_endpoint: "10.80.0.10:9443"
+    chutes_sandbox_client_cert_src: "{{ playbook_dir }}/../../../guest-tools/sbx-site-trust/sbx-sandboxd-client.crt"
+    # As inventory.sandbox-tdx-gcp.yml: 31 GiB <= 64 GiB.
+    verity_scratch_part_mb: 31744
+    # The member shapes, as inventory.sandbox-tdx-gcp.yml: the isolated c3-standard-4 (the boot disk
+    # alone) and the shared c3-standard-8 over the pd1 topology (its scratch data disk attached at
+    # create), whose RTMR0 is predicted over tdx-c3-standard-8-pd1 with the
+    # tdx-c3-standard-8-acpi3-pd1 alternative. One image and one release hold both rows
+    # (cpu-tee-vm.yml, --gcp-topology all); platform-shapes.json lists both. Whether the site offers
+    # shared mode is sandbox_api's SANDBOX_BOUNDARIES, not the image's.
+    gcp_prediction_rows:
+      - "4=c3-standard-4"
+      - "8=c3-standard-8:pd1"
+    # The shared shape's slot ports: slot i's sandboxd listens on 8100 + i, member v2's slots_max 17
+    # (slots 0 to 16); the sandbox-node renderer refuses a range that is not its shapes'.
+    chutes_ingress_slot_tcp: "8100-8116"
+    # A runner TD of this image can be a variant run's runner (TDX), whose model relay takes the
+    # agent TDs' connections on TCP 18443 of its VPC address; the NIC accepts that port from the
+    # member network only (sandbox-api's SANDBOX_MEMBER_NETWORK, one of the platform endpoint
+    # CIDRs above): the sandbox-node role's relay ingress.
+    sandbox_relay_ingress_from: "10.84.0.0/20"

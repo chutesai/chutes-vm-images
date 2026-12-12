@@ -1,0 +1,173 @@
+{
+  "ack_claimed": {
+    "command_id": "1c9e4f6a-2d3b-4e5f-8a71-90b2c3d4e5f6",
+    "host_boot_id": "11111111-2222-3333-4444-555555555555",
+    "host_id": "workload-host-pcie",
+    "lease_generation": 1,
+    "lease_id": "lease-workload-0001",
+    "schema": "chutes.gpu-workload-launch-ack.v1",
+    "slot_instance_id": "slot-3f2e1d0c",
+    "slot_resources": {
+      "external_ports": [
+        30096,
+        30097
+      ],
+      "guest_cid": 103,
+      "qmp_socket_path": "/run/chutes/slots/slot-3f2e1d0c/qmp.sock",
+      "tap_device": "tap-wl3",
+      "vm_ip": "10.7.0.23"
+    },
+    "state": "claimed",
+    "version": 1
+  },
+  "ack_launching": {
+    "command_id": "1c9e4f6a-2d3b-4e5f-8a71-90b2c3d4e5f6",
+    "host_boot_id": "11111111-2222-3333-4444-555555555555",
+    "host_id": "workload-host-pcie",
+    "lease_generation": 1,
+    "lease_id": "lease-workload-0001",
+    "schema": "chutes.gpu-workload-launch-ack.v1",
+    "slot_instance_id": "slot-3f2e1d0c",
+    "slot_resources": {
+      "external_ports": [
+        30096,
+        30097
+      ],
+      "guest_cid": 103,
+      "qmp_socket_path": "/run/chutes/slots/slot-3f2e1d0c/qmp.sock",
+      "tap_device": "tap-wl3",
+      "vm_ip": "10.7.0.23"
+    },
+    "state": "launching",
+    "version": 1
+  },
+  "ack_rejected_boot_generation_mismatch": {
+    "command_id": "1c9e4f6a-2d3b-4e5f-8a71-90b2c3d4e5f6",
+    "host_boot_id": "11111111-2222-3333-4444-555555555555",
+    "host_id": "workload-host-pcie",
+    "lease_generation": 1,
+    "lease_id": "lease-workload-0001",
+    "rejection_reason": "boot-generation-mismatch",
+    "schema": "chutes.gpu-workload-launch-ack.v1",
+    "state": "rejected",
+    "version": 1
+  },
+  "ack_rejected_capacity_generation_not_held": {
+    "command_id": "1c9e4f6a-2d3b-4e5f-8a71-90b2c3d4e5f6",
+    "host_boot_id": "11111111-2222-3333-4444-555555555555",
+    "host_id": "workload-host-pcie",
+    "lease_generation": 1,
+    "lease_id": "lease-workload-0001",
+    "rejection_reason": "capacity-generation-not-held",
+    "schema": "chutes.gpu-workload-launch-ack.v1",
+    "state": "rejected",
+    "version": 1
+  },
+  "command": {
+    "capacity_generation": 11,
+    "claims_envelope": {
+      "claims": {
+        "capability": "gpu_per_workload_td_v1",
+        "capacity_generation": 11,
+        "compute_type": "gpu",
+        "default_volume_id": "volume-workload-1",
+        "descriptor_closure_sha256": "cb55722d514f26b91df24e6a89e69701eb5087a7a1c3e3f04b4a5376286a02f5",
+        "expected_guest_pci_slots": [
+          "0000:81:00.0",
+          "0000:82:00.0"
+        ],
+        "expires_at": "2026-08-24T12:20:00Z",
+        "gpu_bdfs": [
+          "0000:17:00.0",
+          "0000:2a:00.0"
+        ],
+        "gpu_identifiers": [
+          "rtxpro6000",
+          "rtxpro6000"
+        ],
+        "gpu_uuids": [
+          "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+          "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+        ],
+        "host_boot_generation": 3,
+        "host_boot_id": "11111111-2222-3333-4444-555555555555",
+        "host_id": "workload-host-pcie",
+        "host_key_generation": 2,
+        "image_sha256": "5fe9d01ccd9b42d724866f4df2e7cfa2a86bf2acbd00a3edb169523ec6cd9f4b",
+        "image_version": "1.12.0",
+        "initrd_sha256": "e001caf02074fa5f1102ae2f8c9ce9253cc9d105b7e8b46d3b302a40680802de",
+        "isolation_unit_ids": [
+          "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+          "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+        ],
+        "issued_at": "2026-08-24T12:05:00Z",
+        "kernel_measurement_mode": "efi-image-as-is",
+        "kernel_sha256": "01fa822dc2cf6e80c71ce90008eddd51cb1c1f298eb407b9b90566b0a74bcf5d",
+        "launch_nonce": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=",
+        "lease_generation": 1,
+        "lease_id": "lease-workload-0001",
+        "machine_type": "pc-q35-10.2",
+        "management_mode": "platform",
+        "measurement_name": "gpu-platform-tdx-1.12.0-rtxpro6000-8gpu-2gpu-n00",
+        "memory_mib": 229376,
+        "mmio64_mib": 262144,
+        "mode_cmdline_sha256": "7e93bc3683b1e444f194cf7aca7d09b006a3bb7d1467419b27ae17019981f936",
+        "process_incarnation": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+        "profile_contract_sha256": "7e8020befa88990afe9c19dfb0b37e77e9c3603a515a7dfc5298e7299bb279f2",
+        "profile_id": "rtxpro6000-8gpu",
+        "qemu_binary_sha256": "7e5f930a50ca2e51946c61cdd8f39bac9f6bbe8b31b6a1b3a77f6ba288d44c34",
+        "qemu_package_version": "1:10.2.1+ds-1ubuntu4",
+        "release_id": "gpu-release-1-12-0",
+        "release_target_sha256": "8b4e7f26eb3bafb9453ba0cc1079c4ff6416dd71a45bb24105f3af88b0ce3054",
+        "schema": "chutes.gpu-workload-launch-claims.v1",
+        "scratch_gb": 700,
+        "server_id": "gpu-f0e1d2c3b4a5968778695a4b3c2d1e0f",
+        "shape_id": "rtxpro6000-8gpu-2gpu-n00",
+        "snapshot_generation": 6,
+        "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+        "tdvf_sha256": "17dd8a3a42fe3f006ab2116749e8e09310a4ee8793b77046a6fe823be42f4ae3",
+        "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+        "vcpus": 28,
+        "version": 1,
+        "workload_identity": {
+          "allow_external_egress": false,
+          "chute_id": "chute-workload-1",
+          "chute_version": "1.4.2",
+          "chutes_version": "0.5.1",
+          "container_manifest_digest": "sha256:9ba992a21c3052e802840706d3bdfe7f87326e0b394151d64b032edbbace6f95",
+          "container_repository": "registry.chutes.ai/user/chute-image",
+          "disk_gb": 100,
+          "image_id": "image-workload-1",
+          "image_ref": "registry.chutes.ai/user/chute-image:1.4.2",
+          "job_id": "job-workload-1",
+          "job_method": "run_training",
+          "job_ports": [
+            {
+              "port": 8443,
+              "proto": "tcp"
+            }
+          ],
+          "lock_modules": true,
+          "ref_str": "user/chute-image:1.4.2",
+          "schema": "chutes.gpu-platform-workload-identity",
+          "version": 1,
+          "workload_owner": "user-workload-owner"
+        }
+      },
+      "claims_sha256": "77e66b8ffded9ee5925e640de4ccb60fb5b8f159d76b88c97eaa28ac6e16a5f5",
+      "launch_public_key_epoch": 1,
+      "launch_public_key_id": "0e6b5bf8eb5b1039d5eb664480627fa387d56487b7fe6ce63b26becbf112ee98",
+      "schema": "chutes.gpu-signed-workload-launch-claims.v1",
+      "signature": "MEUCIQCxodDcHnyHsuV75oD3lYgLGF8kH9A41paEuR7Ki+2BqQIgG9gpFTcSQnuC9Li9vP0SCQMrpPmS57Q9wckIWYAQHxU=",
+      "version": 1
+    },
+    "command_id": "1c9e4f6a-2d3b-4e5f-8a71-90b2c3d4e5f6",
+    "host_id": "workload-host-pcie",
+    "lease_generation": 1,
+    "lease_id": "lease-workload-0001",
+    "schema": "chutes.gpu-workload-launch-command.v1",
+    "version": 1
+  },
+  "schema": "chutes.gpu-workload-launch-command-fixtures.v1",
+  "version": 1
+}

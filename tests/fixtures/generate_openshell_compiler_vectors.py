@@ -1,0 +1,1 @@
+../../external/chutes-sandbox-runtime/tests/fixtures/generate_openshell_compiler_vectors.py

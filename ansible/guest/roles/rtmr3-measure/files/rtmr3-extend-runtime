@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Extend TDX RTMR3 after the measured dm-verity root is mounted."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+CONF = Path("/etc/tdx-measure.conf")
+GPU_MANIFEST = Path("/etc/chutes-gpu/rtmr3-paths.json")
+EXPECTED_HASHES = Path("/etc/tdx-rtmr3-expected-hashes")
+EXTENDER = Path("/usr/local/bin/tdx-rtmr-extend")
+RTMR3 = Path("/sys/class/misc/tdx_guest/measurements/rtmr3:sha384")
+CMDLINE = Path("/proc/cmdline")
+SHA384_BYTES = 48
+
+
+def management_mode() -> str:
+    modes = [
+        argument.split("=", 1)[1]
+        for argument in CMDLINE.read_text().split()
+        if argument.startswith("management_mode=")
+    ]
+    if len(modes) != 1 or modes[0] not in {"platform", "miner"}:
+        raise RuntimeError("GPU RTMR3 requires exactly one canonical management mode")
+    return modes[0]
+
+
+def configured_paths() -> list[Path]:
+    if GPU_MANIFEST.is_file():
+        try:
+            document = json.loads(GPU_MANIFEST.read_text(encoding="ascii"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise RuntimeError("GPU RTMR3 path manifest is invalid") from exc
+        if (
+            not isinstance(document, dict)
+            or document.get("schema") != "chutes.gpu-rtmr3-path-manifest"
+        ):
+            raise RuntimeError("GPU RTMR3 path manifest fields are not canonical")
+        mode = management_mode()
+        if document.get("version") == 1:
+            if set(document) != {"schema", "version", "shared", "platform", "miner"}:
+                raise RuntimeError("GPU RTMR3 path manifest fields are not canonical")
+        elif document.get("version") == 2:
+            # The platform-only manifest has no miner measurement list, so a
+            # miner boot powers off instead of measuring an empty mode.
+            if set(document) != {"schema", "version", "shared", "platform"}:
+                raise RuntimeError("GPU RTMR3 path manifest fields are not canonical")
+            if mode != "platform":
+                raise RuntimeError(
+                    "platform-only GPU RTMR3 path manifest admits only "
+                    "management_mode=platform"
+                )
+        else:
+            raise RuntimeError("GPU RTMR3 path manifest fields are not canonical")
+        raw_paths = [*document["shared"], *document[mode]]
+        if not all(
+            isinstance(item, str) and item.startswith("/") for item in raw_paths
+        ) or len(raw_paths) != len(set(raw_paths)):
+            raise RuntimeError(
+                "GPU RTMR3 path manifest contains invalid or duplicate paths"
+            )
+        return [Path(item) for item in raw_paths]
+    if not CONF.is_file():
+        raise RuntimeError(f"measurement config is missing: {CONF}")
+    paths: list[Path] = []
+    for line in CONF.read_text().splitlines():
+        configured = line.split("#", 1)[0].strip()
+        if configured:
+            paths.append(Path(configured))
+    return paths
+
+
+def excluded_dynamic_file(path: Path) -> bool:
+    """Exclude per-boot SSH host keys that are intentionally created after sealing."""
+
+    return path.parent == Path("/etc/ssh") and path.name.startswith("ssh_host_")
+
+
+def configured_files() -> list[Path]:
+    files: list[Path] = []
+    strict = GPU_MANIFEST.is_file()
+    for path in configured_paths():
+        if path.is_symlink():
+            if strict:
+                raise RuntimeError(f"GPU measured path is a symlink: {path}")
+            continue
+        if path.is_dir():
+            children = [
+                child
+                for child in path.rglob("*")
+                if child.is_file()
+                and not child.is_symlink()
+                and not excluded_dynamic_file(child)
+            ]
+            if strict and not children:
+                raise RuntimeError(
+                    f"GPU measured directory has no regular files: {path}"
+                )
+            files.extend(children)
+        elif path.is_file() and not excluded_dynamic_file(path):
+            files.append(path)
+        elif strict:
+            raise RuntimeError(f"required GPU measured path is missing: {path}")
+    result = sorted(set(files), key=str)
+    if not result:
+        raise RuntimeError("measurement config resolves to no regular files")
+    return result
+
+
+def expected_hashes() -> dict[str, str]:
+    if not EXPECTED_HASHES.is_file():
+        raise RuntimeError(f"expected-hash manifest is missing: {EXPECTED_HASHES}")
+    result: dict[str, str] = {}
+    for line in EXPECTED_HASHES.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        fields = line.split()
+        if len(fields) != 2 or not re.fullmatch(r"[0-9a-fA-F]{96}", fields[1]):
+            raise RuntimeError(f"invalid expected-hash entry: {line!r}")
+        result[fields[0]] = fields[1].lower()
+    return result
+
+
+def verity_roothash() -> str:
+    matches = [
+        argument.split("=", 1)[1]
+        for argument in CMDLINE.read_text().split()
+        if argument.startswith("verity.roothash=")
+    ]
+    if len(matches) != 1 or not re.fullmatch(r"[0-9a-fA-F]{64}", matches[0]):
+        raise RuntimeError(
+            "kernel command line must contain one SHA-256 verity.roothash"
+        )
+    return matches[0].lower()
+
+
+def read_rtmr3() -> bytes:
+    value = RTMR3.read_bytes()
+    if len(value) != SHA384_BYTES:
+        raise RuntimeError(f"{RTMR3} returned {len(value)} bytes, expected 48")
+    return value
+
+
+def extend(digest: bytes) -> None:
+    subprocess.run(
+        [str(EXTENDER), "--index", "3", "--data", digest.hex()],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
+def main() -> int:
+    try:
+        files = configured_files()
+        canonical = expected_hashes()
+        current = read_rtmr3()
+        if current != bytes(SHA384_BYTES):
+            raise RuntimeError(
+                f"RTMR3 is not in its initial state: {current.hex().upper()}"
+            )
+
+        for path in files:
+            digest = hashlib.sha384(path.read_bytes()).digest()
+            expected = canonical.get(str(path))
+            if GPU_MANIFEST.is_file() and expected is None:
+                raise RuntimeError(f"GPU measured file has no baked hash: {path}")
+            if expected is not None and digest.hex() != expected:
+                raise RuntimeError(f"canonical measured file changed: {path}")
+            extend(digest)
+            current = hashlib.sha384(current + digest).digest()
+
+        root_digest = hashlib.sha384(verity_roothash().encode("ascii")).digest()
+        extend(root_digest)
+        current = hashlib.sha384(current + root_digest).digest()
+
+        hardware = read_rtmr3()
+        if hardware != current:
+            raise RuntimeError(
+                f"RTMR3 verification failed: expected={current.hex().upper()} "
+                f"hardware={hardware.hex().upper()}"
+            )
+        print(
+            f"RTMR3 extended and verified ({len(files)} files + verity root): "
+            f"{hardware.hex().upper()}"
+        )
+        return 0
+    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        print(f"RTMR3 extension failed: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

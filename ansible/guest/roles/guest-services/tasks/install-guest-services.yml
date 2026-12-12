@@ -1,0 +1,154 @@
+---
+# The apt dependencies and the runtime run in place here unless a pinned-runtime play installed them;
+# the source copies, renderer install and final owner and mode task run in every build.
+- name: Install system dependencies for Python and Git (unless pinned)
+  ansible.builtin.include_tasks: install-guest-services-deps.yml
+  when: not (cpu_pinned_runtime_installed | default(false) | bool)
+
+- name: Create temporary build directory
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: guest-services
+  register: build_dir
+
+# The staging copies travel as one tar; the final recursive task sets every path under
+# /opt/chutes-guest to 0755 root:chutes-guest. The guest virtualenv's lock is src/pyproject.toml and
+# src/poetry.lock (runtime dependencies only), and of each package only its Python package directory
+# is packed (not its README.md, VERSION or pyproject.toml).
+- name: Create a controller directory for the guest source archive
+  delegate_to: localhost
+  become: false
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: guest-source
+  register: guest_source_archive_dir
+
+- name: Pack the root build artifacts and guest source packages on the controller
+  delegate_to: localhost
+  become: false
+  ansible.builtin.command:
+    argv:
+      - tar
+      - --owner=0
+      - --group=0
+      - --numeric-owner
+      - -cf
+      - "{{ guest_source_archive_dir.path }}/guest-source.tar"
+      - -C
+      - "{{ playbook_dir }}/../../../src"
+      - pyproject.toml
+      - poetry.lock
+      - -C
+      - "{{ playbook_dir }}/../../.."
+      - src/chutes-guest-services/chutes_guest_services
+      - src/chutes-guest-common/chutes_guest_common
+      - -C
+      - "{{ playbook_dir }}/../../../guest-tools/scripts"
+      - poetry-lock-requirements.py
+  changed_when: true
+
+- name: Create src directory in build dir
+  ansible.builtin.file:
+    path: "{{ build_dir.path }}/src"
+    state: directory
+
+- name: Copy root build artifacts and guest source packages to temp directory
+  ansible.builtin.unarchive:
+    src: "{{ guest_source_archive_dir.path }}/guest-source.tar"
+    dest: "{{ build_dir.path }}"
+
+- name: Remove the controller's guest source archive
+  delegate_to: localhost
+  become: false
+  ansible.builtin.file:
+    path: "{{ guest_source_archive_dir.path }}"
+    state: absent
+
+- name: Create application directory
+  ansible.builtin.file:
+    path: /opt/chutes-guest
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Create application src directory
+  ansible.builtin.file:
+    path: /opt/chutes-guest/src
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Copy Python package files
+  ansible.builtin.copy:
+    src: "{{ build_dir.path }}/{{ item }}"
+    dest: /opt/chutes-guest/{{ item }}
+    remote_src: yes
+    owner: root
+    group: root
+    mode: preserve
+  loop:
+    - src/chutes-guest-services/
+    - src/chutes-guest-common/
+    - pyproject.toml
+    - poetry.lock
+
+- name: Install locked-requirements renderer
+  ansible.builtin.copy:
+    src: "{{ build_dir.path }}/poetry-lock-requirements.py"
+    dest: /opt/chutes-guest/poetry-lock-requirements.py
+    remote_src: yes
+    owner: root
+    group: root
+    mode: '0755'
+
+# One chmod per batch of paths (-exec ... {} +) over the whole venv.
+- name: Fix directory permissions
+  ansible.builtin.shell: |
+    find /opt/chutes-guest -type d -exec chmod 755 {} +
+    find /opt/chutes-guest -type f -name "*.py" -exec chmod 644 {} +
+  changed_when: false
+
+- name: Install the locked Python runtime and dependencies (unless pinned)
+  ansible.builtin.include_tasks: install-guest-runtime.yml
+  vars:
+    guest_runtime_archive_dir: "{{ build_dir.path }}"
+    guest_runtime_lock_dir: /opt/chutes-guest
+  when: not (cpu_pinned_runtime_installed | default(false) | bool)
+
+- name: Discover virtualenv site-packages
+  ansible.builtin.command:
+    cmd: /opt/chutes-guest/venv/bin/python -c "import site; print(site.getsitepackages()[0])"
+  register: guest_site_packages
+  changed_when: false
+
+- name: Expose measured local source without an unpinned build backend
+  ansible.builtin.copy:
+    dest: "{{ guest_site_packages.stdout }}/chutes-guest-local-source.pth"
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      /opt/chutes-guest/src/chutes-guest-services
+      /opt/chutes-guest/src/chutes-guest-common
+
+- name: Clean up temporary build directory
+  ansible.builtin.file:
+    path: "{{ build_dir.path }}"
+    state: absent
+
+- name: Create the chutes-guest system group
+  group:
+    name: chutes-guest
+    state: present
+    system: yes
+
+- name: Set ownership and permissions for entire application directory
+  ansible.builtin.file:
+    path: /opt/chutes-guest
+    state: directory
+    owner: root
+    group: chutes-guest
+    mode: '0755'
+    recurse: yes

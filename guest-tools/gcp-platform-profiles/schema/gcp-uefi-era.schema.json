@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Google's default PK, KEK, db and dbx values for new instances, each with its sha256; era_sha256 is the sha256 of its canonical JSON.",
+  "properties": {
+    "db": {
+      "additionalProperties": false,
+      "properties": {
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "value": {
+          "pattern": "^(?:[0-9a-f]{2})+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sha256",
+        "value"
+      ],
+      "type": "object"
+    },
+    "dbx": {
+      "additionalProperties": false,
+      "properties": {
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "value": {
+          "pattern": "^(?:[0-9a-f]{2})+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sha256",
+        "value"
+      ],
+      "type": "object"
+    },
+    "era": {
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$",
+      "type": "string"
+    },
+    "kek": {
+      "additionalProperties": false,
+      "properties": {
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "value": {
+          "pattern": "^(?:[0-9a-f]{2})+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sha256",
+        "value"
+      ],
+      "type": "object"
+    },
+    "pk": {
+      "additionalProperties": false,
+      "properties": {
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "value": {
+          "pattern": "^(?:[0-9a-f]{2})+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sha256",
+        "value"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "chutes.gcp-uefi-era.v1"
+    }
+  },
+  "required": [
+    "db",
+    "dbx",
+    "era",
+    "kek",
+    "pk",
+    "schema"
+  ],
+  "title": "GCP UEFI-defaults era",
+  "type": "object"
+}

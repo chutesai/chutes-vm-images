@@ -1,0 +1,14 @@
+{
+  "schema": "chutes.apt-snapshot-inrelease",
+  "snapshots": {
+    "20260901T000000Z": {
+      "inrelease_sha256": {
+        "resolute": "45f95ce276cdba3e41870516a130e03c58b8b7a79e9546b0efe9e526d255740c",
+        "resolute-backports": "e98a1a44dd7ecad90d7c14aba1819498120c7c2eaeca13e98c35188e3d424487",
+        "resolute-security": "d523d71a9a7b38a181c25dda36e22debfe834083ab64f09b41076501f6deca65",
+        "resolute-updates": "4ff1ffc7960c43b26588ec8fb6dadfaea08f6f1a7348e59266050e4856f70f56"
+      }
+    }
+  },
+  "version": 1
+}

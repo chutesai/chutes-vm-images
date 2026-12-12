@@ -1,0 +1,39 @@
+[Unit]
+Description=Chutes sandbox %i OpenShell variant: the TD-local gateway (in the egress netns)
+# Not enabled: the agent starts one instance per OpenShell variant sandbox, after the sandbox's
+# Podman service, and only once it read this unit's environment back with the telemetry setting
+# exactly false (chutes_sandbox.openshell.telemetry).
+Requires=chutes-sandbox-openshell-podman@%i.service
+After=chutes-sandbox-openshell-podman@%i.service
+
+[Service]
+# Exec, so `systemctl start` returns once the gateway binary was exec'd and the agent's telemetry
+# check reads the gateway's own /proc/<MainPID>/environ, not the forked child's.
+Type=exec
+Slice=chutes-control.slice
+# Its only network is the egress netns: its listener is that netns's loopback (sandboxd reaches it
+# by entering the netns), and anything it dials passes the sandbox's resolver and broker.
+NetworkNamespacePath=/run/netns/sbx-%i
+# OpenShell's anonymous telemetry off (the gateway TOML has no key for it); the agent refuses to
+# start the unit unless it reads this back.
+Environment=OPENSHELL_TELEMETRY_ENABLED=false
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=LANG=C.UTF-8
+Environment=HOME=/run/chutes-sandbox/%i/openshell/gateway
+Environment=XDG_STATE_HOME=/run/chutes-sandbox/%i/openshell/gateway/state
+WorkingDirectory=/run/chutes-sandbox/%i/openshell/gateway
+# Its state (the database and the credential store) on the TD's /run: no credential reaches a
+# host-visible disk.
+ExecStart=/opt/chutes-openshell/bin/openshell-gateway --config /run/chutes-sandbox/%i/openshell/gateway/gateway.toml --db-url sqlite:/run/chutes-sandbox/%i/openshell/gateway/gateway.db?mode=rwc
+LimitCORE=0
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectHome=yes
+# The name service it consults is the image's measured one (files and systemd only).
+# The sandbox's OpenShell image store too: the gateway drives the Podman service by its socket only.
+InaccessiblePaths=/run/chutes-agent /etc/attestation-service/certs /sys/kernel/config -/sys/class/misc/tdx_guest -/sys/class/misc/sev-guest -/sys/class/tpm/tpm0 -/sys/class/tpmrm/tpmrm0 /run/chutes-sandbox/%i/openshell/images
+Restart=no
+TimeoutStopSec=30s
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=chutes-sandbox-openshell-gateway

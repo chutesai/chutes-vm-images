@@ -1,0 +1,14 @@
+repo_root: "{{ playbook_dir }}/../../.."
+ubuntu_version: "26.04"
+ubuntu_base_image_url: "https://cloud-images.ubuntu.com/releases/resolute/release-20260823/ubuntu-26.04-server-cloudimg-amd64.img"
+ubuntu_base_image_sha256: "8196be9d7958059cb56c6c75c80fdf6cee8a8885bc149ea791d7db1c7ef93035"
+# Build outputs and run-vm's scratch live under out/ (ignored), never among the sources.
+img_dir: "{{ repo_root }}/out/image"
+# build_env is set in the inventory or role defaults: playbook group_vars would override the inventory.
+final_img_path: "{{ img_dir }}/{{ build_env }}/{{ vm_version }}{{ '-debug' if debug_build | default(false) | bool else '' }}.qcow2"
+base_img_path: "{{ img_dir }}/tdx-guest-ubuntu-{{ ubuntu_version }}.qcow2"
+prepared_img_path: "{{ img_dir }}/{{ build_env }}/{{ vm_version }}-prepared.qcow2"
+gpu_img_path: "{{ img_dir }}/{{ build_env }}/{{ vm_version }}-gpu.qcow2"
+libvirt_image_dir: "/var/lib/libvirt/images"
+build_img_path: "{{ libvirt_image_dir }}/tdx-guest.qcow2"
+vm_name: "tdx-build"

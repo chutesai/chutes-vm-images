@@ -1,0 +1,9 @@
+---
+# The validator ss58 address (each inventory sets its own).
+validator: 5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ
+# Empty: pick the fastest mirror at build time. Set in the inventory to pin one.
+apt_mirror: ""
+# The build-time apt fetch URL (empty: fetch apt_mirror itself): a mirror or cache of the pinned
+# snapshot whose path ends with apt_mirror's /ubuntu/<T>. The seal restores apt_mirror and refuses
+# a root that names its host. Not a build input.
+apt_fetch_base_url: ""

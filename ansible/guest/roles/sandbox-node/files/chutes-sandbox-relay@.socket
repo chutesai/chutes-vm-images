@@ -1,0 +1,9 @@
+[Unit]
+Description=Chutes sandbox %i API relay socket (role runner only)
+
+[Socket]
+# Started by the agent only for a runner TD, before the egress service, which then also
+# receives this listening socket (the fourth; its only route is the measured API endpoint).
+NetworkNamespacePath=/run/netns/sbx-%i
+ListenStream=127.0.0.1:15002
+Service=chutes-sandbox-egress@%i.service

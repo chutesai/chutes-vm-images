@@ -1,0 +1,7 @@
+[Unit]
+Description=Reserved resources for measured Chutes guest control services
+
+[Slice]
+AllowedCPUs=0
+CPUWeight=10000
+MemoryMin=4G

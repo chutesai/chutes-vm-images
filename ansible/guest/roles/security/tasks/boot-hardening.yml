@@ -1,0 +1,210 @@
+---
+# Fail-closed boot hardening, run on every image. A `when:` must default undefined variables
+# (gpu_artifact, chutes_byovm are set only by the GPU inventories and BYOVM playbooks).
+
+# --- 1. Generator masks (all images) ---
+# systemd-debug-generator and systemd-ssh-generator are host-influenced unit sources; mask them.
+# The boot gate refuses any generated or loaded sshd-* unit except the packaged sshd-keygen.service.
+- name: Ensure the systemd generator override directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/system-generators
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Mask the systemd debug and ssh generators on the verity root
+  ansible.builtin.file:
+    path: "/etc/systemd/system-generators/{{ item }}"
+    src: /dev/null
+    state: link
+    force: true
+    follow: false
+    owner: root
+    group: root
+  loop:
+    - systemd-debug-generator
+    - systemd-ssh-generator
+
+# --- 2. Vsock refusal (every image with no AF_VSOCK consumer) ---
+# The complement of the vsock-QGS client condition in roles/attestation-service.
+- name: Refuse the vsock transports on images with no AF_VSOCK consumer
+  ansible.builtin.copy:
+    src: chutes-no-vsock.conf
+    dest: /etc/modprobe.d/chutes-no-vsock.conf
+    owner: root
+    group: root
+    mode: '0644'
+  when: (cpu_only | default(false) | bool) or ((tee_type | default('tdx')) == 'sev-snp')
+
+# --- 3. Measured boot gate (every image) ---
+# chutes-boot-hardening-gate.service powers off on any check in its header; Requires= drop-ins on the
+# secret-bearing units back FailureAction. Enabled, never started, in the build VM.
+- name: Install the boot hardening gate script
+  ansible.builtin.copy:
+    src: chutes-boot-hardening-gate
+    dest: /usr/local/sbin/chutes-boot-hardening-gate
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install the boot hardening gate unit
+  ansible.builtin.copy:
+    src: chutes-boot-hardening-gate.service
+    dest: /etc/systemd/system/chutes-boot-hardening-gate.service
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Create the boot hardening dependency drop-in directories
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.service.d"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - chutes-config-volume
+    - attestation-service
+    - chutes-agent
+
+- name: Require the boot hardening gate before the secret-bearing units
+  ansible.builtin.copy:
+    src: 30-require-boot-hardening.conf
+    dest: "/etc/systemd/system/{{ item }}.service.d/30-require-boot-hardening.conf"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - chutes-config-volume
+    - attestation-service
+    - chutes-agent
+
+# BYOVM images mask the three units above; chutes-vm-boot-gate.service, the owner lifecycle's first
+# unit, carries the drop-in instead and backs the whole lifecycle transitively.
+- name: Create the owner boot-gate dependency drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/chutes-vm-boot-gate.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: chutes_byovm | default(false) | bool
+
+- name: Require the boot hardening gate before the owner lifecycle
+  ansible.builtin.copy:
+    src: 30-require-boot-hardening.conf
+    dest: /etc/systemd/system/chutes-vm-boot-gate.service.d/30-require-boot-hardening.conf
+    owner: root
+    group: root
+    mode: '0644'
+  when: chutes_byovm | default(false) | bool
+
+- name: Enable the boot hardening gate without starting it in the builder
+  ansible.builtin.systemd:
+    name: chutes-boot-hardening-gate.service
+    enabled: true
+    daemon_reload: true
+
+# --- 4. NVIDIA PCI topology lock (both GPU image classes) ---
+# After coldplug, a udev rule powers the guest off on any PCI add/remove of an NVIDIA function (a
+# host re-plug of the GPU); vendor-scoped, so a virtio hot-add never trips it.
+- name: Create the measured PCI topology lock rule directory
+  ansible.builtin.file:
+    path: /etc/chutes-boot-hardening
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: gpu_artifact | default(false) | bool
+
+- name: Install the measured PCI topology lock rule source
+  ansible.builtin.copy:
+    src: pci-topology-lock.rules
+    dest: /etc/chutes-boot-hardening/pci-topology-lock.rules
+    owner: root
+    group: root
+    mode: '0644'
+    directory_mode: '0755'
+  when: gpu_artifact | default(false) | bool
+
+- name: Install the PCI topology lock and violation scripts
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/usr/local/sbin/{{ item }}"
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - chutes-pci-topology-lock
+    - chutes-pci-topology-violation
+  when: gpu_artifact | default(false) | bool
+
+- name: Install the PCI topology lock unit
+  ansible.builtin.copy:
+    src: chutes-pci-topology-lock.service
+    dest: /etc/systemd/system/chutes-pci-topology-lock.service
+    owner: root
+    group: root
+    mode: '0644'
+  when: gpu_artifact | default(false) | bool
+
+- name: Create the platform PCI topology lock drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/chutes-gpu-prerequisites.target.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: (gpu_artifact | default(false) | bool) and not (chutes_byovm | default(false) | bool)
+
+- name: Require the PCI topology lock from the platform GPU prerequisites target
+  ansible.builtin.copy:
+    src: 30-require-pci-topology-lock.conf
+    dest: /etc/systemd/system/chutes-gpu-prerequisites.target.d/30-require-pci-topology-lock.conf
+    owner: root
+    group: root
+    mode: '0644'
+  when: (gpu_artifact | default(false) | bool) and not (chutes_byovm | default(false) | bool)
+
+- name: Create the owner PCI topology lock drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/chutes-vm-guest.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: (gpu_artifact | default(false) | bool) and (chutes_byovm | default(false) | bool)
+
+- name: Require the PCI topology lock from the owner GPU lifecycle
+  ansible.builtin.copy:
+    src: 30-require-pci-topology-lock.conf
+    dest: /etc/systemd/system/chutes-vm-guest.service.d/30-require-pci-topology-lock.conf
+    owner: root
+    group: root
+    mode: '0644'
+  when: (gpu_artifact | default(false) | bool) and (chutes_byovm | default(false) | bool)
+
+- name: Enable the PCI topology lock without starting it in the builder
+  ansible.builtin.systemd:
+    name: chutes-pci-topology-lock.service
+    enabled: true
+    daemon_reload: true
+  when: gpu_artifact | default(false) | bool
+
+# --- 5. Kernel hardening sysctls (every image) ---
+# kexec and unprivileged BPF off (one-way), link/FIFO/regular-file protections at their strictest;
+# the boot gate requires each value.
+- name: Install the kernel hardening sysctls
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-chutes-kernel-hardening.conf
+    content: |
+      kernel.kexec_load_disabled = 1
+      kernel.unprivileged_bpf_disabled = 1
+      fs.protected_symlinks = 1
+      fs.protected_hardlinks = 1
+      fs.protected_regular = 2
+      fs.protected_fifos = 2
+    owner: root
+    group: root
+    mode: '0644'

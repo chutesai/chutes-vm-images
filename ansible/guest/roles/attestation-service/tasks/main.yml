@@ -1,0 +1,31 @@
+---
+- name: Attestation service common setup
+  ansible.builtin.include_tasks: common-setup.yml
+  tags: attestation-service-common
+
+- name: Install TDX quote generator
+  ansible.builtin.include_tasks: install-tdx-quote-generator.yml
+  tags: tdx-quote-generator
+  # Only a TDX GPU image installs the vsock-QGS generator; every other image quotes through configfs-tsm.
+  when: not (cpu_only | default(false)) and ((tee_type | default('tdx')) == 'tdx')
+
+- name: Install attestation-init service
+  ansible.builtin.include_tasks: install-attestation-init-service.yml
+  tags: attestation-service
+
+- name: Install attestation service
+  ansible.builtin.include_tasks: install-attestation-service.yml
+  tags: attestation-service
+
+- name: "Deploy the standalone attestation proxy (owner/verifier allowlist)"
+  ansible.builtin.include_tasks: deploy-standalone-attestation-proxy.yml
+  tags: attestation-proxy
+  when:
+    - attestation_standalone | default(false)
+    - not (attestation_user_facing | default(false))
+
+# Owner images mask the service and serve their own 8443.
+- name: Deploy the managed CPU attestation front (nginx in front of the Unix socket)
+  ansible.builtin.include_tasks: deploy-cpu-attestation-front.yml
+  tags: attestation-proxy
+  when: (attestation_user_facing | default(false)) and not (chutes_byovm | default(false) | bool)

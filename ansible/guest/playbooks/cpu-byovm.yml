@@ -1,0 +1,17 @@
+---
+# The CPU bring-your-own-VM build: cpu-tee-vm.yml with the owner composition (chutes_byovm). The
+# inventory provides the application, launch key, managed CA and platform contract; the owner
+# measures the image with vm-artifact-measure.py and signs it with `chutes vm sign`.
+- name: Build CPU BYOVM with the immutable direct-boot pipeline
+  ansible.builtin.import_playbook: cpu-tee-vm.yml
+  vars:
+    chutes_byovm: true
+    cpu_only: true
+    attestation_standalone: true
+    owner_connect: true
+    chutes_provision_workload_only: true
+    provider: bare-metal
+    storage_node: false
+    gpu: false
+    debug_build: false
+    force_dm_verity: true

@@ -1,0 +1,57 @@
+# GCP Model-A Intel TDX sandbox-class image: the tdx-gcp image plus the sandbox class
+# (sandboxd, the egress service and the start_sandbox hook; roles/sandbox-node). It has no live
+# maintenance access (owner_connect renders false: no provisioning, WireGuard or sshd) and keeps the
+# 8443 quote front (cpu-tee-vm.yml keeps it user facing). Two shapes, one image and one release: the
+# isolated c3-standard-4 (the boot disk alone) and the shared c3-standard-8 (its scratch data disk
+# attached at create, the pd1 topology), one prediction row each. The scratch partition is sized by
+# the task images' disk census (below). GRUB disk-booted and capture-based, as the tdx-gcp image. Use with
+# playbooks/cpu-tee-vm.yml and the sandbox endpoints overlay (sandbox_platform_endpoint_names,
+# sandbox_platform_endpoint_cidrs, sandbox_dns_upstreams, sandbox_mirror_endpoint,
+# chutes_sandbox_client_cert_src).
+all:
+  children:
+    vm:
+      hosts:
+    host:
+      hosts:
+        localhost:
+          ansible_connection: local
+          # The sandbox release label: vars/cpu-release.yml's sandbox_release. A host var on
+          # purpose: an inventory host var outranks group_vars/all.yml.
+          vm_version: "1.25.2"
+
+  vars:
+    ansible_user: "{{ lookup('env', 'USER') }}"
+    cpu_only: true
+    apt_mirror: "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z"
+    tee_type: "tdx"
+    provider: "gcp"
+    attestation_standalone: true
+    build_env: "sandbox-gcp-tdx"
+    # No runtime events: sandbox members are verified against their boot-chain RTMR3 and nothing
+    # extends it after boot.
+    chutes_runtime_events: false
+    debug_build: false
+    guest_ssh_keys: []
+    # Measured single-validator identity baked into agent.env by the chutes-agent role:
+    # the control-socket origin and the registry are build inputs, never host-supplied.
+    validator_socket_url: "wss://ws.chutes.ai"
+    validator_registry: "registry.chutes.ai"
+    validator: "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+    prime_wait_timeout: 300
+    # The sandbox class: the guarded sandbox-node play installs it.
+    sandbox_node: true
+    # Ceil(max(need) / 0.944 * 1.10) GiB with max(need) = 25.747 GiB (seastar: store 15.747 GiB + 10
+    # GiB writable); 31 GiB <= 64 GiB.
+    verity_scratch_part_mb: 31744
+    # The member shapes, in the predictor's row form
+    # (guest-tools/scripts/gcp-predict-measurements.py, VCPUS=MACHINE_TYPE[:TOPOLOGY]): the shared
+    # row names the pd1 topology, so its RTMR0 is predicted over tdx-c3-standard-8-pd1 with the
+    # tdx-c3-standard-8-acpi3-pd1 alternative (both stock-qualified), and the prepared provenance
+    # holds both rows (cpu-tee-vm.yml, --gcp-topology all). platform-shapes.json lists both.
+    gcp_prediction_rows:
+      - "4=c3-standard-4"
+      - "8=c3-standard-8:pd1"
+    # The shared shape's slot ports: slot i's sandboxd listens on 8100 + i, member v2's slots_max 17
+    # (slots 0 to 16); the sandbox-node renderer refuses a range that is not its shapes'.
+    chutes_ingress_slot_tcp: "8100-8116"

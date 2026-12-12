@@ -1,0 +1,59 @@
+[Unit]
+Description=Chutes sandbox service, prepared slot %i (sandboxd; credentials by handoff)
+After=network-online.target
+# Not enabled: the sandbox agent starts one instance per prepared slot of a shared member, named by
+# its slot token slot-<i>-<g>.
+
+[Service]
+# Identical to chutes-sandboxd@.service except for its credentials: there is no LoadCredential=,
+# because the slot's sandbox does not exist when the unit starts. sandboxd signals READY=1 once it
+# listens on the root-only handoff socket /run/chutes-sandbox/slots/<i>/handoff.sock (the slot's
+# waiting state), takes exactly one bundle of the same seven files from the agent (peer uid 0 in
+# chutes-agent.service) and then starts exactly as a cold sandboxd does.
+Type=notify
+NotifyAccess=main
+User=root
+Group=root
+Slice=chutes-control.slice
+Environment=PYTHONPATH=/opt/chutes-sandbox
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_sandboxd --warm %i
+RuntimeDirectory=chutes-sandboxd/%i
+RuntimeDirectoryMode=0700
+# As chutes-sandboxd@.service: the boot key, the agent's state, configfs (so configfs-tsm), the
+# TEE guest devices, the TDX RTMR sysfs directory, the SEV-SNP guest device's sysfs directory and
+# each TPM's sysfs device directory are hidden ("-" ignores an absent path, so one unit serves TDX and SEV-SNP; no PrivateDevices=:
+# podman and the OCI runtimes (runc, runsc) run in this unit's mount namespace).
+InaccessiblePaths=/run/chutes-agent /etc/attestation-service/certs /sys/kernel/config -/dev/sev-guest -/dev/tdx_guest -/dev/tpm0 -/dev/tpmrm0 -/sys/class/misc/tdx_guest -/sys/class/misc/sev-guest -/sys/class/tpm/tpm0 -/sys/class/tpmrm/tpmrm0
+ProtectHome=yes
+PrivateTmp=yes
+LimitCORE=0
+# A gVisor slot's Sentry and gofer run with the rlimits of the podman start that starts them. With a
+# unit's defaults (NOFILE 1024, NPROC 1024 for the slot's one host uid) a gVisor slot fails with
+# EMFILE after about 427 files and the Sentry panics at about 935 host tasks; the slot's pids.max is
+# the bound instead.
+LimitNOFILE=1048576
+LimitNPROC=infinity
+# sandboxd's own memory is bounded (its podman and helpers run in the sandbox's cgroup, not here) by
+# its constants (chutes_sandboxd/memory.py; the role test recomputes it):
+#   the store, 1 GiB charged: its outputs on this unit's tmpfs one byte per byte, its records
+#     charged at their memory cost with what their operations keep                     1024 MiB
+#   MAX_IN_FLIGHT 16 uploads, each one buffer of MAX_BODY_BYTES 64 MiB with its
+#     1 MiB read chunk and 256 KiB feed write                              16 x 65.25 = 1044 MiB
+#   JSON request bodies in hand (2 MiB each, a policy revision 4.5 MiB), at what reading,
+#     parsing and keeping them costs (JSON_MEMORY_BYTES)                                64 MiB
+#   the process with no operation (measured 81-82 MiB)                                  128 MiB
+#   the margin (writes in hand, aiohttp's buffers, the allocator's slack)                 256 MiB
+#                                                                                     = 2516 MiB
+# Outputs go into the store as they arrive and are sent from it, so no read or response holds a
+# body. Past the bound the kernel ends this sandboxd alone (its sandbox fails closed), never the
+# member. A shared slot's sandboxd runs within its share of chutes-control.slice instead: the agent
+# sets its MemoryMax at the slot's start (systemctl set-property --runtime, read back), and its
+# outputs and uploads are on the slot's disk.
+MemoryMax=2516M
+Restart=no
+TimeoutStartSec=60
+TimeoutStopSec=10s
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=chutes-sandboxd

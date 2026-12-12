@@ -1,0 +1,79 @@
+{
+  "schema": "chutes.gpu-workload-lease.v1",
+  "version": 1,
+  "lease_id": "lease-workload-0001",
+  "lease_generation": 1,
+  "state": "reserved",
+  "host_id": "workload-host-pcie",
+  "host_key_generation": 2,
+  "host_boot_id": "11111111-2222-3333-4444-555555555555",
+  "host_boot_generation": 3,
+  "snapshot_generation": 6,
+  "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+  "capacity_generation": 11,
+  "isolation_unit_ids": [
+    "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+    "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+  ],
+  "subset_digest": "11e5a2bff718a4d02b3fe7d56a7e67ee794cac3fdc6fc9ffbec7e9c93a497a7c",
+  "gpu_uuids": [
+    "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+    "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+  ],
+  "gpu_bdfs": [
+    "0000:17:00.0",
+    "0000:2a:00.0"
+  ],
+  "collision_tokens": [
+    {
+      "domain_kind": "fabric",
+      "domain_id": "1c68fa2875ca05139ad5400c6dd5f4f83c7baf10c2cab000da56adeb3c7ac211"
+    },
+    {
+      "domain_kind": "fabric",
+      "domain_id": "9bd9424492e150205af3b95d4116e5edfc991a4ea7c5ac9a901d9b774ef96e6e"
+    },
+    {
+      "domain_kind": "iommu",
+      "domain_id": "20"
+    },
+    {
+      "domain_kind": "iommu",
+      "domain_id": "21"
+    },
+    {
+      "domain_kind": "reset",
+      "domain_id": "pci-reset-0000:17:00.0"
+    },
+    {
+      "domain_kind": "reset",
+      "domain_id": "pci-reset-0000:2a:00.0"
+    },
+    {
+      "domain_kind": "upstream_bridge",
+      "domain_id": "pci-upstream-0000:17:00.0"
+    },
+    {
+      "domain_kind": "upstream_bridge",
+      "domain_id": "pci-upstream-0000:2a:00.0"
+    }
+  ],
+  "profile_id": "rtxpro6000-8gpu",
+  "shape_id": "rtxpro6000-8gpu-2gpu-n00",
+  "vcpus": 28,
+  "memory_mib": 229376,
+  "scratch_gb": 700,
+  "mmio64_mib": 262144,
+  "slot_count": 1,
+  "management_mode": "platform",
+  "compute_type": "gpu",
+  "capability": "gpu_per_workload_td_v1",
+  "workload_owner": "user-workload-owner",
+  "server_id": "gpu-f0e1d2c3b4a5968778695a4b3c2d1e0f",
+  "process_incarnation": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+  "chute_id": "chute-workload-1",
+  "job_id": "job-workload-1",
+  "claims_sha256": "77e66b8ffded9ee5925e640de4ccb60fb5b8f159d76b88c97eaa28ac6e16a5f5",
+  "issued_at": "2026-08-24T12:05:00Z",
+  "expires_at": "2026-08-24T12:20:00Z"
+}

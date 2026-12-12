@@ -1,0 +1,17 @@
+---
+# The development gates read cpu_build_identity.dev_identity and build_checkpoint_admitted; an extra-var
+# of either (or of any _build_checkpoint* helper) outranks the fact, so the tool refuses one. The command
+# reads only Ansible's magic variables and the plugin's names.
+- name: Refuse an extra-var of a fact the development gates read
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ role_path }}/../../../../guest-tools/scripts/build-checkpoint.py"
+      - gate-extra-vars
+    stdin: "{{ {'extra_var_names': lookup('build_checkpoint_cli').extra_var_names} | to_json }}"
+  register: _build_checkpoint_gate
+  changed_when: false
+
+- name: Report the development gate's extra-var check
+  ansible.builtin.debug:
+    msg: "{{ (_build_checkpoint_gate.stdout | from_json).lines }}"

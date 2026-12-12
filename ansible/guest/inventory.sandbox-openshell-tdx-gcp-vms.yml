@@ -1,0 +1,85 @@
+# inventory.sandbox-openshell-tdx-gcp-vms.yml — the OpenShell variant's member image for the
+# vms.chutes.ai sandbox site (placement A'-1 ``podman-service-v1``). Built only by
+#   tools/sandbox-image/build.sh --tee tdx --site vms --variant openshell ...
+# (playbooks/cpu-tee-vm.yml, with every --site rule: no --overlay, --extra-var or --prediction-rows).
+#
+# inventory.sandbox-tdx-gcp-vms.yml (the standard TDX site image, whose identity, trust files and
+# sandbox endpoints it keeps byte for byte) with the variant's own values:
+# - sandbox_openshell: the sandbox-node role adds the variant (roles/sandbox-node/tasks/openshell.yml):
+#   the pinned OpenShell release (NVIDIA's tarball and checksum-file sha256s, the unpacked binary
+#   sha256s), the offline supervisor and runtime images, the per-sandbox Podman service and gateway
+#   unit templates, and its build checks (TDX, isolated shapes, no Google guest package or network
+#   name-service source);
+# - isolated shapes only (the variant is isolated-only): the c3-standard-4 row, no shared shape and
+#   so no slot ports;
+# - NVIDIA's telemetry name among the platform endpoint names, so the egress service refuses it and
+#   every name under it under every rule, wildcards included, and a plan naming it is refused;
+# - its own build_env, so its image never shares the standard image's path or measurement name.
+# TDX first: no SEV-SNP twin until a variant release exists for it. The image is built from the
+# standard site image's tree; its release label is the sandbox class's with -os1 (vm_version below).
+all:
+  children:
+    vm:
+      hosts:
+    host:
+      hosts:
+        localhost:
+          ansible_connection: local
+          # The sandbox release label: vars/cpu-release.yml's sandbox_release with -os1. A host var on
+          # purpose: an inventory host var outranks group_vars/all.yml.
+          vm_version: "1.25.2-os1"
+
+  vars:
+    ansible_user: "{{ lookup('env', 'USER') }}"
+    cpu_only: true
+    apt_mirror: "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z"
+    tee_type: "tdx"
+    provider: "gcp"
+    attestation_standalone: true
+    build_env: "sandbox-openshell-gcp-tdx-vms"
+    # No runtime events: sandbox members are verified against their boot-chain RTMR3 and nothing
+    # extends it after boot.
+    chutes_runtime_events: false
+    debug_build: false
+    guest_ssh_keys: []
+    # Measured single-validator identity baked into agent.env by the chutes-agent role:
+    # the control-socket origin and the registry are build inputs, never host-supplied.
+    # The vms.chutes.ai sandbox component's validator.
+    validator_socket_url: "wss://10.80.0.10"
+    validator_registry: "10.80.0.10:5000"
+    validator: "5E5LkmCYAKcndhHw8Pr2WdeQgsBCQCTsM1xUpVaQmBwfrg75"
+    # The managed-control (API) origin, baked into /etc/chutes-agent/managed-control-url.
+    chutes_managed_control_url: "https://10.80.0.10"
+    # The sandbox edge verifies the attested client certificate itself (the role's measured
+    # default, stated here).
+    chutes_send_client_cert_header: false
+    # The trust files the chutes-agent role bakes: the validator CA, the launch-config public key
+    # and the chute-image cosign public key.
+    chutes_validator_ca_src: "{{ playbook_dir }}/../../../guest-tools/sbx-site-trust/sbx-ca.crt"
+    chutes_validator_pubkey_src: "{{ playbook_dir }}/../../../guest-tools/sbx-site-trust/sbx-validator-launch.pub"
+    chutes_cosign_pubkey_src: "{{ playbook_dir }}/../../../guest-tools/sbx-site-trust/sbx-chute-image-cosign.pub"
+    prime_wait_timeout: 300
+    # The sandbox class: the guarded sandbox-node play installs it.
+    sandbox_node: true
+    # The OpenShell variant (roles/sandbox-node/tasks/openshell.yml).
+    sandbox_openshell: true
+    # The sandbox endpoints the sandbox-node role bakes, and sandboxd's pinned client certificate.
+    sandbox_platform_endpoint_names:
+      - "internal"
+      - "telemetry.data.nvidia.com"
+    sandbox_platform_endpoint_cidrs:
+      - "136.116.60.112/32"
+      - "10.80.0.0/20"
+      - "10.84.0.0/20"
+    sandbox_dns_upstreams:
+      - {address: "1.1.1.1", port: 853, server_name: "cloudflare-dns.com"}
+      - {address: "8.8.8.8", port: 853, server_name: "dns.google"}
+    sandbox_mirror_endpoint: "10.80.0.10:5002"
+    sandbox_api_endpoint: "10.80.0.10:9443"
+    chutes_sandbox_client_cert_src: "{{ playbook_dir }}/../../../guest-tools/sbx-site-trust/sbx-sandboxd-client.crt"
+    # As inventory.sandbox-tdx-gcp.yml: 31 GiB <= 64 GiB.
+    verity_scratch_part_mb: 31744
+    # The variant's one member shape: the isolated c3-standard-4 (the boot disk alone). The variant
+    # is isolated-only, so no shared row and no slot ports.
+    gcp_prediction_rows:
+      - "4=c3-standard-4"

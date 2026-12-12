@@ -1,0 +1,16 @@
+{
+  "observations": [
+    {
+      "date": "2026-10-27",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "834c5624d0ab1a586561b9c50fdde1222e7e8e193e9e05a508c8f1af959bb293",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-a"
+    }
+  ],
+  "schema": "chutes.gcp-platform-stock-qualification.v1",
+  "subject": "tdx-c3-standard-4-acpi2-pd1",
+  "subject_sha256": "31a609a943c3d22ed60ff01ffc2d84b454672351864bcc5f1ccd067bbaa30e3c"
+}

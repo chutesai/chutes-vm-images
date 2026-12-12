@@ -1,0 +1,129 @@
+{
+  "constants": {
+    "context_fields": [
+      "version",
+      "purpose",
+      "server_id",
+      "storage_uuid",
+      "config_id",
+      "job_id",
+      "enrollment_generation",
+      "placement_generation",
+      "attested_spki_sha256",
+      "profile_id",
+      "state",
+      "confirmed_generation",
+      "pinned_identity",
+      "observation"
+    ],
+    "nonce_prefix": "member_volume_nonce:",
+    "observation_fields": [
+      "label",
+      "luks_header_bytes",
+      "luks_header_sha256",
+      "luks_integrity",
+      "luks_uuid",
+      "subsystem"
+    ],
+    "purpose": "member_volume_open",
+    "report_data_protocol": "luks",
+    "unparsed_observation": {
+      "unparsed": true
+    }
+  },
+  "notes": "The member-volume open context, its canonical SHA-256 and the luks report-data slot that commits to it; report_data is slot || sha256(SPKI).",
+  "schema": "chutes.member-volume-context-vectors",
+  "slots_never_accepted": {
+    "commitment_less_luks": "b43c6093e7ec3113188be9b1dfbe3699c0c625fc4171005589ae5aebc667f74d",
+    "public_quote": "9fef7ffb2f23bfe27945c8e1b7bfe1b128ed1c2766e0751a09992b561550dc7f",
+    "untagged_nonce": "c567460a7d079097f48fb9166d3972f4dfca9c44fae5d2c7a4ef5e228fe1aabf"
+  },
+  "vectors": {
+    "continue_initialize": {
+      "context": {
+        "attested_spki_sha256": "51fa21adeea0306437b7882df0aa375c7980ce2c2d3b1a6c5f01d70521481057",
+        "config_id": "config-member-fixture-0002",
+        "confirmed_generation": 0,
+        "enrollment_generation": 2,
+        "job_id": "job-member-fixture-0001",
+        "observation": {
+          "label": "chutes-member-data",
+          "luks_header_bytes": 16777216,
+          "luks_header_sha256": "14c4b5d5e17d9da95222fa20aee07e412abb85dfaacadb1684c3dc3bbe608b90",
+          "luks_integrity": "hmac-sha256",
+          "luks_uuid": "6b0c5c38-6c2f-4ad5-9fa8-4f5c1c1e3a10",
+          "subsystem": "5b0b6c47-0d0c-4e0a-9d6a-3a2b2e4c1f00"
+        },
+        "pinned_identity": null,
+        "placement_generation": 2,
+        "profile_id": "gcp-member-pd-v1",
+        "purpose": "member_volume_open",
+        "server_id": "gcp-4200000000000000026",
+        "state": "uninitialized",
+        "storage_uuid": "5b0b6c47-0d0c-4e0a-9d6a-3a2b2e4c1f00",
+        "version": 1
+      },
+      "context_sha256": "8b8975d3b79c1ee6253e6da0933402c22f37ee69f1604737b268fb23ed9a7be2",
+      "nonce": "70b0ebfc2f9a0d581d2c3e1f4ca258ac24e6b3e70cf763298d8fca5510a878a7",
+      "report_data": "9a1a3451dd25f24f06730d70533bdb1464484ef38521f02bfaae26754805dd0451fa21adeea0306437b7882df0aa375c7980ce2c2d3b1a6c5f01d70521481057",
+      "report_data_slot": "9a1a3451dd25f24f06730d70533bdb1464484ef38521f02bfaae26754805dd04"
+    },
+    "initialize": {
+      "context": {
+        "attested_spki_sha256": "51fa21adeea0306437b7882df0aa375c7980ce2c2d3b1a6c5f01d70521481057",
+        "config_id": "config-member-fixture-0001",
+        "confirmed_generation": 0,
+        "enrollment_generation": 2,
+        "job_id": "job-member-fixture-0001",
+        "observation": null,
+        "pinned_identity": null,
+        "placement_generation": 1,
+        "profile_id": "gcp-member-pd-v1",
+        "purpose": "member_volume_open",
+        "server_id": "gcp-4200000000000000026",
+        "state": "uninitialized",
+        "storage_uuid": "5b0b6c47-0d0c-4e0a-9d6a-3a2b2e4c1f00",
+        "version": 1
+      },
+      "context_sha256": "d307b6a2073c155786e5aebb43edddd068b506d43d83f70977c7940bc8cd4e70",
+      "nonce": "e737efaa4480813fabf9f8a0bdefe36ad43c2ccccb359efe5d2422f8f55df96e",
+      "report_data": "d6e02dc6af6351cd07395fafb6f21a911921fa53cdd1bc5dbe2a21903727c71951fa21adeea0306437b7882df0aa375c7980ce2c2d3b1a6c5f01d70521481057",
+      "report_data_slot": "d6e02dc6af6351cd07395fafb6f21a911921fa53cdd1bc5dbe2a21903727c719"
+    },
+    "open": {
+      "context": {
+        "attested_spki_sha256": "51fa21adeea0306437b7882df0aa375c7980ce2c2d3b1a6c5f01d70521481057",
+        "config_id": "config-member-fixture-0003",
+        "confirmed_generation": 3,
+        "enrollment_generation": 2,
+        "job_id": "job-member-fixture-0001",
+        "observation": {
+          "label": "chutes-member-data",
+          "luks_header_bytes": 16777216,
+          "luks_header_sha256": "14c4b5d5e17d9da95222fa20aee07e412abb85dfaacadb1684c3dc3bbe608b90",
+          "luks_integrity": "hmac-sha256",
+          "luks_uuid": "6b0c5c38-6c2f-4ad5-9fa8-4f5c1c1e3a10",
+          "subsystem": "5b0b6c47-0d0c-4e0a-9d6a-3a2b2e4c1f00"
+        },
+        "pinned_identity": {
+          "luks_header_bytes": 16777216,
+          "luks_header_sha256": "14c4b5d5e17d9da95222fa20aee07e412abb85dfaacadb1684c3dc3bbe608b90",
+          "luks_integrity": "hmac-sha256",
+          "luks_uuid": "6b0c5c38-6c2f-4ad5-9fa8-4f5c1c1e3a10"
+        },
+        "placement_generation": 3,
+        "profile_id": "gcp-member-pd-v1",
+        "purpose": "member_volume_open",
+        "server_id": "gcp-4200000000000000026",
+        "state": "ready",
+        "storage_uuid": "5b0b6c47-0d0c-4e0a-9d6a-3a2b2e4c1f00",
+        "version": 1
+      },
+      "context_sha256": "d58491df2ed09390cf124eaacba2b2082a7d566c0537f604fd805c7a9008287f",
+      "nonce": "c567460a7d079097f48fb9166d3972f4dfca9c44fae5d2c7a4ef5e228fe1aabf",
+      "report_data": "53549aa457d4218594379a18b9789c9aa9fe3b28492703fcbf4f764d4f99408651fa21adeea0306437b7882df0aa375c7980ce2c2d3b1a6c5f01d70521481057",
+      "report_data_slot": "53549aa457d4218594379a18b9789c9aa9fe3b28492703fcbf4f764d4f994086"
+    }
+  },
+  "version": 1
+}

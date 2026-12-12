@@ -1,0 +1,11 @@
+[Unit]
+Description=Owner VM stage 0: secret tmpfs (per-boot TLS key, verified launch, claim state)
+DefaultDependencies=no
+Before=local-fs.target
+Conflicts=umount.target
+
+[Mount]
+What=tmpfs
+Where=/run/chutes-vm
+Type=tmpfs
+Options=mode=0700,nosuid,nodev,noexec,size=16m

@@ -1,0 +1,10 @@
+[Unit]
+Description=Chutes sandbox %i egress sockets (the TD resolver and the broker)
+
+[Socket]
+# Bound inside the sandbox's network namespace before the container starts.
+NetworkNamespacePath=/run/netns/sbx-%i
+ListenDatagram=127.0.0.53:53
+ListenStream=127.0.0.53:53
+ListenStream=127.0.0.1:15001
+Service=chutes-sandbox-egress@%i.service

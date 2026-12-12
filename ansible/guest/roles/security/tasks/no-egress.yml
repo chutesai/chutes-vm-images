@@ -1,0 +1,172 @@
+---
+# no-egress: keep in-TEE data out of host-visible places (swap, core dumps, the serial console).
+
+# debug_logging forwards chute output to the host serial console: debug builds only.
+- name: Refuse debug_logging in a production (non-debug) build
+  ansible.builtin.assert:
+    that:
+      - (not (debug_logging | default(false) | bool)) or (debug_build | default(false) | bool)
+    fail_msg: >-
+      debug_logging forwards user chute logs to the host-visible serial console and must not be set
+      in a production build. Enable it only together with debug_build (a distinct, non-prod
+      measurement), or leave it false.
+
+# --- 1. No swap: in-memory secrets never page out to host-backed swap. ---
+- name: Mask swap.target so swap is never activated
+  ansible.builtin.systemd:
+    name: swap.target
+    masked: true
+    daemon_reload: true
+
+- name: Remove any swap entries from fstab
+  ansible.builtin.replace:
+    path: /etc/fstab
+    regexp: '^[^#].*\bswap\b.*$'
+    replace: ''
+
+# --- 2. No core dumps: a crash must not persist process memory. ---
+- name: Disable core dumps via sysctl
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-chutes-no-coredump.conf
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      # Core dumps could persist in-TEE secrets to host-backed disk; disable entirely.
+      kernel.core_pattern=|/bin/false
+      fs.suid_dumpable=0
+
+# apport.service resets kernel.core_pattern to its root helper and fs.suid_dumpable to 2. It is not
+# purged (ubuntu-server depends on it): its units are masked and chutes-no-coredump.service re-applies
+# the file after it. Owner-VM stage 0 purges apport itself and gets no re-apply unit.
+- name: Find apport's unit links in /etc/systemd/system
+  ansible.builtin.find:
+    paths: /etc/systemd/system
+    patterns: "apport*"
+    file_type: link
+    recurse: true
+  register: security_apport_links
+
+- name: Disable apport's units (remove their links in the .wants/.requires directories)
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ security_apport_links.files | map(attribute='path') | select('match', '^/etc/systemd/system/[^/]+/') | list }}"
+
+- name: Mask apport's units
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}"
+    src: /dev/null
+    state: link
+    force: true
+    follow: false
+    owner: root
+    group: root
+  loop:
+    - apport.service
+    - apport-autoreport.path
+    - apport-autoreport.service
+    - apport-autoreport.timer
+    - apport-coredump-hook@.service
+    - apport-forward.socket
+    - apport-forward@.service
+
+# apport's Python crash hook (sitecustomize.py) writes reports unless /etc/default/apport has
+# enabled=0; an image without apport has no file and none is created.
+- name: Read apport's settings file
+  ansible.builtin.stat:
+    path: /etc/default/apport
+  register: security_apport_default
+
+- name: Turn apport off in its settings file (its Python crash hook and init script)
+  ansible.builtin.lineinfile:
+    path: /etc/default/apport
+    regexp: '^\s*enabled\s*='
+    line: enabled=0
+    create: false
+  when: security_apport_default.stat.exists
+
+- name: Install the unit that re-applies the no-core-dump sysctl last
+  ansible.builtin.copy:
+    src: chutes-no-coredump.service
+    dest: /etc/systemd/system/chutes-no-coredump.service
+    owner: root
+    group: root
+    mode: '0644'
+  when: not (owner_vm_stage0 | default(false) | bool)
+
+- name: Enable the no-core-dump re-apply unit
+  ansible.builtin.systemd:
+    name: chutes-no-coredump.service
+    enabled: true
+    daemon_reload: true
+  when: not (owner_vm_stage0 | default(false) | bool)
+
+- name: Disable core dumps via limits
+  ansible.builtin.copy:
+    dest: /etc/security/limits.d/99-chutes-no-coredump.conf
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      * hard core 0
+      * soft core 0
+
+- name: Ensure systemd-coredump drop-in dir exists
+  ansible.builtin.file:
+    path: /etc/systemd/coredump.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Disable systemd-coredump storage
+  ansible.builtin.copy:
+    dest: /etc/systemd/coredump.conf.d/99-chutes.conf
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      [Coredump]
+      Storage=none
+      ProcessSizeMax=0
+
+# --- 3. Chute output stays inside the VM, never on the host serial console. ---
+- name: Ensure containers config drop-in dir exists
+  ansible.builtin.file:
+    path: /etc/containers/containers.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Route container logs to in-VM files (not journald)
+  ansible.builtin.copy:
+    dest: /etc/containers/containers.conf.d/99-chutes-logs.conf
+    owner: root
+    group: root
+    mode: '0644'
+    # debug_logging (debug builds) routes chute output to journald; the default keeps it on the scratch.
+    content: |
+      [containers]
+      # Chute stdout/stderr stays on the in-VM scratch.
+      log_driver = "{{ 'journald' if debug_logging | default(false) | bool else 'k8s-file' }}"
+
+- name: Ensure journald drop-in dir exists
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Ensure journald does not forward to the host-visible console
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/99-chutes-no-console.conf
+    owner: root
+    group: root
+    mode: '0644'
+    # debug_logging (debug builds) forwards the journal to the serial console; the default never does.
+    content: |
+      [Journal]
+      ForwardToConsole={{ 'yes' if debug_logging | default(false) | bool else 'no' }}

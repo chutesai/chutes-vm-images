@@ -1,0 +1,35 @@
+[Unit]
+Description=Chutes post-attestation provisioning (SSH key + secrets over the attested channel)
+Wants=network-online.target attestation-service-init.service
+After=network-online.target attestation-service-init.service
+Requires=attestation-service-init.service
+# Fail closed: no provisioning without the validator trust anchor (token verification key).
+ConditionPathExists=/etc/chutes-provision/validator.pub
+
+[Service]
+Type=simple
+# Root: owner authorized_keys, the attestation TLS key, and secrets in its private guest-memory tmpfs.
+User=root
+Group=root
+WorkingDirectory=/opt/chutes-provision
+
+Environment="PATH=/opt/chutes-guest/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="VIRTUAL_ENV=/opt/chutes-guest/venv"
+Environment="PYTHONPATH=/opt/chutes-provision"
+EnvironmentFile=/etc/chutes-provision/provision.env
+
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_provision.service
+
+# Consumed token jtis live in /run/chutes-wg/consumed-jtis.json, which survives a service restart, not a reboot.
+Restart=always
+RestartSec=10
+StartLimitInterval=300
+StartLimitBurst=20
+
+# In-VM journal only, never the host serial console.
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=chutes-provision
+
+[Install]
+WantedBy=multi-user.target

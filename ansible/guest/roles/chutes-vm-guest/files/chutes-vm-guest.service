@@ -1,0 +1,20 @@
+[Unit]
+Description=CPU BYOVM identity, readiness, mounts and heartbeat
+Requires=chutes-vm-boot-gate.service chutes-wireguard.service
+After=chutes-vm-boot-gate.service chutes-wireguard.service network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+Environment=PYTHONPATH=/opt/chutes-vm-guest:/opt/chutes-agent:/opt/chutes-provision:/opt/chutes-guest-common
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_vm_guest.service serve
+Restart=no
+ExecStopPost=/bin/sh -c 'if [ "$SERVICE_RESULT" != success ]; then systemctl --no-block poweroff; fi'
+# The default 1024 descriptors let about 1020 idle connections to 8443/8444 exhaust them.
+LimitNOFILE=65536
+UMask=0077
+# The mount manager shares PID 1's mount namespace (no filesystem sandboxing, which would hide its
+# mounts from later units); module loading stays denied.
+CapabilityBoundingSet=~CAP_SYS_MODULE
+SystemCallFilter=~@module
+[Install]
+WantedBy=multi-user.target

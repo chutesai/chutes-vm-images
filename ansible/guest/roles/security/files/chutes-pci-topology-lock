@@ -1,0 +1,26 @@
+#!/bin/bash
+# /usr/local/sbin/chutes-pci-topology-lock: arm the NVIDIA PCI topology lock once the udev coldplug
+# replay has drained, by copying the measured rule into the runtime rules directory.
+set -euo pipefail
+
+RULE_SOURCE=/etc/chutes-boot-hardening/pci-topology-lock.rules
+RULE_DIR=/run/udev/rules.d
+RULE_NAME=99-chutes-pci-topology-lock.rules
+
+if [ "$#" -ne 0 ]; then
+    echo "usage: chutes-pci-topology-lock (no arguments)" >&2
+    exit 2
+fi
+[ -f "$RULE_SOURCE" ] || { echo "chutes-pci-topology-lock: measured rule source missing: $RULE_SOURCE" >&2; exit 1; }
+
+# A queue still busy after 30 s is logged and the lock arms anyway: a queued NVIDIA add then powers
+# off as a host re-plug would, but a slow non-NVIDIA replay must not.
+if ! udevadm settle --timeout=30; then
+    echo "CHUTES-PCI-TOPOLOGY-LOCK: udev queue not drained after 30 s; arming anyway" > /dev/kmsg 2>/dev/null || true
+    echo "chutes-pci-topology-lock: udev queue not drained after 30 s; arming anyway" >&2
+fi
+mkdir -p "$RULE_DIR"
+install -m 0644 -- "$RULE_SOURCE" "$RULE_DIR/$RULE_NAME"
+udevadm control --reload
+echo "CHUTES-PCI-TOPOLOGY-LOCK: armed ($RULE_DIR/$RULE_NAME)" > /dev/kmsg 2>/dev/null || true
+echo "chutes-pci-topology-lock: armed $RULE_DIR/$RULE_NAME"

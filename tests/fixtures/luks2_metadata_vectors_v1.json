@@ -1,0 +1,688 @@
+{
+  "schema": "chutes.luks2-metadata-vectors",
+  "version": 1,
+  "policy": {
+    "expected_offset": 16777216,
+    "hdr_size": 16384,
+    "sector_sizes": [
+      512,
+      4096
+    ],
+    "cipher": "aes-xts-plain64",
+    "key_size_bytes": 64,
+    "max_keyslots": 1,
+    "kdf_types": [
+      "argon2id"
+    ],
+    "label": "chutefs-data"
+  },
+  "binary_header": {
+    "luks_uuid": "6f3e8d2a-1b4c-4d5e-8f90-0a1b2c3d4e5f",
+    "label": "chutefs-data"
+  },
+  "accepted": {
+    "default_luksformat": {
+      "keyslots": {
+        "0": {
+          "type": "luks2",
+          "key_size": 64,
+          "af": {
+            "type": "luks1",
+            "stripes": 4000,
+            "hash": "sha256"
+          },
+          "area": {
+            "type": "raw",
+            "offset": "32768",
+            "size": "258048",
+            "encryption": "aes-xts-plain64",
+            "key_size": 64
+          },
+          "kdf": {
+            "type": "argon2id",
+            "time": 5,
+            "memory": 1048576,
+            "cpus": 4,
+            "salt": "c2FsdC1zYWx0LXNhbHQtc2FsdC1zYWx0LXNhbHQtc2FsdC1zYWx0LXNhbHQtc2FsdC1zYWx0LXNhbHQ="
+          }
+        }
+      },
+      "tokens": {},
+      "segments": {
+        "0": {
+          "type": "crypt",
+          "offset": "16777216",
+          "size": "dynamic",
+          "iv_tweak": "0",
+          "encryption": "aes-xts-plain64",
+          "sector_size": 512
+        }
+      },
+      "digests": {
+        "0": {
+          "type": "pbkdf2",
+          "keyslots": [
+            "0"
+          ],
+          "segments": [
+            "0"
+          ],
+          "hash": "sha256",
+          "iterations": 100000,
+          "salt": "ZGlnZXN0LXNhbHQtZGlnZXN0LXNhbHQtZGlnZXN0LXNhbHQ=",
+          "digest": "ZGlnZXN0LXZhbHVlLWRpZ2VzdC12YWx1ZS1kaWdlc3QtdmFsdWU="
+        }
+      },
+      "config": {
+        "json_size": "12288",
+        "keyslots_size": "16744448"
+      }
+    }
+  },
+  "accepted_integrity": {
+    "note": "LUKS2 authenticated encryption (aes-xts-plain64 + hmac(sha256), 4 KiB sectors) on the on-disk-header geometry; keyslot key_size = 64-byte encryption key + 32-byte integrity key, keyslot area key_size 64",
+    "policy": "STORAGE_INTEGRITY_POLICY",
+    "document": {
+      "keyslots": {
+        "0": {
+          "type": "luks2",
+          "key_size": 96,
+          "af": {
+            "type": "luks1",
+            "stripes": 4000,
+            "hash": "sha256"
+          },
+          "area": {
+            "type": "raw",
+            "offset": "32768",
+            "size": "258048",
+            "encryption": "aes-xts-plain64",
+            "key_size": 64
+          },
+          "kdf": {
+            "type": "argon2id",
+            "time": 5,
+            "memory": 1048576,
+            "cpus": 4,
+            "salt": "c2FsdC1zYWx0LXNhbHQtc2FsdC1zYWx0LXNhbHQtc2FsdC1zYWx0LXNhbHQtc2FsdC1zYWx0LXNhbHQ="
+          }
+        }
+      },
+      "tokens": {},
+      "segments": {
+        "0": {
+          "type": "crypt",
+          "offset": "16777216",
+          "size": "dynamic",
+          "iv_tweak": "0",
+          "encryption": "aes-xts-plain64",
+          "sector_size": 4096,
+          "integrity": {
+            "type": "hmac(sha256)",
+            "journal_encryption": "none",
+            "journal_integrity": "none"
+          }
+        }
+      },
+      "digests": {
+        "0": {
+          "type": "pbkdf2",
+          "keyslots": [
+            "0"
+          ],
+          "segments": [
+            "0"
+          ],
+          "hash": "sha256",
+          "iterations": 100000,
+          "salt": "ZGlnZXN0LXNhbHQtZGlnZXN0LXNhbHQtZGlnZXN0LXNhbHQ=",
+          "digest": "ZGlnZXN0LXZhbHVlLWRpZ2VzdC12YWx1ZS1kaWdlc3QtdmFsdWU="
+        }
+      },
+      "config": {
+        "json_size": "12288",
+        "keyslots_size": "16744448"
+      }
+    }
+  },
+  "accepted_ephemeral_integrity": {
+    "note": "the per-boot detached header (label chutes-ephemeral, pbkdf2 1000 iterations, data segment at offset 0 of the data device)",
+    "policy": "EPHEMERAL_INTEGRITY_POLICY",
+    "label": "chutes-ephemeral",
+    "document": {
+      "keyslots": {
+        "0": {
+          "type": "luks2",
+          "key_size": 96,
+          "af": {
+            "type": "luks1",
+            "stripes": 4000,
+            "hash": "sha256"
+          },
+          "area": {
+            "type": "raw",
+            "offset": "32768",
+            "size": "258048",
+            "encryption": "aes-xts-plain64",
+            "key_size": 64
+          },
+          "kdf": {
+            "type": "pbkdf2",
+            "hash": "sha256",
+            "iterations": 1000,
+            "salt": "ZXBoZW1lcmFsLXNhbHQtZXBoZW1lcmFsLXNhbHQtZXBoZW1lcmFsLXM="
+          }
+        }
+      },
+      "tokens": {},
+      "segments": {
+        "0": {
+          "type": "crypt",
+          "offset": "0",
+          "size": "dynamic",
+          "iv_tweak": "0",
+          "encryption": "aes-xts-plain64",
+          "sector_size": 4096,
+          "integrity": {
+            "type": "hmac(sha256)",
+            "journal_encryption": "none",
+            "journal_integrity": "none"
+          }
+        }
+      },
+      "digests": {
+        "0": {
+          "type": "pbkdf2",
+          "keyslots": [
+            "0"
+          ],
+          "segments": [
+            "0"
+          ],
+          "hash": "sha256",
+          "iterations": 100000,
+          "salt": "ZGlnZXN0LXNhbHQtZGlnZXN0LXNhbHQtZGlnZXN0LXNhbHQ=",
+          "digest": "ZGlnZXN0LXZhbHVlLWRpZ2VzdC12YWx1ZS1kaWdlc3QtdmFsdWU="
+        }
+      },
+      "config": {
+        "json_size": "12288",
+        "keyslots_size": "16744448"
+      }
+    }
+  },
+  "rejected": [
+    {
+      "code": "segment_cipher",
+      "note": "null-cipher data segment behind a genuine keyslot",
+      "set": {
+        "segments.0.encryption": "cipher_null-ecb"
+      }
+    },
+    {
+      "code": "keyslot_area",
+      "note": "null-cipher keyslot area",
+      "set": {
+        "keyslots.0.area.encryption": "cipher_null-ecb"
+      }
+    },
+    {
+      "code": "keyslot_type",
+      "note": "reencrypt keyslot",
+      "set": {
+        "keyslots.0.type": "reencrypt"
+      }
+    },
+    {
+      "code": "segment_type",
+      "note": "linear (plaintext) segment",
+      "set": {
+        "segments.0.type": "linear"
+      }
+    },
+    {
+      "code": "segments_count",
+      "note": "second segment",
+      "set": {
+        "segments.1": {
+          "type": "crypt",
+          "offset": "16777216",
+          "size": "dynamic",
+          "iv_tweak": "0",
+          "encryption": "aes-xts-plain64",
+          "sector_size": 512
+        }
+      }
+    },
+    {
+      "code": "segment_offset",
+      "note": "moved data offset",
+      "set": {
+        "segments.0.offset": "8388608"
+      }
+    },
+    {
+      "code": "segment_sector_size",
+      "note": "foreign sector size",
+      "set": {
+        "segments.0.sector_size": 2048
+      }
+    },
+    {
+      "code": "segment_iv_tweak",
+      "note": "non-zero IV tweak",
+      "set": {
+        "segments.0.iv_tweak": "1"
+      }
+    },
+    {
+      "code": "segment_integrity",
+      "note": "integrity object in a header without an integrity policy",
+      "set": {
+        "segments.0.integrity": {
+          "type": "hmac(sha256)",
+          "journal_encryption": "none",
+          "journal_integrity": "none"
+        }
+      }
+    },
+    {
+      "code": "segment_flags",
+      "note": "reencrypt backup segment flag",
+      "set": {
+        "segments.0.flags": [
+          "backup-final"
+        ]
+      }
+    },
+    {
+      "code": "tokens_present",
+      "note": "extra token",
+      "set": {
+        "tokens.0": {
+          "type": "luks2-keyring",
+          "keyslots": [
+            "0"
+          ],
+          "key_description": "cryptsetup:planted"
+        }
+      }
+    },
+    {
+      "code": "requirements_present",
+      "note": "online reencrypt requirement",
+      "set": {
+        "config.requirements": {
+          "mandatory": [
+            "online-reencrypt-v2"
+          ]
+        }
+      }
+    },
+    {
+      "code": "config_shape",
+      "note": "json_size disagrees with the binary hdr_size",
+      "set": {
+        "config.json_size": "8192"
+      }
+    },
+    {
+      "code": "keyslot_key_size",
+      "note": "256-bit keyslot",
+      "set": {
+        "keyslots.0.key_size": 32
+      }
+    },
+    {
+      "code": "keyslot_kdf",
+      "note": "pbkdf2 keyslot",
+      "set": {
+        "keyslots.0.kdf": {
+          "type": "pbkdf2",
+          "hash": "sha256",
+          "iterations": 1000,
+          "salt": "c2FsdA=="
+        }
+      }
+    },
+    {
+      "code": "keyslot_af",
+      "note": "anti-forensic hash",
+      "set": {
+        "keyslots.0.af.hash": "sha1"
+      }
+    },
+    {
+      "code": "keyslots_count",
+      "note": "two keyslots under a one-slot policy",
+      "set": {
+        "keyslots.1": {
+          "type": "luks2",
+          "key_size": 64,
+          "af": {
+            "type": "luks1",
+            "stripes": 4000,
+            "hash": "sha256"
+          },
+          "area": {
+            "type": "raw",
+            "offset": "290816",
+            "size": "258048",
+            "encryption": "aes-xts-plain64",
+            "key_size": 64
+          },
+          "kdf": {
+            "type": "argon2id",
+            "time": 5,
+            "memory": 1048576,
+            "cpus": 4,
+            "salt": "c2FsdC1zYWx0LXNhbHQtc2FsdC1zYWx0LXNhbHQtc2FsdC1zYWx0LXNhbHQtc2FsdC1zYWx0LXNhbHQ="
+          }
+        }
+      }
+    },
+    {
+      "code": "digest_type",
+      "note": "digest algorithm",
+      "set": {
+        "digests.0.hash": "sha1"
+      }
+    },
+    {
+      "code": "digest_binding",
+      "note": "digest bound to an absent keyslot",
+      "set": {
+        "digests.0.keyslots": [
+          "1"
+        ]
+      }
+    },
+    {
+      "code": "null_cipher_string",
+      "note": "cipher_null anywhere in the document",
+      "set": {
+        "digests.0.encryption": "cipher_null-ecb"
+      }
+    },
+    {
+      "code": "segment_integrity",
+      "name": "segment_integrity_type",
+      "note": "non-cryptographic integrity algorithm under an integrity policy",
+      "policy": "STORAGE_INTEGRITY_POLICY",
+      "base": "accepted_integrity",
+      "set": {
+        "segments.0.integrity.type": "crc32c"
+      }
+    },
+    {
+      "code": "segment_integrity",
+      "name": "segment_integrity_journal",
+      "note": "journal integrity/encryption other than none",
+      "policy": "STORAGE_INTEGRITY_POLICY",
+      "base": "accepted_integrity",
+      "set": {
+        "segments.0.integrity.journal_integrity": "hmac(sha256)"
+      }
+    },
+    {
+      "code": "segment_integrity",
+      "name": "segment_integrity_missing",
+      "note": "a non-integrity header under an integrity policy",
+      "policy": "STORAGE_INTEGRITY_POLICY",
+      "base": "default_luksformat",
+      "set": {}
+    },
+    {
+      "code": "keyslot_key_size",
+      "name": "keyslot_key_size_integrity",
+      "note": "the encryption key alone (64) where the integrity policy requires 96",
+      "policy": "STORAGE_INTEGRITY_POLICY",
+      "base": "accepted_integrity",
+      "set": {
+        "keyslots.0.key_size": 64
+      }
+    },
+    {
+      "code": "keyslot_key_size",
+      "name": "keyslot_key_size_96_without_integrity",
+      "note": "a 96-byte keyslot is valid only under an integrity policy",
+      "set": {
+        "keyslots.0.key_size": 96
+      }
+    },
+    {
+      "code": "segment_offset",
+      "name": "ephemeral_on_disk_offset",
+      "note": "the detached ephemeral header puts the data segment at offset 0",
+      "policy": "EPHEMERAL_INTEGRITY_POLICY",
+      "base": "accepted_ephemeral_integrity",
+      "set": {
+        "segments.0.offset": "16777216"
+      }
+    }
+  ],
+  "status": {
+    "accepted": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 512 bits\n  key location: keyring\n  device:  /dev/vdb\n  sector size:  512\n  offset:  32768 sectors\n  size:    2064384 sectors\n  mode:    read/write\n",
+    "accepted_readonly_4k": "/dev/mapper/chutes-vm-a is active and is in use.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 512 bits\n  key location: dm-crypt\n  device:  /dev/sdb\n  sector size:  4096\n  offset:  32768 sectors\n  size:    2064384 sectors\n  mode:    readonly\n",
+    "null_cipher": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  cipher_null-ecb\n  keysize: 512 bits\n  key location: keyring\n  device:  /dev/vdb\n  sector size:  512\n  offset:  32768 sectors\n  size:    2064384 sectors\n  mode:    read/write\n",
+    "wrong_offset": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 512 bits\n  key location: keyring\n  device:  /dev/vdb\n  sector size:  512\n  offset:  16384 sectors\n  size:    2064384 sectors\n  mode:    read/write\n",
+    "wrong_sector_size": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 512 bits\n  key location: keyring\n  device:  /dev/vdb\n  sector size:  4096\n  offset:  32768 sectors\n  size:    2064384 sectors\n  mode:    read/write\n",
+    "wrong_device": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 512 bits\n  key location: keyring\n  device:  /dev/vdc\n  sector size:  512\n  offset:  32768 sectors\n  size:    2064384 sectors\n  mode:    read/write\n",
+    "plain_type": "/dev/mapper/chutefs-data is active.\n  type:    PLAIN\n  cipher:  aes-xts-plain64\n  keysize: 512 bits\n  device:  /dev/vdb\n  sector size:  512\n  offset:  32768 sectors\n  size:    2064384 sectors\n  mode:    read/write\n",
+    "inactive": "/dev/mapper/chutefs-data is inactive.\n",
+    "accepted_integrity_combined_keysize": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 768 bits\n  key location: keyring\n  integrity: hmac(sha256)\n  device:  /dev/vdb\n  sector size:  4096\n  offset:  32768 sectors\n  size:    2064384 sectors\n  mode:    read/write\n",
+    "accepted_integrity_768_with_integrity_keysize": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 768 bits\n  key location: keyring\n  integrity: hmac(sha256)\n  integrity keysize: 256 bits\n  device:  /dev/vdb\n  sector size:  4096\n  offset:  32768 sectors\n  size:    2064384 sectors\n  mode:    read/write\n",
+    "accepted_integrity_split_keysize": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 512 bits\n  key location: keyring\n  integrity: hmac(sha256)\n  integrity keysize: 256 bits\n  device:  /dev/vdb\n  sector size:  4096\n  offset:  32768 sectors\n  size:    2064384 sectors\n  mode:    read/write\n",
+    "accepted_integrity_offset_zero": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 768 bits\n  key location: keyring\n  integrity: hmac(sha256)\n  device:  /dev/vdb\n  sector size:  4096\n  offset:  0 sectors\n  size:    2064384 sectors\n  mode:    read/write\n",
+    "integrity_missing_line": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 768 bits\n  key location: keyring\n  device:  /dev/vdb\n  sector size:  4096\n  offset:  32768 sectors\n  size:    2064384 sectors\n  mode:    read/write\n",
+    "integrity_wrong_device": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 768 bits\n  key location: keyring\n  integrity: hmac(sha256)\n  device:  /dev/vdc\n  sector size:  4096\n  offset:  32768 sectors\n  size:    2064384 sectors\n  mode:    read/write\n",
+    "integrity_wrong_offset": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 768 bits\n  key location: keyring\n  integrity: hmac(sha256)\n  device:  /dev/vdb\n  sector size:  4096\n  offset:  16384 sectors\n  size:    2064384 sectors\n  mode:    read/write\n",
+    "integrity_keysize_512_alone": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 512 bits\n  key location: keyring\n  integrity: hmac(sha256)\n  device:  /dev/vdb\n  sector size:  4096\n  offset:  32768 sectors\n  size:    2064384 sectors\n  mode:    read/write\n",
+    "accepted_2_8": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 512 [bits]\n  key location: keyring\n  device:  /dev/vdb\n  sector size:  512 [bytes]\n  offset:  32768 [512-byte units] (16777216 [bytes])\n  size:    2064384 [512-byte units] (1056964608 [bytes])\n  mode:    read/write\n",
+    "wrong_sector_size_2_8": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 512 [bits]\n  key location: keyring\n  device:  /dev/vdb\n  sector size:  4096 [bytes]\n  offset:  32768 [512-byte units] (16777216 [bytes])\n  size:    2064384 [512-byte units] (1056964608 [bytes])\n  mode:    read/write\n",
+    "offset_bytes_mismatch_2_8": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 512 [bits]\n  key location: keyring\n  device:  /dev/vdb\n  sector size:  512 [bytes]\n  offset:  32768 [512-byte units] (16777215 [bytes])\n  size:    2064384 [512-byte units] (1056964608 [bytes])\n  mode:    read/write\n",
+    "keysize_wrong_unit_2_8": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 512 [bytes]\n  key location: keyring\n  device:  /dev/vdb\n  sector size:  512 [bytes]\n  offset:  32768 [512-byte units] (16777216 [bytes])\n  size:    2064384 [512-byte units] (1056964608 [bytes])\n  mode:    read/write\n",
+    "accepted_integrity_2_8": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 768 [bits]\n  key location: keyring\n  integrity: hmac(sha256)\n  integrity keysize: 256 [bits]\n  integrity tag size: 32 [bytes] \n  device:  /dev/mapper/chutefs-data_dif\n  sector size:  4096 [bytes]\n  offset:  0 [512-byte units] (0 [bytes])\n  size:    2064384 [512-byte units] (1056964608 [bytes])\n  mode:    read/write\n",
+    "integrity_wrong_sector_size_2_8": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 768 [bits]\n  key location: keyring\n  integrity: hmac(sha256)\n  integrity keysize: 256 [bits]\n  integrity tag size: 32 [bytes] \n  device:  /dev/mapper/chutefs-data_dif\n  sector size:  512 [bytes]\n  offset:  0 [512-byte units] (0 [bytes])\n  size:    2064384 [512-byte units] (1056964608 [bytes])\n  mode:    read/write\n",
+    "integrity_keysize_512_alone_2_8": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 512 [bits]\n  key location: keyring\n  integrity: hmac(sha256)\n  integrity tag size: 32 [bytes] \n  device:  /dev/mapper/chutefs-data_dif\n  sector size:  4096 [bytes]\n  offset:  0 [512-byte units] (0 [bytes])\n  size:    2064384 [512-byte units] (1056964608 [bytes])\n  mode:    read/write\n",
+    "integrity_wrong_offset_2_8": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 768 [bits]\n  key location: keyring\n  integrity: hmac(sha256)\n  integrity keysize: 256 [bits]\n  integrity tag size: 32 [bytes] \n  device:  /dev/mapper/chutefs-data_dif\n  sector size:  4096 [bytes]\n  offset:  16384 [512-byte units] (8388608 [bytes])\n  size:    2064384 [512-byte units] (1056964608 [bytes])\n  mode:    read/write\n",
+    "verbatim_2_8_4_integrity_inline_hw_tags": "/dev/mapper/diag1 is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 768 [bits]\n  key location: keyring\n  integrity: hmac(sha256)\n  integrity keysize: 256 [bits]\n  integrity tag size: 32 [bytes]  (inline HW tags)\n  device:  /dev/mapper/diag1_dif\n  sector size:  4096 [bytes]\n  offset:  0 [512-byte units] (0 [bytes])\n  size:    20678776 [512-byte units] (10587533312 [bytes])\n  mode:    read/write\n",
+    "verbatim_2_8_4_plain_512": "/dev/mapper/impl-ni is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 512 [bits]\n  key location: keyring\n  device:  /dev/nvme0n2\n  sector size:  512 [bytes]\n  offset:  32768 [512-byte units] (16777216 [bytes])\n  size:    20938752 [512-byte units] (10720641024 [bytes])\n  mode:    read/write\n",
+    "verbatim_2_8_4_plain_readonly_4k": "/dev/mapper/impl-ni is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 512 [bits]\n  key location: keyring\n  device:  /dev/nvme0n2\n  sector size:  4096 [bytes]\n  offset:  32768 [512-byte units] (16777216 [bytes])\n  size:    20938752 [512-byte units] (10720641024 [bytes])\n  mode:    readonly\n",
+    "verbatim_2_8_4_integrity_without_header": "/dev/mapper/f23A is active and is in use.\n  type:    n/a\n  cipher:  aes-xts-plain64\n  keysize: 768 [bits]\n  key location: keyring\n  integrity: hmac(sha256)\n  integrity keysize: 256 [bits]\n  integrity tag size: 32 [bytes] \n  device:  /dev/nvme0n2\n  sector size:  4096 [bytes]\n  offset:  0 [512-byte units] (0 [bytes])\n  size:    24840568 [512-byte units] (12718370816 [bytes])\n  mode:    read/write\n",
+    "integrity_dif_device_2_7": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 768 bits\n  key location: keyring\n  integrity: hmac(sha256)\n  integrity keysize: 256 bits\n  device:  /dev/mapper/chutefs-data_dif\n  sector size:  4096\n  offset:  32768 sectors\n  size:    2064384 sectors\n  mode:    read/write\n",
+    "integrity_data_device_2_8": "/dev/mapper/chutefs-data is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 768 [bits]\n  key location: keyring\n  integrity: hmac(sha256)\n  integrity keysize: 256 [bits]\n  integrity tag size: 32 [bytes] \n  device:  /dev/vdb\n  sector size:  4096 [bytes]\n  offset:  0 [512-byte units] (0 [bytes])\n  size:    2064384 [512-byte units] (1056964608 [bytes])\n  mode:    read/write\n",
+    "verbatim_2_7_0_integrity": "/dev/mapper/f41probe is active.\n  type:    LUKS2\n  cipher:  aes-xts-plain64\n  keysize: 768 bits\n  key location: keyring\n  integrity: hmac(sha256)\n  integrity keysize: 256 bits\n  integrity tag size: 32 bytes\n  device:  /dev/loop3\n  loop:    /var/tmp/scratch.img\n  sector size:  4096\n  offset:  0 sectors\n  size:    8258360 sectors\n  mode:    read/write\n"
+  },
+  "dif_tables": {
+    "note": "`dmsetup table <mapper>_dif` of the private dm-integrity device under a LUKS2 authenticated-encryption mapping; pinned data device 252:16; the persistent geometry reserves the 16 MiB header area (32768 sectors), the detached ephemeral geometry reserves nothing; dm-crypt supplies the 32-byte AEAD tags, so no internal_hash",
+    "pinned_device": "252:16",
+    "dif_accepted": "0 2064384 integrity 252:16 32768 32 J 6 journal_sectors:65536 interleave_sectors:32768 buffer_sectors:128 journal_watermark:50 commit_time:10000 block_size:4096\n",
+    "dif_accepted_detached": "0 2064384 integrity 252:16 0 32 D 2 block_size:4096 fix_padding\n",
+    "dif_wrong_tag_size": "0 2064384 integrity 252:16 32768 8 J 6 journal_sectors:65536 interleave_sectors:32768 buffer_sectors:128 journal_watermark:50 commit_time:10000 block_size:4096\n",
+    "dif_wrong_offset": "0 2064384 integrity 252:16 0 32 J 6 journal_sectors:65536 interleave_sectors:32768 buffer_sectors:128 journal_watermark:50 commit_time:10000 block_size:4096\n",
+    "dif_wrong_device": "0 2064384 integrity 252:32 32768 32 J 6 journal_sectors:65536 interleave_sectors:32768 buffer_sectors:128 journal_watermark:50 commit_time:10000 block_size:4096\n",
+    "dif_wrong_block_size": "0 2064384 integrity 252:16 32768 32 J 6 journal_sectors:65536 interleave_sectors:32768 buffer_sectors:128 journal_watermark:50 commit_time:10000 block_size:512\n",
+    "dif_internal_hash_present": "0 2064384 integrity 252:16 32768 32 J 7 journal_sectors:65536 interleave_sectors:32768 buffer_sectors:128 journal_watermark:50 commit_time:10000 block_size:4096 internal_hash:sha256\n",
+    "verbatim_2_7_0_pinned_device": "7:3",
+    "verbatim_2_7_0_dif": "0 8258360 integrity 7:3 0 32 D 4 block_size:4096 interleave_sectors:32768 buffer_sectors:128 fix_padding\n"
+  },
+  "crypt_tables": {
+    "note": "`dmsetup table <mapper>` of a LUKS2 authenticated-encryption mapping: one crypt target, starting at 0, whose device field is the major:minor of the private `<mapper>_dif` device (`dif_device`, 252:0 on the capture host). `verbatim_2_7_0_crypt` is the real table of a scratch probe (cryptsetup 2.7.0, Ubuntu 24.04), whose key field was redacted at capture; the policy never reads the key field. cryptsetup 2.7 names the LUKS data device on the status `device:` line (`status.verbatim_2_7_0_integrity`) and 2.8 names `<mapper>_dif`, so the layering is read from this table. The synthetic 2.7-rendering integrity statuses name the pinned data device (/dev/vdb); `status.integrity_dif_device_2_7` keeps the earlier `_dif` shape as a refusal.",
+    "dif_device": "252:0",
+    "verbatim_2_7_0_crypt": "0 8258360 crypt capi:authenc(hmac(sha256),xts(aes))-plain64 <key-field-redacted> 0 252:0 0 2 integrity:32:aead sector_size:4096\n",
+    "crypt_on_data_device": "0 8258360 crypt capi:authenc(hmac(sha256),xts(aes))-plain64 <key-field-redacted> 0 7:3 0 2 integrity:32:aead sector_size:4096\n",
+    "crypt_on_foreign_device": "0 8258360 crypt capi:authenc(hmac(sha256),xts(aes))-plain64 <key-field-redacted> 0 252:7 0 2 integrity:32:aead sector_size:4096\n",
+    "linear_target": "0 8258360 linear 252:0 0\n"
+  },
+  "argv": {
+    "note": "format_argv(<device>, policy, header_path=<header> for the detached policy) and open_argv(<device>, <mapper>, copy, batch_mode=True) per policy; the detached policy's format pins the header geometry (--luks2-metadata-size 16384, --luks2-keyslots-size 16744448: 16 MiB, the policy's expected_offset)",
+    "format": {
+      "EPHEMERAL_INTEGRITY_POLICY": [
+        "cryptsetup",
+        "luksFormat",
+        "--type",
+        "luks2",
+        "--cipher",
+        "aes-xts-plain64",
+        "--key-size",
+        "512",
+        "--sector-size",
+        "4096",
+        "--pbkdf",
+        "pbkdf2",
+        "--pbkdf-force-iterations",
+        "1000",
+        "--label",
+        "chutes-ephemeral",
+        "--header",
+        "<header>",
+        "--luks2-metadata-size",
+        "16384",
+        "--luks2-keyslots-size",
+        "16744448",
+        "--offset",
+        "0",
+        "--integrity",
+        "hmac-sha256",
+        "--integrity-no-wipe",
+        "--key-file",
+        "-",
+        "--batch-mode",
+        "<device>"
+      ],
+      "STORAGE_INTEGRITY_POLICY": [
+        "cryptsetup",
+        "luksFormat",
+        "--type",
+        "luks2",
+        "--cipher",
+        "aes-xts-plain64",
+        "--key-size",
+        "512",
+        "--sector-size",
+        "4096",
+        "--pbkdf",
+        "argon2id",
+        "--label",
+        "chutefs-data",
+        "--integrity",
+        "hmac-sha256",
+        "--key-file",
+        "-",
+        "--batch-mode",
+        "<device>"
+      ],
+      "BYOVM_INTEGRITY_POLICY": [
+        "cryptsetup",
+        "luksFormat",
+        "--type",
+        "luks2",
+        "--cipher",
+        "aes-xts-plain64",
+        "--key-size",
+        "512",
+        "--sector-size",
+        "4096",
+        "--pbkdf",
+        "argon2id",
+        "--integrity",
+        "hmac-sha256",
+        "--key-file",
+        "-",
+        "--batch-mode",
+        "<device>"
+      ],
+      "METADATA_POLICY": [
+        "cryptsetup",
+        "luksFormat",
+        "--type",
+        "luks2",
+        "--cipher",
+        "aes-xts-plain64",
+        "--key-size",
+        "512",
+        "--sector-size",
+        "4096",
+        "--pbkdf",
+        "argon2id",
+        "--label",
+        "chutefs-metadata",
+        "--integrity",
+        "hmac-sha256",
+        "--key-file",
+        "-",
+        "--batch-mode",
+        "<device>"
+      ]
+    },
+    "open": {
+      "EPHEMERAL_INTEGRITY_POLICY": [
+        "cryptsetup",
+        "open",
+        "--type",
+        "luks2",
+        "--header",
+        "<header>",
+        "--key-file",
+        "-",
+        "--batch-mode",
+        "--integrity-no-journal",
+        "<device>",
+        "<mapper>"
+      ],
+      "STORAGE_INTEGRITY_POLICY": [
+        "cryptsetup",
+        "open",
+        "--type",
+        "luks2",
+        "--header",
+        "<header>",
+        "--key-file",
+        "-",
+        "--batch-mode",
+        "<device>",
+        "<mapper>"
+      ],
+      "BYOVM_INTEGRITY_POLICY": [
+        "cryptsetup",
+        "open",
+        "--type",
+        "luks2",
+        "--header",
+        "<header>",
+        "--key-file",
+        "-",
+        "--batch-mode",
+        "<device>",
+        "<mapper>"
+      ],
+      "STORAGE_POLICY": [
+        "cryptsetup",
+        "open",
+        "--type",
+        "luks2",
+        "--header",
+        "<header>",
+        "--key-file",
+        "-",
+        "--batch-mode",
+        "<device>",
+        "<mapper>"
+      ],
+      "METADATA_POLICY": [
+        "cryptsetup",
+        "open",
+        "--type",
+        "luks2",
+        "--header",
+        "<header>",
+        "--key-file",
+        "-",
+        "--batch-mode",
+        "<device>",
+        "<mapper>"
+      ]
+    }
+  }
+}

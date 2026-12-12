@@ -1,0 +1,277 @@
+{
+  "applied": [
+    "custody-release",
+    "luks",
+    "provision",
+    "public-quote",
+    "registration",
+    "runtime-cpu",
+    "runtime-gpu",
+    "runtime-statement",
+    "storage-key"
+  ],
+  "defined": [],
+  "grammar": "chutes-report-data/{protocol}-v1\u0000",
+  "label_grammar": "chutes-report-data/{protocol}-v1",
+  "legacy_tags": {
+    "gpu-owner": "chutes-gpu-owner-v1\u0000",
+    "runtime-nvidia": "chutes-runtime-nvidia-v1\u0000"
+  },
+  "negatives": [
+    {
+      "internal_slot": "36b74397cd2451c4e8fe822fae3a0d56f5d29e1369e25fca7f9875f8967d2a06",
+      "protocol": "runtime-cpu",
+      "public_slot": "dbbd33ca610d160d0365db6baf78e6d6d52cbfc34bb9c44b76594a88f2aab53f",
+      "public_slot_for": "36b74397cd2451c4e8fe822fae3a0d56f5d29e1369e25fca7f9875f8967d2a06"
+    },
+    {
+      "internal_slot": "493d081bde7a21671557f45516cefa05c5cac017156fefb8cd9cb367cb6143ce",
+      "protocol": "runtime-gpu",
+      "public_slot": "b1d874eb890785939fde7656967f29726f68b0899dc480f9d81d02ace83c5f3d",
+      "public_slot_for": "493d081bde7a21671557f45516cefa05c5cac017156fefb8cd9cb367cb6143ce"
+    },
+    {
+      "internal_slot": "acc5d7e2b9e5fc5cccf35462f286e0d88dc2b54e60583e9e0a6347a1b2560ec6",
+      "protocol": "runtime-gpu",
+      "public_slot": "a500b012a01176d7ef06a20e5c4138d15640afb1884dad4c733bc58c73b2af7b",
+      "public_slot_for": "acc5d7e2b9e5fc5cccf35462f286e0d88dc2b54e60583e9e0a6347a1b2560ec6"
+    },
+    {
+      "internal_slot": "cd2c6fb8562488bcf9be07f50cf2854d521fd5d9598daaa7723e1f27b52aa2d6",
+      "protocol": "registration",
+      "public_slot": "210f320fbd9ff51e285cb92b85d8d0627f8a94d01f8294a281f0f47eac3d7cab",
+      "public_slot_for": "cd2c6fb8562488bcf9be07f50cf2854d521fd5d9598daaa7723e1f27b52aa2d6"
+    },
+    {
+      "internal_slot": "c006fd2f12e86d74f932edaf0baccb7485e9783da807324e8065c49c46f1e248",
+      "protocol": "registration",
+      "public_slot": "19370701739b9db0dce98a6e2f1d0bea32c4659b4569ce36c66d4d164d111927",
+      "public_slot_for": "c006fd2f12e86d74f932edaf0baccb7485e9783da807324e8065c49c46f1e248"
+    },
+    {
+      "internal_slot": "d08c9083daf898bbf2077dca67c60122ac423c1a4cca77c8f7fbf8036431815d",
+      "protocol": "custody-release",
+      "public_slot": "ce900c1e58af581301af7b579f0665291fc556463279244b7f3b8593a610d98c",
+      "public_slot_for": "d08c9083daf898bbf2077dca67c60122ac423c1a4cca77c8f7fbf8036431815d"
+    },
+    {
+      "internal_slot": "d29f33fbcb0efb7d5e95a6d08100ce4a5bbeeb5af2b4d1c1c8c13429d2be625b",
+      "protocol": "custody-release",
+      "public_slot": "1774c0382a8e00223187530bcfbf3afd68b86fba882e6bda69497fa5b9f6cc88",
+      "public_slot_for": "d29f33fbcb0efb7d5e95a6d08100ce4a5bbeeb5af2b4d1c1c8c13429d2be625b"
+    },
+    {
+      "internal_slot": "7c27f8bb150fae48e165cb8f3979fc6c1baccd1b3595f90b27ceda2aace21a3c",
+      "protocol": "e2e-binding",
+      "public_slot": "eff29a6eafc7563a1c6bdeda662d7a35d8e17b04c60ec01378dc249a0289a816",
+      "public_slot_for": "7c27f8bb150fae48e165cb8f3979fc6c1baccd1b3595f90b27ceda2aace21a3c"
+    },
+    {
+      "internal_slot": "6b03db995189368489e21dea24e336298f7f98b56200b281b489f17b2fcc142f",
+      "protocol": "e2e-binding",
+      "public_slot": "1d312431a0dc500ad18018e9ed8524db0de9c4f89f3ed9c292df13f294841a50",
+      "public_slot_for": "6b03db995189368489e21dea24e336298f7f98b56200b281b489f17b2fcc142f"
+    },
+    {
+      "internal_slot": "e2113b11a2c490e477aac5c68a154371950e0033b50733630743fffecaae5c0a",
+      "protocol": "runtime-statement",
+      "public_slot": "c8daf5289a8df5628141f499f330ad403fdb5a64db39629338a1c8175a32f575",
+      "public_slot_for": "e2113b11a2c490e477aac5c68a154371950e0033b50733630743fffecaae5c0a"
+    },
+    {
+      "internal_slot": "b2c7ddc2313f241d9fea765a2eea4b27728a1876769d1dce45823e4a55e7730b",
+      "protocol": "runtime-statement",
+      "public_slot": "3dcf52d1346035e375f98f86f6d80ed21d242f8ccfd99a3331e54cca4b8bdda5",
+      "public_slot_for": "b2c7ddc2313f241d9fea765a2eea4b27728a1876769d1dce45823e4a55e7730b"
+    },
+    {
+      "internal_slot": "48b3f0fa46d57227b05e7c98737d406dcb0e1cc9e4821f748f3cb08a47b502ad",
+      "protocol": "luks",
+      "public_slot": "4f60cbc4741d3767776647b8fadea67256c2786424808c5fa1622c8241c0d7e0",
+      "public_slot_for": "48b3f0fa46d57227b05e7c98737d406dcb0e1cc9e4821f748f3cb08a47b502ad"
+    },
+    {
+      "internal_slot": "10638202b0d4d2bb2758953b2ddbc1e038931002cf0413f036be171b4e8694e3",
+      "protocol": "provision",
+      "public_slot": "3dfe857201d625e4d88d6df23192c03ac00baf49ae8a64853004b89fbeff79ee",
+      "public_slot_for": "10638202b0d4d2bb2758953b2ddbc1e038931002cf0413f036be171b4e8694e3"
+    },
+    {
+      "internal_slot": "d7cd9cad768a96b4200343ab6df242dc247921683ad8dd92b3b87d25119ceb76",
+      "protocol": "boot",
+      "public_slot": "f4db2e6e81577e2de910ad01ec239e27ca01fb6d8872c6ea4f60df3ac56518a9",
+      "public_slot_for": "d7cd9cad768a96b4200343ab6df242dc247921683ad8dd92b3b87d25119ceb76"
+    },
+    {
+      "internal_slot": "54f87fd754fb5f881bdb35b0c84bc96d3c629af85819c63720aee479c5c223a0",
+      "protocol": "storage-key",
+      "public_slot": "1c221212ca6a9d93e6e6f0996f5eeca9b7412a078cb53279a103dcd4269e15a4",
+      "public_slot_for": "54f87fd754fb5f881bdb35b0c84bc96d3c629af85819c63720aee479c5c223a0"
+    },
+    {
+      "internal_slot": "4fcefac2c835ca0efafa74a84a7296ee36e944dade11d4a402854cb4d047191e",
+      "protocol": "gpu-boot-gate",
+      "public_slot": "a51253e0d224345ce44e5d3c0c0ba504a65a58cd686d8dee2e98028989d7f734",
+      "public_slot_for": "4fcefac2c835ca0efafa74a84a7296ee36e944dade11d4a402854cb4d047191e"
+    }
+  ],
+  "protocols": [
+    "public-quote",
+    "runtime-cpu",
+    "runtime-gpu",
+    "registration",
+    "custody-release",
+    "e2e-binding",
+    "runtime-statement",
+    "luks",
+    "provision",
+    "boot",
+    "storage-key",
+    "gpu-boot-gate"
+  ],
+  "reserved": [
+    "boot",
+    "e2e-binding",
+    "gpu-boot-gate"
+  ],
+  "signature_domain_grammar": "chutes-sig-v1\u0000{protocol}\u0000",
+  "vectors": [
+    {
+      "commitment_sha256": null,
+      "label": "chutes-report-data/public-quote-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "public-quote",
+      "slot": "672d4ee0dad8b6cf8c669367e1b353d3d8d4a220604d2cbe98ace7ab579dd738",
+      "tag": "chutes-report-data/public-quote-v1\u0000"
+    },
+    {
+      "commitment_sha256": null,
+      "label": "chutes-report-data/runtime-cpu-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "runtime-cpu",
+      "slot": "36b74397cd2451c4e8fe822fae3a0d56f5d29e1369e25fca7f9875f8967d2a06",
+      "tag": "chutes-report-data/runtime-cpu-v1\u0000"
+    },
+    {
+      "commitment_sha256": null,
+      "label": "chutes-report-data/runtime-gpu-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "runtime-gpu",
+      "slot": "493d081bde7a21671557f45516cefa05c5cac017156fefb8cd9cb367cb6143ce",
+      "tag": "chutes-report-data/runtime-gpu-v1\u0000"
+    },
+    {
+      "commitment_sha256": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "label": "chutes-report-data/runtime-gpu-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "runtime-gpu",
+      "slot": "acc5d7e2b9e5fc5cccf35462f286e0d88dc2b54e60583e9e0a6347a1b2560ec6",
+      "tag": "chutes-report-data/runtime-gpu-v1\u0000"
+    },
+    {
+      "commitment_sha256": null,
+      "label": "chutes-report-data/registration-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "registration",
+      "slot": "cd2c6fb8562488bcf9be07f50cf2854d521fd5d9598daaa7723e1f27b52aa2d6",
+      "tag": "chutes-report-data/registration-v1\u0000"
+    },
+    {
+      "commitment_sha256": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "label": "chutes-report-data/registration-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "registration",
+      "slot": "c006fd2f12e86d74f932edaf0baccb7485e9783da807324e8065c49c46f1e248",
+      "tag": "chutes-report-data/registration-v1\u0000"
+    },
+    {
+      "commitment_sha256": null,
+      "label": "chutes-report-data/custody-release-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "custody-release",
+      "slot": "d08c9083daf898bbf2077dca67c60122ac423c1a4cca77c8f7fbf8036431815d",
+      "tag": "chutes-report-data/custody-release-v1\u0000"
+    },
+    {
+      "commitment_sha256": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "label": "chutes-report-data/custody-release-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "custody-release",
+      "slot": "d29f33fbcb0efb7d5e95a6d08100ce4a5bbeeb5af2b4d1c1c8c13429d2be625b",
+      "tag": "chutes-report-data/custody-release-v1\u0000"
+    },
+    {
+      "commitment_sha256": null,
+      "label": "chutes-report-data/e2e-binding-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "e2e-binding",
+      "slot": "7c27f8bb150fae48e165cb8f3979fc6c1baccd1b3595f90b27ceda2aace21a3c",
+      "tag": "chutes-report-data/e2e-binding-v1\u0000"
+    },
+    {
+      "commitment_sha256": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "label": "chutes-report-data/e2e-binding-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "e2e-binding",
+      "slot": "6b03db995189368489e21dea24e336298f7f98b56200b281b489f17b2fcc142f",
+      "tag": "chutes-report-data/e2e-binding-v1\u0000"
+    },
+    {
+      "commitment_sha256": null,
+      "label": "chutes-report-data/runtime-statement-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "runtime-statement",
+      "slot": "e2113b11a2c490e477aac5c68a154371950e0033b50733630743fffecaae5c0a",
+      "tag": "chutes-report-data/runtime-statement-v1\u0000"
+    },
+    {
+      "commitment_sha256": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "label": "chutes-report-data/runtime-statement-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "runtime-statement",
+      "slot": "b2c7ddc2313f241d9fea765a2eea4b27728a1876769d1dce45823e4a55e7730b",
+      "tag": "chutes-report-data/runtime-statement-v1\u0000"
+    },
+    {
+      "commitment_sha256": null,
+      "label": "chutes-report-data/luks-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "luks",
+      "slot": "48b3f0fa46d57227b05e7c98737d406dcb0e1cc9e4821f748f3cb08a47b502ad",
+      "tag": "chutes-report-data/luks-v1\u0000"
+    },
+    {
+      "commitment_sha256": null,
+      "label": "chutes-report-data/provision-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "provision",
+      "slot": "10638202b0d4d2bb2758953b2ddbc1e038931002cf0413f036be171b4e8694e3",
+      "tag": "chutes-report-data/provision-v1\u0000"
+    },
+    {
+      "commitment_sha256": null,
+      "label": "chutes-report-data/boot-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "boot",
+      "slot": "d7cd9cad768a96b4200343ab6df242dc247921683ad8dd92b3b87d25119ceb76",
+      "tag": "chutes-report-data/boot-v1\u0000"
+    },
+    {
+      "commitment_sha256": null,
+      "label": "chutes-report-data/storage-key-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "storage-key",
+      "slot": "54f87fd754fb5f881bdb35b0c84bc96d3c629af85819c63720aee479c5c223a0",
+      "tag": "chutes-report-data/storage-key-v1\u0000"
+    },
+    {
+      "commitment_sha256": null,
+      "label": "chutes-report-data/gpu-boot-gate-v1",
+      "nonce": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "protocol": "gpu-boot-gate",
+      "slot": "4fcefac2c835ca0efafa74a84a7296ee36e944dade11d4a402854cb4d047191e",
+      "tag": "chutes-report-data/gpu-boot-gate-v1\u0000"
+    }
+  ],
+  "version": 1
+}

@@ -1,0 +1,15 @@
+---
+# Enable infiniband-config wherever the gpu role installed it (it decides at every boot); CPU images
+# have no such unit.
+- name: Check whether infiniband-config service is installed
+  ansible.builtin.stat:
+    path: /etc/systemd/system/infiniband-config.service
+  register: infiniband_config_unit
+
+- name: Enable infiniband-config service
+  ansible.builtin.systemd:
+    name: infiniband-config.service
+    enabled: yes
+    state: stopped
+  when: infiniband_config_unit.stat.exists
+  tags: service

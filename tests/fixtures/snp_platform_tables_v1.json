@@ -1,0 +1,1155 @@
+{
+ "contracts": {
+  "cpu-v2-chute": {
+   "cmdline_sha256": "9edcd2482208c2bc3bc413a79806f98577b54cc1ffc2cebfdc8afd0dbb53e8d0",
+   "expected_vmpl": 0,
+   "firmware_sha256": "b490a8c89413455a30f5760c678c9b646ff26237e1b485a60f03bc1f079f4feb",
+   "id_key_digest": null,
+   "initrd_sha256": "236158db8a683a1a8a130b6d97967f5296c923b3612190134b261dae0969d7cf",
+   "kernel_sha256": "98bf2870bad3a5b548daf764f431ea3e5c63243e2da601e5f0fc8d1e1e1c2c92",
+   "platform_tables": {
+    "cmdline": "root=/dev/mapper/verity-root verity.roothash=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity module.sig_enforce=1 chutes.platform_tables=00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603,a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e,d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1,df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+    "enforcement": "ovmf-fwcfg-transcript-v1",
+    "firmware_sha256": "b490a8c89413455a30f5760c678c9b646ff26237e1b485a60f03bc1f079f4feb",
+    "token": "chutes.platform_tables=00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603,a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e,d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1,df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+    "transcripts": [
+     {
+      "id": "1vcpu-16g",
+      "memory_mib": 16384,
+      "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+      "vcpus": 1
+     },
+     {
+      "id": "1vcpu-32g",
+      "memory_mib": 32768,
+      "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+      "vcpus": 1
+     },
+     {
+      "id": "1vcpu-64g",
+      "memory_mib": 65536,
+      "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+      "vcpus": 1
+     },
+     {
+      "id": "1vcpu-8g",
+      "memory_mib": 8192,
+      "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+      "vcpus": 1
+     },
+     {
+      "id": "2vcpu-16g",
+      "memory_mib": 16384,
+      "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+      "vcpus": 2
+     },
+     {
+      "id": "2vcpu-32g",
+      "memory_mib": 32768,
+      "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+      "vcpus": 2
+     },
+     {
+      "id": "2vcpu-64g",
+      "memory_mib": 65536,
+      "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+      "vcpus": 2
+     },
+     {
+      "id": "2vcpu-8g",
+      "memory_mib": 8192,
+      "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+      "vcpus": 2
+     },
+     {
+      "id": "4vcpu-16g",
+      "memory_mib": 16384,
+      "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+      "vcpus": 4
+     },
+     {
+      "id": "4vcpu-32g",
+      "memory_mib": 32768,
+      "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+      "vcpus": 4
+     },
+     {
+      "id": "4vcpu-64g",
+      "memory_mib": 65536,
+      "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+      "vcpus": 4
+     },
+     {
+      "id": "4vcpu-8g",
+      "memory_mib": 8192,
+      "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+      "vcpus": 4
+     },
+     {
+      "id": "8vcpu-16g",
+      "memory_mib": 16384,
+      "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+      "vcpus": 8
+     },
+     {
+      "id": "8vcpu-32g",
+      "memory_mib": 32768,
+      "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+      "vcpus": 8
+     },
+     {
+      "id": "8vcpu-64g",
+      "memory_mib": 65536,
+      "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+      "vcpus": 8
+     },
+     {
+      "id": "8vcpu-8g",
+      "memory_mib": 8192,
+      "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+      "vcpus": 8
+     }
+    ]
+   },
+   "policy": 196608,
+   "tool": {
+    "binary_sha256": "6376a3e0c4b0edc884fd99189bb5d32eea5ccf96494665edd6898aeed791059b",
+    "name": "sev-snp-measure",
+    "version": "0.0.11",
+    "wheel_sha256": "44e4a57635cc547951524f24831edc07704663e36a653bc4e6261f30cb9ea319"
+   },
+   "vcpu_type": "EPYC-v4",
+   "vmm_type": "QEMU"
+  },
+  "gpu-v5": {
+   "cmdline_sha256": "a444129e01bd9fe512a7eeed3cdb470b140b51c2f46a5e869f22130d4b349a02",
+   "expected_vmpl": 0,
+   "firmware_sha256": "c8be4d4368406e12326d53dfe84098587d039ea58a6104898b787110d67790e5",
+   "id_key_digest": null,
+   "initrd_sha256": "236158db8a683a1a8a130b6d97967f5296c923b3612190134b261dae0969d7cf",
+   "kernel_sha256": "98bf2870bad3a5b548daf764f431ea3e5c63243e2da601e5f0fc8d1e1e1c2c92",
+   "platform_tables": {
+    "cmdline": "root=/dev/mapper/verity-root verity.roothash=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime chutes.platform_tables=541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435,fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+    "enforcement": "ovmf-fwcfg-transcript-v1",
+    "firmware_sha256": "c8be4d4368406e12326d53dfe84098587d039ea58a6104898b787110d67790e5",
+    "token": "chutes.platform_tables=541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435,fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+    "transcripts": [
+     {
+      "id": "rtxpro6000-snp-8gpu-1gpu-flat",
+      "memory_mib": 114688,
+      "sha384": "541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435",
+      "vcpus": 14
+     },
+     {
+      "id": "rtxpro6000-snp-8gpu-2gpu-flat",
+      "memory_mib": 229376,
+      "sha384": "fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+      "vcpus": 28
+     }
+    ]
+   },
+   "policy": 196608,
+   "tool": {
+    "binary_sha256": "6376a3e0c4b0edc884fd99189bb5d32eea5ccf96494665edd6898aeed791059b",
+    "name": "sev-snp-measure",
+    "version": "0.0.11",
+    "wheel_sha256": "44e4a57635cc547951524f24831edc07704663e36a653bc4e6261f30cb9ea319"
+   },
+   "vcpu_type": "EPYC-v4",
+   "vmm_type": "QEMU"
+  }
+ },
+ "malformed": [
+  {
+   "base": "cpu-v2-chute",
+   "contract": {
+    "cmdline_sha256": "9edcd2482208c2bc3bc413a79806f98577b54cc1ffc2cebfdc8afd0dbb53e8d0",
+    "expected_vmpl": 0,
+    "firmware_sha256": "b490a8c89413455a30f5760c678c9b646ff26237e1b485a60f03bc1f079f4feb",
+    "id_key_digest": null,
+    "initrd_sha256": "236158db8a683a1a8a130b6d97967f5296c923b3612190134b261dae0969d7cf",
+    "kernel_sha256": "98bf2870bad3a5b548daf764f431ea3e5c63243e2da601e5f0fc8d1e1e1c2c92",
+    "platform_tables": {
+     "cmdline": "root=/dev/mapper/verity-root verity.roothash=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity module.sig_enforce=1 chutes.platform_tables=00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603,a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e,d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1,df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+     "enforcement": "ovmf-fwcfg-transcript-v1",
+     "extra": 1,
+     "firmware_sha256": "b490a8c89413455a30f5760c678c9b646ff26237e1b485a60f03bc1f079f4feb",
+     "token": "chutes.platform_tables=00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603,a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e,d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1,df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+     "transcripts": [
+      {
+       "id": "1vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "2vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "4vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "8vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      }
+     ]
+    },
+    "policy": 196608,
+    "tool": {
+     "binary_sha256": "6376a3e0c4b0edc884fd99189bb5d32eea5ccf96494665edd6898aeed791059b",
+     "name": "sev-snp-measure",
+     "version": "0.0.11",
+     "wheel_sha256": "44e4a57635cc547951524f24831edc07704663e36a653bc4e6261f30cb9ea319"
+    },
+    "vcpu_type": "EPYC-v4",
+    "vmm_type": "QEMU"
+   },
+   "name": "extra-key"
+  },
+  {
+   "base": "gpu-v5",
+   "contract": {
+    "cmdline_sha256": "a444129e01bd9fe512a7eeed3cdb470b140b51c2f46a5e869f22130d4b349a02",
+    "expected_vmpl": 0,
+    "firmware_sha256": "c8be4d4368406e12326d53dfe84098587d039ea58a6104898b787110d67790e5",
+    "id_key_digest": null,
+    "initrd_sha256": "236158db8a683a1a8a130b6d97967f5296c923b3612190134b261dae0969d7cf",
+    "kernel_sha256": "98bf2870bad3a5b548daf764f431ea3e5c63243e2da601e5f0fc8d1e1e1c2c92",
+    "platform_tables": {
+     "cmdline": "root=/dev/mapper/verity-root verity.roothash=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime chutes.platform_tables=541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435,fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+     "enforcement": "ovmf-fwcfg-transcript-v1",
+     "firmware_sha256": "c8be4d4368406e12326d53dfe84098587d039ea58a6104898b787110d67790e5",
+     "token": "chutes.platform_tables=541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435,fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d"
+    },
+    "policy": 196608,
+    "tool": {
+     "binary_sha256": "6376a3e0c4b0edc884fd99189bb5d32eea5ccf96494665edd6898aeed791059b",
+     "name": "sev-snp-measure",
+     "version": "0.0.11",
+     "wheel_sha256": "44e4a57635cc547951524f24831edc07704663e36a653bc4e6261f30cb9ea319"
+    },
+    "vcpu_type": "EPYC-v4",
+    "vmm_type": "QEMU"
+   },
+   "name": "missing-key"
+  },
+  {
+   "base": "cpu-v2-chute",
+   "contract": {
+    "cmdline_sha256": "9edcd2482208c2bc3bc413a79806f98577b54cc1ffc2cebfdc8afd0dbb53e8d0",
+    "expected_vmpl": 0,
+    "firmware_sha256": "b490a8c89413455a30f5760c678c9b646ff26237e1b485a60f03bc1f079f4feb",
+    "id_key_digest": null,
+    "initrd_sha256": "236158db8a683a1a8a130b6d97967f5296c923b3612190134b261dae0969d7cf",
+    "kernel_sha256": "98bf2870bad3a5b548daf764f431ea3e5c63243e2da601e5f0fc8d1e1e1c2c92",
+    "platform_tables": {
+     "cmdline": "root=/dev/mapper/verity-root verity.roothash=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity module.sig_enforce=1 chutes.platform_tables=00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603,a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e,d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1,df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+     "enforcement": "ovmf-fwcfg-transcript-v2",
+     "firmware_sha256": "b490a8c89413455a30f5760c678c9b646ff26237e1b485a60f03bc1f079f4feb",
+     "token": "chutes.platform_tables=00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603,a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e,d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1,df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+     "transcripts": [
+      {
+       "id": "1vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "2vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "4vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "8vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      }
+     ]
+    },
+    "policy": 196608,
+    "tool": {
+     "binary_sha256": "6376a3e0c4b0edc884fd99189bb5d32eea5ccf96494665edd6898aeed791059b",
+     "name": "sev-snp-measure",
+     "version": "0.0.11",
+     "wheel_sha256": "44e4a57635cc547951524f24831edc07704663e36a653bc4e6261f30cb9ea319"
+    },
+    "vcpu_type": "EPYC-v4",
+    "vmm_type": "QEMU"
+   },
+   "name": "wrong-enforcement"
+  },
+  {
+   "base": "gpu-v5",
+   "contract": {
+    "cmdline_sha256": "a444129e01bd9fe512a7eeed3cdb470b140b51c2f46a5e869f22130d4b349a02",
+    "expected_vmpl": 0,
+    "firmware_sha256": "c8be4d4368406e12326d53dfe84098587d039ea58a6104898b787110d67790e5",
+    "id_key_digest": null,
+    "initrd_sha256": "236158db8a683a1a8a130b6d97967f5296c923b3612190134b261dae0969d7cf",
+    "kernel_sha256": "98bf2870bad3a5b548daf764f431ea3e5c63243e2da601e5f0fc8d1e1e1c2c92",
+    "platform_tables": {
+     "cmdline": "root=/dev/mapper/verity-root verity.roothash=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime chutes.platform_tables=541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435,fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+     "enforcement": "ovmf-fwcfg-transcript-v1",
+     "firmware_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "token": "chutes.platform_tables=541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435,fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+     "transcripts": [
+      {
+       "id": "rtxpro6000-snp-8gpu-1gpu-flat",
+       "memory_mib": 114688,
+       "sha384": "541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435",
+       "vcpus": 14
+      },
+      {
+       "id": "rtxpro6000-snp-8gpu-2gpu-flat",
+       "memory_mib": 229376,
+       "sha384": "fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+       "vcpus": 28
+      }
+     ]
+    },
+    "policy": 196608,
+    "tool": {
+     "binary_sha256": "6376a3e0c4b0edc884fd99189bb5d32eea5ccf96494665edd6898aeed791059b",
+     "name": "sev-snp-measure",
+     "version": "0.0.11",
+     "wheel_sha256": "44e4a57635cc547951524f24831edc07704663e36a653bc4e6261f30cb9ea319"
+    },
+    "vcpu_type": "EPYC-v4",
+    "vmm_type": "QEMU"
+   },
+   "name": "firmware-differs"
+  },
+  {
+   "base": "cpu-v2-chute",
+   "contract": {
+    "cmdline_sha256": "9edcd2482208c2bc3bc413a79806f98577b54cc1ffc2cebfdc8afd0dbb53e8d0",
+    "expected_vmpl": 0,
+    "firmware_sha256": "b490a8c89413455a30f5760c678c9b646ff26237e1b485a60f03bc1f079f4feb",
+    "id_key_digest": null,
+    "initrd_sha256": "236158db8a683a1a8a130b6d97967f5296c923b3612190134b261dae0969d7cf",
+    "kernel_sha256": "98bf2870bad3a5b548daf764f431ea3e5c63243e2da601e5f0fc8d1e1e1c2c92",
+    "platform_tables": {
+     "cmdline": "root=/dev/mapper/verity-root verity.roothash=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity module.sig_enforce=1 chutes.platform_tables=00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603,a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e,d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1,df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+     "enforcement": "ovmf-fwcfg-transcript-v1",
+     "firmware_sha256": "b490a8c89413455a30f5760c678c9b646ff26237e1b485a60f03bc1f079f4feb",
+     "token": "chutes.platform_tables=00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603,a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e,d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1,df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+     "transcripts": [
+      {
+       "id": "8vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "4vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "2vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "1vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      }
+     ]
+    },
+    "policy": 196608,
+    "tool": {
+     "binary_sha256": "6376a3e0c4b0edc884fd99189bb5d32eea5ccf96494665edd6898aeed791059b",
+     "name": "sev-snp-measure",
+     "version": "0.0.11",
+     "wheel_sha256": "44e4a57635cc547951524f24831edc07704663e36a653bc4e6261f30cb9ea319"
+    },
+    "vcpu_type": "EPYC-v4",
+    "vmm_type": "QEMU"
+   },
+   "name": "unsorted-transcripts"
+  },
+  {
+   "base": "gpu-v5",
+   "contract": {
+    "cmdline_sha256": "a444129e01bd9fe512a7eeed3cdb470b140b51c2f46a5e869f22130d4b349a02",
+    "expected_vmpl": 0,
+    "firmware_sha256": "c8be4d4368406e12326d53dfe84098587d039ea58a6104898b787110d67790e5",
+    "id_key_digest": null,
+    "initrd_sha256": "236158db8a683a1a8a130b6d97967f5296c923b3612190134b261dae0969d7cf",
+    "kernel_sha256": "98bf2870bad3a5b548daf764f431ea3e5c63243e2da601e5f0fc8d1e1e1c2c92",
+    "platform_tables": {
+     "cmdline": "root=/dev/mapper/verity-root verity.roothash=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime chutes.platform_tables=541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435,fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+     "enforcement": "ovmf-fwcfg-transcript-v1",
+     "firmware_sha256": "c8be4d4368406e12326d53dfe84098587d039ea58a6104898b787110d67790e5",
+     "token": "chutes.platform_tables=541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435,fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+     "transcripts": [
+      {
+       "id": "rtxpro6000-snp-8gpu-1gpu-flat",
+       "memory_mib": 114688,
+       "sha384": "541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435",
+       "vcpus": 14
+      },
+      {
+       "id": "rtxpro6000-snp-8gpu-1gpu-flat",
+       "memory_mib": 114688,
+       "sha384": "541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435",
+       "vcpus": 14
+      },
+      {
+       "id": "rtxpro6000-snp-8gpu-2gpu-flat",
+       "memory_mib": 229376,
+       "sha384": "fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+       "vcpus": 28
+      }
+     ]
+    },
+    "policy": 196608,
+    "tool": {
+     "binary_sha256": "6376a3e0c4b0edc884fd99189bb5d32eea5ccf96494665edd6898aeed791059b",
+     "name": "sev-snp-measure",
+     "version": "0.0.11",
+     "wheel_sha256": "44e4a57635cc547951524f24831edc07704663e36a653bc4e6261f30cb9ea319"
+    },
+    "vcpu_type": "EPYC-v4",
+    "vmm_type": "QEMU"
+   },
+   "name": "duplicate-transcript-id"
+  },
+  {
+   "base": "gpu-v5",
+   "contract": {
+    "cmdline_sha256": "a444129e01bd9fe512a7eeed3cdb470b140b51c2f46a5e869f22130d4b349a02",
+    "expected_vmpl": 0,
+    "firmware_sha256": "c8be4d4368406e12326d53dfe84098587d039ea58a6104898b787110d67790e5",
+    "id_key_digest": null,
+    "initrd_sha256": "236158db8a683a1a8a130b6d97967f5296c923b3612190134b261dae0969d7cf",
+    "kernel_sha256": "98bf2870bad3a5b548daf764f431ea3e5c63243e2da601e5f0fc8d1e1e1c2c92",
+    "platform_tables": {
+     "cmdline": "root=/dev/mapper/verity-root verity.roothash=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime chutes.platform_tables=541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435,fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+     "enforcement": "ovmf-fwcfg-transcript-v1",
+     "firmware_sha256": "c8be4d4368406e12326d53dfe84098587d039ea58a6104898b787110d67790e5",
+     "token": "chutes.platform_tables=541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435,fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+     "transcripts": [
+      {
+       "id": "rtxpro6000-snp-8gpu-1gpu-flat",
+       "memory_mib": 114688,
+       "sha384": "541FCDDF142A46BD87F31658206D6FC016CB998FA6C1D3B9650BCF404FAFBCCDE94810B8ABA2869F6E13E9B0D5260435",
+       "vcpus": 14
+      },
+      {
+       "id": "rtxpro6000-snp-8gpu-2gpu-flat",
+       "memory_mib": 229376,
+       "sha384": "fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+       "vcpus": 28
+      }
+     ]
+    },
+    "policy": 196608,
+    "tool": {
+     "binary_sha256": "6376a3e0c4b0edc884fd99189bb5d32eea5ccf96494665edd6898aeed791059b",
+     "name": "sev-snp-measure",
+     "version": "0.0.11",
+     "wheel_sha256": "44e4a57635cc547951524f24831edc07704663e36a653bc4e6261f30cb9ea319"
+    },
+    "vcpu_type": "EPYC-v4",
+    "vmm_type": "QEMU"
+   },
+   "name": "uppercase-member"
+  },
+  {
+   "base": "cpu-v2-chute",
+   "contract": {
+    "cmdline_sha256": "9edcd2482208c2bc3bc413a79806f98577b54cc1ffc2cebfdc8afd0dbb53e8d0",
+    "expected_vmpl": 0,
+    "firmware_sha256": "b490a8c89413455a30f5760c678c9b646ff26237e1b485a60f03bc1f079f4feb",
+    "id_key_digest": null,
+    "initrd_sha256": "236158db8a683a1a8a130b6d97967f5296c923b3612190134b261dae0969d7cf",
+    "kernel_sha256": "98bf2870bad3a5b548daf764f431ea3e5c63243e2da601e5f0fc8d1e1e1c2c92",
+    "platform_tables": {
+     "cmdline": "root=/dev/mapper/verity-root verity.roothash=efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity module.sig_enforce=1 chutes.platform_tables=00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603,a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e,d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1,df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+     "enforcement": "ovmf-fwcfg-transcript-v1",
+     "firmware_sha256": "b490a8c89413455a30f5760c678c9b646ff26237e1b485a60f03bc1f079f4feb",
+     "token": "chutes.platform_tables=00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603,a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e,d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1,df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+     "transcripts": [
+      {
+       "id": "1vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "2vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "4vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "8vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      }
+     ]
+    },
+    "policy": 196608,
+    "tool": {
+     "binary_sha256": "6376a3e0c4b0edc884fd99189bb5d32eea5ccf96494665edd6898aeed791059b",
+     "name": "sev-snp-measure",
+     "version": "0.0.11",
+     "wheel_sha256": "44e4a57635cc547951524f24831edc07704663e36a653bc4e6261f30cb9ea319"
+    },
+    "vcpu_type": "EPYC-v4",
+    "vmm_type": "QEMU"
+   },
+   "name": "cmdline-digest-differs"
+  },
+  {
+   "base": "cpu-v2-chute",
+   "contract": {
+    "cmdline_sha256": "6c074b1408171f4f05056c86419e2c889675dfbbe896027ff9aa5684ee570752",
+    "expected_vmpl": 0,
+    "firmware_sha256": "b490a8c89413455a30f5760c678c9b646ff26237e1b485a60f03bc1f079f4feb",
+    "id_key_digest": null,
+    "initrd_sha256": "236158db8a683a1a8a130b6d97967f5296c923b3612190134b261dae0969d7cf",
+    "kernel_sha256": "98bf2870bad3a5b548daf764f431ea3e5c63243e2da601e5f0fc8d1e1e1c2c92",
+    "platform_tables": {
+     "cmdline": "root=/dev/mapper/verity-root verity.roothash=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity module.sig_enforce=1 chutes.platform_tables=00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603,a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e,d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+     "enforcement": "ovmf-fwcfg-transcript-v1",
+     "firmware_sha256": "b490a8c89413455a30f5760c678c9b646ff26237e1b485a60f03bc1f079f4feb",
+     "token": "chutes.platform_tables=00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603,a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e,d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+     "transcripts": [
+      {
+       "id": "1vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "2vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "4vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "8vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      }
+     ]
+    },
+    "policy": 196608,
+    "tool": {
+     "binary_sha256": "6376a3e0c4b0edc884fd99189bb5d32eea5ccf96494665edd6898aeed791059b",
+     "name": "sev-snp-measure",
+     "version": "0.0.11",
+     "wheel_sha256": "44e4a57635cc547951524f24831edc07704663e36a653bc4e6261f30cb9ea319"
+    },
+    "vcpu_type": "EPYC-v4",
+    "vmm_type": "QEMU"
+   },
+   "name": "token-does-not-render"
+  },
+  {
+   "base": "gpu-v5",
+   "contract": {
+    "cmdline_sha256": "637c809c53db27efd234d06065e85b6790de54fa3c1e42b529c975a9cf2da85b",
+    "expected_vmpl": 0,
+    "firmware_sha256": "c8be4d4368406e12326d53dfe84098587d039ea58a6104898b787110d67790e5",
+    "id_key_digest": null,
+    "initrd_sha256": "236158db8a683a1a8a130b6d97967f5296c923b3612190134b261dae0969d7cf",
+    "kernel_sha256": "98bf2870bad3a5b548daf764f431ea3e5c63243e2da601e5f0fc8d1e1e1c2c92",
+    "platform_tables": {
+     "cmdline": "root=/dev/mapper/verity-root verity.roothash=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime",
+     "enforcement": "ovmf-fwcfg-transcript-v1",
+     "firmware_sha256": "c8be4d4368406e12326d53dfe84098587d039ea58a6104898b787110d67790e5",
+     "token": "chutes.platform_tables=541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435,fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+     "transcripts": [
+      {
+       "id": "rtxpro6000-snp-8gpu-1gpu-flat",
+       "memory_mib": 114688,
+       "sha384": "541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435",
+       "vcpus": 14
+      },
+      {
+       "id": "rtxpro6000-snp-8gpu-2gpu-flat",
+       "memory_mib": 229376,
+       "sha384": "fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+       "vcpus": 28
+      }
+     ]
+    },
+    "policy": 196608,
+    "tool": {
+     "binary_sha256": "6376a3e0c4b0edc884fd99189bb5d32eea5ccf96494665edd6898aeed791059b",
+     "name": "sev-snp-measure",
+     "version": "0.0.11",
+     "wheel_sha256": "44e4a57635cc547951524f24831edc07704663e36a653bc4e6261f30cb9ea319"
+    },
+    "vcpu_type": "EPYC-v4",
+    "vmm_type": "QEMU"
+   },
+   "name": "cmdline-without-token"
+  },
+  {
+   "base": "cpu-v2-chute",
+   "contract": {
+    "cmdline_sha256": "e1fa84e7f370a3308350cb3aa54708daf993d5167047f4db9d14c5a55079ee5f",
+    "expected_vmpl": 0,
+    "firmware_sha256": "b490a8c89413455a30f5760c678c9b646ff26237e1b485a60f03bc1f079f4feb",
+    "id_key_digest": null,
+    "initrd_sha256": "236158db8a683a1a8a130b6d97967f5296c923b3612190134b261dae0969d7cf",
+    "kernel_sha256": "98bf2870bad3a5b548daf764f431ea3e5c63243e2da601e5f0fc8d1e1e1c2c92",
+    "platform_tables": {
+     "cmdline": "root=/dev/mapper/verity-root verity.roothash=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity module.sig_enforce=1 chutes.platform_tables=00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603,a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e,d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1,df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d chutes.platform_tables=00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603,a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e,d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1,df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+     "enforcement": "ovmf-fwcfg-transcript-v1",
+     "firmware_sha256": "b490a8c89413455a30f5760c678c9b646ff26237e1b485a60f03bc1f079f4feb",
+     "token": "chutes.platform_tables=00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603,a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e,d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1,df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+     "transcripts": [
+      {
+       "id": "1vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "1vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "a0648ac509a55737b061464f80dc38d71edef76730d95997c324f2aab98e942fe7c1c791172b5b45398efbfd5a78204e",
+       "vcpus": 1
+      },
+      {
+       "id": "2vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "2vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "d6177591788dd91199643d1ff35dce0ba19bfa278ccc5dc1ca00fc0a4fdbbfc421f8d2842bf1f275565d2525a31ce4f1",
+       "vcpus": 2
+      },
+      {
+       "id": "4vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "4vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "00133bba8281f9ef44ce735d4e5ed030685966e5432af468ea8d075a63a1713397f0a7973b6fab1f8b4f7e065f908603",
+       "vcpus": 4
+      },
+      {
+       "id": "8vcpu-16g",
+       "memory_mib": 16384,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-32g",
+       "memory_mib": 32768,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-64g",
+       "memory_mib": 65536,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      },
+      {
+       "id": "8vcpu-8g",
+       "memory_mib": 8192,
+       "sha384": "df58936291fccdf876417d9b04b64bc30c622e64b41582d9601ebf861fec174615afe0093e4698fbeb630c077297663d",
+       "vcpus": 8
+      }
+     ]
+    },
+    "policy": 196608,
+    "tool": {
+     "binary_sha256": "6376a3e0c4b0edc884fd99189bb5d32eea5ccf96494665edd6898aeed791059b",
+     "name": "sev-snp-measure",
+     "version": "0.0.11",
+     "wheel_sha256": "44e4a57635cc547951524f24831edc07704663e36a653bc4e6261f30cb9ea319"
+    },
+    "vcpu_type": "EPYC-v4",
+    "vmm_type": "QEMU"
+   },
+   "name": "cmdline-with-two-tokens"
+  },
+  {
+   "base": "gpu-v5",
+   "contract": {
+    "cmdline_sha256": "3cbdce52588b058d1bca355b0448c32c5f4020472b79bb656cce072e2e85d54b",
+    "expected_vmpl": 0,
+    "firmware_sha256": "c8be4d4368406e12326d53dfe84098587d039ea58a6104898b787110d67790e5",
+    "id_key_digest": null,
+    "initrd_sha256": "236158db8a683a1a8a130b6d97967f5296c923b3612190134b261dae0969d7cf",
+    "kernel_sha256": "98bf2870bad3a5b548daf764f431ea3e5c63243e2da601e5f0fc8d1e1e1c2c92",
+    "platform_tables": {
+     "cmdline": "root=/dev/mapper/verity-root verity.roothash=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime chutes.platform_tables=541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435,fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d x000=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x001=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x002=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x003=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x004=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x005=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x006=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x007=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x008=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x009=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x010=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x011=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x012=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x013=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x014=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x015=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x016=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x017=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x018=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x019=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x020=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x021=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x022=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x023=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x024=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x025=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x026=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x027=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x028=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x029=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x030=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy x031=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+     "enforcement": "ovmf-fwcfg-transcript-v1",
+     "firmware_sha256": "c8be4d4368406e12326d53dfe84098587d039ea58a6104898b787110d67790e5",
+     "token": "chutes.platform_tables=541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435,fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+     "transcripts": [
+      {
+       "id": "rtxpro6000-snp-8gpu-1gpu-flat",
+       "memory_mib": 114688,
+       "sha384": "541fcddf142a46bd87f31658206d6fc016cb998fa6c1d3b9650bcf404fafbccde94810b8aba2869f6e13e9b0d5260435",
+       "vcpus": 14
+      },
+      {
+       "id": "rtxpro6000-snp-8gpu-2gpu-flat",
+       "memory_mib": 229376,
+       "sha384": "fcbd5169e5edbfdb06fec0d4fa1e28468a1b752c87a57dbcea3eb6c44a2017d6a7eabe2317c96b08eac2324f9a57d94d",
+       "vcpus": 28
+      }
+     ]
+    },
+    "policy": 196608,
+    "tool": {
+     "binary_sha256": "6376a3e0c4b0edc884fd99189bb5d32eea5ccf96494665edd6898aeed791059b",
+     "name": "sev-snp-measure",
+     "version": "0.0.11",
+     "wheel_sha256": "44e4a57635cc547951524f24831edc07704663e36a653bc4e6261f30cb9ea319"
+    },
+    "vcpu_type": "EPYC-v4",
+    "vmm_type": "QEMU"
+   },
+   "name": "cmdline-over-2033-bytes"
+  }
+ ],
+ "schema": "chutes.snp-platform-tables-fixture.v1",
+ "version": 1
+}

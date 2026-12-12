@@ -1,0 +1,14 @@
+---
+# The guest services' apt dependencies; in place only when the pinned-runtime play did not run.
+- name: Install system dependencies for Python and Git
+  ansible.builtin.apt:
+    name:
+      - python3
+      - python3-pip
+      - python3-venv
+      - python3-dev
+      - git
+      - build-essential
+      - curl
+    state: present
+    update_cache: yes

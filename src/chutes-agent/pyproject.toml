@@ -1,0 +1,28 @@
+[tool.poetry]
+name = "chutes-agent"
+version = "0.1.0"
+description = "The agent that runs inside Chutes confidential guests"
+authors = ["Chutes <support@chutes.ai>"]
+license = "LicenseRef-PolyForm-Shield-1.0.0"
+packages = [{include = "chutes_agent"}]
+
+[tool.poetry.dependencies]
+python = ">=3.12,<3.15"
+chutes-guest-services = {path = "../chutes-guest-services", develop = true}
+chutes-guest-common = {path = "../chutes-guest-common", develop = true}
+httpx = "^0.28.1"
+loguru = "^0.7.3"
+pydantic = "^2.11.7"
+pydantic-settings = "^2.10.1"
+substrate-interface = "^1.7.11"
+# The control channel (channel.py) and the registry signing proxy (registry_proxy.py) import these
+# directly; declare them rather than relying on the guest services' transitive aiohttp / an ansible pip task.
+aiohttp = "^3.12.15"
+python-socketio = {version = "^5.15.0", extras = ["asyncio_client"]}
+
+[tool.poetry.scripts]
+chutes-agent = 'chutes_agent.service:run'
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

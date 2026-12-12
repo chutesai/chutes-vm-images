@@ -1,0 +1,31 @@
+---
+# owner-vm-stage0: drop the per-build files (nvme-cli's NVMe host identity and the hash order of
+# xml-core's root-catalog entries), after the cleanup and before the allowlist assertion.
+
+- name: Stage the stage-0 reproducibility tool
+  ansible.builtin.copy:
+    src: owner-vm-stage0-reproducible.py
+    dest: /usr/local/sbin/owner-vm-stage0-reproducible
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Remove the NVMe host identity and sort xml-core's root-catalog entries
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - /usr/local/sbin/owner-vm-stage0-reproducible
+      - --root
+      - /
+  changed_when: true
+
+- name: Remove the reproducibility tool
+  ansible.builtin.file:
+    path: /usr/local/sbin/owner-vm-stage0-reproducible
+    state: absent
+
+# The copy above recreated /root/.ansible/tmp; raw needs no remote tmp, and every later task is a
+# pipelined module.
+- name: Remove the Ansible remote tmp the copy recreated (raw, no module)
+  ansible.builtin.raw: rm -rf /root/.ansible
+  changed_when: true

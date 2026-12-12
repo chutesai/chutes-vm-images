@@ -1,0 +1,23 @@
+[Unit]
+Description=In-TEE WireGuard endpoint (userspace wireguard-go) for owner connect
+DefaultDependencies=no
+Wants=network-pre.target
+After=network-pre.target local-fs.target apparmor.service
+Before=chutes-provision.service chutes-agent.service
+ConditionPathExists=/usr/bin/wireguard-go
+ConditionPathExists=/usr/bin/wg
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Fresh ephemeral key per boot (tmpfs); brings up wg0 via userspace wireguard-go (no kernel module).
+ExecStart=/opt/chutes-provision/chutes-wireguard-up.sh
+# Both hold the placement lock and keep the generation fence; the tmpfs private key survives a
+# same-boot restart.
+ExecStop=/opt/chutes-guest/venv/bin/python -m chutes_guest_common.wg_service stop
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=chutes-wireguard
+
+[Install]
+WantedBy=multi-user.target

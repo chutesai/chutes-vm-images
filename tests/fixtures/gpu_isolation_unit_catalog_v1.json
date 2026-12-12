@@ -1,0 +1,469 @@
+{
+  "catalog_nvlink": {
+    "capacity_generation": 4,
+    "host_boot_generation": 1,
+    "host_id": "workload-host-nvlink",
+    "issued_at": "2026-08-24T12:03:00Z",
+    "schema": "chutes.gpu-isolation-unit-catalog.v1",
+    "shapes": [
+      {
+        "gpu_count": 8,
+        "guest_pci_slot_map": [
+          "0000:81:00.0",
+          "0000:82:00.0",
+          "0000:83:00.0",
+          "0000:84:00.0",
+          "0000:a1:00.0",
+          "0000:a2:00.0",
+          "0000:a3:00.0",
+          "0000:a4:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-tdx-1.12.0-b200-8gpu-8gpu-n00001111",
+        "memory_mib": 1990656,
+        "mmio64_mib": 2097152,
+        "profile_id": "b200-8gpu",
+        "scratch_gb": 2800,
+        "shape_id": "b200-8gpu-8gpu-n00001111",
+        "vcpus": 176
+      }
+    ],
+    "snapshot_generation": 2,
+    "topology_fingerprint": "fc88b4037987155c1b176f40963bce267a9c486b558288a2798aa13be8da8fa6",
+    "units": [
+      {
+        "fabric_ids": [
+          "0451faaeaa2231797d6d1ac889422d6b57c5cae0e3891feaa8056db0e1b19b20"
+        ],
+        "gpu_bdfs": [
+          "0000:1b:00.0",
+          "0000:2c:00.0",
+          "0000:3d:00.0",
+          "0000:4e:00.0",
+          "0000:9f:00.0",
+          "0000:b0:00.0",
+          "0000:c1:00.0",
+          "0000:d2:00.0"
+        ],
+        "gpu_uuids": [
+          "GPU-000000b1-1111-2222-3333-eeeeeeee0001",
+          "GPU-000000b2-1111-2222-3333-eeeeeeee0002",
+          "GPU-000000b3-1111-2222-3333-eeeeeeee0003",
+          "GPU-000000b4-1111-2222-3333-eeeeeeee0004",
+          "GPU-000000b5-1111-2222-3333-eeeeeeee0005",
+          "GPU-000000b6-1111-2222-3333-eeeeeeee0006",
+          "GPU-000000b7-1111-2222-3333-eeeeeeee0007",
+          "GPU-000000b8-1111-2222-3333-eeeeeeee0008"
+        ],
+        "iommu_groups": [
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          90,
+          91
+        ],
+        "numa_nodes": [
+          0,
+          1
+        ],
+        "reset_domains": [
+          "pci-reset-nvlink-fabric"
+        ],
+        "unit_id": "87869b955d7203d44328ef6682874e5aa52a6e0fcf7280abe154410e4c28cae8",
+        "upstream_bridges": [
+          "pci-upstream-0000:1b:00.0",
+          "pci-upstream-0000:2c:00.0",
+          "pci-upstream-0000:3d:00.0",
+          "pci-upstream-0000:4e:00.0",
+          "pci-upstream-0000:85:00.0",
+          "pci-upstream-0000:86:00.0",
+          "pci-upstream-0000:9f:00.0",
+          "pci-upstream-0000:b0:00.0",
+          "pci-upstream-0000:c1:00.0",
+          "pci-upstream-0000:d2:00.0"
+        ]
+      }
+    ],
+    "version": 1
+  },
+  "catalog_pcie": {
+    "capacity_generation": 11,
+    "host_boot_generation": 3,
+    "host_id": "workload-host-pcie",
+    "issued_at": "2026-08-24T12:02:00Z",
+    "schema": "chutes.gpu-isolation-unit-catalog.v1",
+    "shapes": [
+      {
+        "gpu_count": 1,
+        "guest_pci_slot_map": [
+          "0000:81:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-tdx-1.12.0-rtxpro6000-8gpu-1gpu-n0",
+        "memory_mib": 114688,
+        "mmio64_mib": 131072,
+        "profile_id": "rtxpro6000-8gpu",
+        "scratch_gb": 350,
+        "shape_id": "rtxpro6000-8gpu-1gpu-n0",
+        "vcpus": 14
+      },
+      {
+        "gpu_count": 1,
+        "guest_pci_slot_map": [
+          "0000:a1:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-tdx-1.12.0-rtxpro6000-8gpu-1gpu-n1",
+        "memory_mib": 114688,
+        "mmio64_mib": 131072,
+        "profile_id": "rtxpro6000-8gpu",
+        "scratch_gb": 350,
+        "shape_id": "rtxpro6000-8gpu-1gpu-n1",
+        "vcpus": 14
+      },
+      {
+        "gpu_count": 2,
+        "guest_pci_slot_map": [
+          "0000:81:00.0",
+          "0000:82:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-tdx-1.12.0-rtxpro6000-8gpu-2gpu-n00",
+        "memory_mib": 229376,
+        "mmio64_mib": 262144,
+        "profile_id": "rtxpro6000-8gpu",
+        "scratch_gb": 700,
+        "shape_id": "rtxpro6000-8gpu-2gpu-n00",
+        "vcpus": 28
+      },
+      {
+        "gpu_count": 2,
+        "guest_pci_slot_map": [
+          "0000:81:00.0",
+          "0000:a1:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-tdx-1.12.0-rtxpro6000-8gpu-2gpu-n01",
+        "memory_mib": 229376,
+        "mmio64_mib": 262144,
+        "profile_id": "rtxpro6000-8gpu",
+        "scratch_gb": 700,
+        "shape_id": "rtxpro6000-8gpu-2gpu-n01",
+        "vcpus": 28
+      },
+      {
+        "gpu_count": 2,
+        "guest_pci_slot_map": [
+          "0000:a1:00.0",
+          "0000:a2:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-tdx-1.12.0-rtxpro6000-8gpu-2gpu-n11",
+        "memory_mib": 229376,
+        "mmio64_mib": 262144,
+        "profile_id": "rtxpro6000-8gpu",
+        "scratch_gb": 700,
+        "shape_id": "rtxpro6000-8gpu-2gpu-n11",
+        "vcpus": 28
+      },
+      {
+        "gpu_count": 4,
+        "guest_pci_slot_map": [
+          "0000:81:00.0",
+          "0000:82:00.0",
+          "0000:83:00.0",
+          "0000:84:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-tdx-1.12.0-rtxpro6000-8gpu-4gpu-n0000",
+        "memory_mib": 458752,
+        "mmio64_mib": 524288,
+        "profile_id": "rtxpro6000-8gpu",
+        "scratch_gb": 1400,
+        "shape_id": "rtxpro6000-8gpu-4gpu-n0000",
+        "vcpus": 56
+      },
+      {
+        "gpu_count": 4,
+        "guest_pci_slot_map": [
+          "0000:81:00.0",
+          "0000:82:00.0",
+          "0000:83:00.0",
+          "0000:a1:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-tdx-1.12.0-rtxpro6000-8gpu-4gpu-n0001",
+        "memory_mib": 458752,
+        "mmio64_mib": 524288,
+        "profile_id": "rtxpro6000-8gpu",
+        "scratch_gb": 1400,
+        "shape_id": "rtxpro6000-8gpu-4gpu-n0001",
+        "vcpus": 56
+      },
+      {
+        "gpu_count": 4,
+        "guest_pci_slot_map": [
+          "0000:81:00.0",
+          "0000:82:00.0",
+          "0000:a1:00.0",
+          "0000:a2:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-tdx-1.12.0-rtxpro6000-8gpu-4gpu-n0011",
+        "memory_mib": 458752,
+        "mmio64_mib": 524288,
+        "profile_id": "rtxpro6000-8gpu",
+        "scratch_gb": 1400,
+        "shape_id": "rtxpro6000-8gpu-4gpu-n0011",
+        "vcpus": 56
+      },
+      {
+        "gpu_count": 4,
+        "guest_pci_slot_map": [
+          "0000:81:00.0",
+          "0000:a1:00.0",
+          "0000:a2:00.0",
+          "0000:a3:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-tdx-1.12.0-rtxpro6000-8gpu-4gpu-n0111",
+        "memory_mib": 458752,
+        "mmio64_mib": 524288,
+        "profile_id": "rtxpro6000-8gpu",
+        "scratch_gb": 1400,
+        "shape_id": "rtxpro6000-8gpu-4gpu-n0111",
+        "vcpus": 56
+      },
+      {
+        "gpu_count": 4,
+        "guest_pci_slot_map": [
+          "0000:a1:00.0",
+          "0000:a2:00.0",
+          "0000:a3:00.0",
+          "0000:a4:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-tdx-1.12.0-rtxpro6000-8gpu-4gpu-n1111",
+        "memory_mib": 458752,
+        "mmio64_mib": 524288,
+        "profile_id": "rtxpro6000-8gpu",
+        "scratch_gb": 1400,
+        "shape_id": "rtxpro6000-8gpu-4gpu-n1111",
+        "vcpus": 56
+      },
+      {
+        "gpu_count": 8,
+        "guest_pci_slot_map": [
+          "0000:81:00.0",
+          "0000:82:00.0",
+          "0000:83:00.0",
+          "0000:84:00.0",
+          "0000:a1:00.0",
+          "0000:a2:00.0",
+          "0000:a3:00.0",
+          "0000:a4:00.0"
+        ],
+        "measurement_name_platform": "gpu-platform-tdx-1.12.0-rtxpro6000-8gpu-8gpu-n00001111",
+        "memory_mib": 917504,
+        "mmio64_mib": 1048576,
+        "profile_id": "rtxpro6000-8gpu",
+        "scratch_gb": 2800,
+        "shape_id": "rtxpro6000-8gpu-8gpu-n00001111",
+        "vcpus": 112
+      }
+    ],
+    "snapshot_generation": 6,
+    "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+    "units": [
+      {
+        "fabric_ids": [
+          "9bd9424492e150205af3b95d4116e5edfc991a4ea7c5ac9a901d9b774ef96e6e"
+        ],
+        "gpu_bdfs": [
+          "0000:17:00.0"
+        ],
+        "gpu_uuids": [
+          "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001"
+        ],
+        "iommu_groups": [
+          20
+        ],
+        "numa_nodes": [
+          0
+        ],
+        "reset_domains": [
+          "pci-reset-0000:17:00.0"
+        ],
+        "unit_id": "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+        "upstream_bridges": [
+          "pci-upstream-0000:17:00.0"
+        ]
+      },
+      {
+        "fabric_ids": [
+          "113cdeae64c4824ced37b3445dc9d4bb9f62d12c2105a8a05f38b66604d0460a"
+        ],
+        "gpu_bdfs": [
+          "0000:d4:00.0"
+        ],
+        "gpu_uuids": [
+          "GPU-00000008-aaaa-bbbb-cccc-dddddddd0008"
+        ],
+        "iommu_groups": [
+          27
+        ],
+        "numa_nodes": [
+          1
+        ],
+        "reset_domains": [
+          "pci-reset-0000:d4:00.0"
+        ],
+        "unit_id": "6c886393771ea7ada4ec1701c792d2ea3d2183ef13dd8d34a0e37c65ef2a9105",
+        "upstream_bridges": [
+          "pci-upstream-0000:d4:00.0"
+        ]
+      },
+      {
+        "fabric_ids": [
+          "05e953919be3e7eaf65c45cda100b89cd94f9401ed69f7c3691cfae4c8041d23"
+        ],
+        "gpu_bdfs": [
+          "0000:50:00.0"
+        ],
+        "gpu_uuids": [
+          "GPU-00000004-aaaa-bbbb-cccc-dddddddd0004"
+        ],
+        "iommu_groups": [
+          23
+        ],
+        "numa_nodes": [
+          0
+        ],
+        "reset_domains": [
+          "pci-reset-0000:50:00.0"
+        ],
+        "unit_id": "70a6a7fcdc4a958d58d125bb5dfbd74a04c12112897a02d60405eb3ae0e9d682",
+        "upstream_bridges": [
+          "pci-upstream-0000:50:00.0"
+        ]
+      },
+      {
+        "fabric_ids": [
+          "1c68fa2875ca05139ad5400c6dd5f4f83c7baf10c2cab000da56adeb3c7ac211"
+        ],
+        "gpu_bdfs": [
+          "0000:2a:00.0"
+        ],
+        "gpu_uuids": [
+          "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+        ],
+        "iommu_groups": [
+          21
+        ],
+        "numa_nodes": [
+          0
+        ],
+        "reset_domains": [
+          "pci-reset-0000:2a:00.0"
+        ],
+        "unit_id": "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1",
+        "upstream_bridges": [
+          "pci-upstream-0000:2a:00.0"
+        ]
+      },
+      {
+        "fabric_ids": [
+          "a9a4229fd3a3a65a80538093a9dd35f5c6c78a843f4d892909988abe2f87f275"
+        ],
+        "gpu_bdfs": [
+          "0000:3d:00.0"
+        ],
+        "gpu_uuids": [
+          "GPU-00000003-aaaa-bbbb-cccc-dddddddd0003"
+        ],
+        "iommu_groups": [
+          22
+        ],
+        "numa_nodes": [
+          0
+        ],
+        "reset_domains": [
+          "pci-reset-0000:3d:00.0"
+        ],
+        "unit_id": "97d8e5f80f0c67ea3cc1a4e53e2a34a09028228fe1275953f822d5840b9ee999",
+        "upstream_bridges": [
+          "pci-upstream-0000:3d:00.0"
+        ]
+      },
+      {
+        "fabric_ids": [
+          "785f3059637ec423ebb4bfa972641c91ddaead8230ba3a188138b5861acf86bb"
+        ],
+        "gpu_bdfs": [
+          "0000:c1:00.0"
+        ],
+        "gpu_uuids": [
+          "GPU-00000007-aaaa-bbbb-cccc-dddddddd0007"
+        ],
+        "iommu_groups": [
+          26
+        ],
+        "numa_nodes": [
+          1
+        ],
+        "reset_domains": [
+          "pci-reset-0000:c1:00.0"
+        ],
+        "unit_id": "a3f4ecc8bc3103dca9ca53c5f7e8c3dccd509cb71447a8115d82e70b5be9d5d2",
+        "upstream_bridges": [
+          "pci-upstream-0000:c1:00.0"
+        ]
+      },
+      {
+        "fabric_ids": [
+          "f1f1c5e2b19c3ee264b3099ba050ec4e43e426dcbe128f21a8dc5c22feb22096"
+        ],
+        "gpu_bdfs": [
+          "0000:ae:00.0"
+        ],
+        "gpu_uuids": [
+          "GPU-00000006-aaaa-bbbb-cccc-dddddddd0006"
+        ],
+        "iommu_groups": [
+          25
+        ],
+        "numa_nodes": [
+          1
+        ],
+        "reset_domains": [
+          "pci-reset-0000:ae:00.0"
+        ],
+        "unit_id": "ae0653268e160c935d004cf7fec573c8a55d12561fc7afd619c89b236bb3e4fa",
+        "upstream_bridges": [
+          "pci-upstream-0000:ae:00.0"
+        ]
+      },
+      {
+        "fabric_ids": [
+          "2303b28d769b6a187ed2e000dfe167c4cccc4cde50b5ebcbccf800db4ce73ae9"
+        ],
+        "gpu_bdfs": [
+          "0000:9b:00.0"
+        ],
+        "gpu_uuids": [
+          "GPU-00000005-aaaa-bbbb-cccc-dddddddd0005"
+        ],
+        "iommu_groups": [
+          24
+        ],
+        "numa_nodes": [
+          1
+        ],
+        "reset_domains": [
+          "pci-reset-0000:9b:00.0"
+        ],
+        "unit_id": "b4d7b07b4bf3a9dbd70552b7d7c0b992799e54ff4ac8b30cc254fef2d0f9dbe8",
+        "upstream_bridges": [
+          "pci-upstream-0000:9b:00.0"
+        ]
+      }
+    ],
+    "version": 1
+  },
+  "schema": "chutes.gpu-isolation-unit-catalog-fixtures.v1",
+  "version": 1
+}

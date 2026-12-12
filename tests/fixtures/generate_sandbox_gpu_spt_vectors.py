@@ -1,0 +1,1 @@
+../../external/chutes-sandbox-runtime/tests/fixtures/generate_sandbox_gpu_spt_vectors.py

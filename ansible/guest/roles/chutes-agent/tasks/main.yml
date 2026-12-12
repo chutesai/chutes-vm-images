@@ -1,0 +1,419 @@
+---
+# Bake the chutes-agent into the image. It runs from the guest venv via PYTHONPATH and is enabled but
+# not started here (no validator during the build).
+
+- name: Create chutes-agent application directory
+  ansible.builtin.file:
+    path: /opt/chutes-agent
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# The source travels as one tar packed from a controller copy with directories at 0755, so the
+# checkout's umask-dependent directory modes never reach the image.
+- name: Create a controller directory for the chutes-agent source archive
+  delegate_to: localhost
+  become: false
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: chutes-agent-source
+  register: chutes_agent_source_archive_dir
+
+- name: Stage the chutes-agent source on the controller (file modes kept)
+  delegate_to: localhost
+  become: false
+  ansible.builtin.command:
+    argv:
+      - cp
+      - -R
+      - --preserve=mode,timestamps
+      - --
+      - "{{ playbook_dir }}/../../../src/chutes-agent/chutes_agent"
+      - "{{ chutes_agent_source_archive_dir.path }}/"
+  changed_when: true
+
+- name: Set every staged chutes-agent directory to 0755 (the copy's directory mode)
+  delegate_to: localhost
+  become: false
+  ansible.builtin.command:
+    argv:
+      - find
+      - "{{ chutes_agent_source_archive_dir.path }}/chutes_agent"
+      - -type
+      - d
+      - -exec
+      - chmod
+      - "0755"
+      - "{}"
+      - +
+  changed_when: true
+
+- name: Pack the chutes-agent source on the controller
+  delegate_to: localhost
+  become: false
+  ansible.builtin.command:
+    argv:
+      - tar
+      - --owner=0
+      - --group=0
+      - --numeric-owner
+      - -cf
+      - "{{ chutes_agent_source_archive_dir.path }}/chutes-agent-source.tar"
+      - -C
+      - "{{ chutes_agent_source_archive_dir.path }}"
+      - chutes_agent
+  changed_when: true
+
+- name: Copy chutes-agent source
+  ansible.builtin.unarchive:
+    src: "{{ chutes_agent_source_archive_dir.path }}/chutes-agent-source.tar"
+    dest: /opt/chutes-agent/
+
+- name: Remove the controller's chutes-agent source archive
+  delegate_to: localhost
+  become: false
+  ansible.builtin.file:
+    path: "{{ chutes_agent_source_archive_dir.path }}"
+    state: absent
+
+# The agent verifies every launch token against the validator's launch public key before it issues
+# a workload credential; every agent-bearing image carries the key, and a build without it fails.
+- name: Require the validator launch public key (workload credential trust anchor)
+  ansible.builtin.assert:
+    that:
+      - chutes_validator_pubkey_src | length > 0
+    fail_msg: >-
+      chutes_validator_pubkey_src must point to the validator's launch-config PUBLIC key (PEM):
+      the chutes-agent verifies launch tokens against it before issuing a workload credential
+      (fail-closed; no unverified-token switch exists).
+
+- name: Create chutes-agent config directory (measured trust anchors)
+  ansible.builtin.file:
+    path: /etc/chutes-agent
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Bake the validator launch public key for the chutes-agent
+  ansible.builtin.copy:
+    src: "{{ chutes_validator_pubkey_src }}"
+    dest: /etc/chutes-agent/validator-launch.pub
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Require an explicit measured managed control origin
+  ansible.builtin.assert:
+    that:
+      - chutes_managed_control_url is match('^https://[A-Za-z0-9.-]+(:[0-9]+)?$')
+    fail_msg: "Set chutes_managed_control_url to the Chutes validator's HTTPS API origin (https://host[:port])."
+
+- name: Install the native activation firewall dependency (unless pinned)
+  ansible.builtin.include_tasks: firewall-dependency.yml
+  when: not (cpu_pinned_runtime_installed | default(false) | bool)
+
+- name: Bake the managed control origin into the measured root
+  ansible.builtin.copy:
+    content: "{{ chutes_managed_control_url }}\n"
+    dest: /etc/chutes-agent/managed-control-url
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Verify the baked chutes-agent launch key is P-256
+  ansible.builtin.command:
+    argv:
+      - /opt/chutes-guest/venv/bin/python
+      - -c
+      - >-
+        from cryptography.hazmat.primitives import serialization;
+        from cryptography.hazmat.primitives.asymmetric import ec;
+        key=serialization.load_pem_public_key(open('/etc/chutes-agent/validator-launch.pub','rb').read());
+        assert isinstance(key,ec.EllipticCurvePublicKey) and isinstance(key.curve,ec.SECP256R1)
+  changed_when: false
+
+- name: Install the exact container runtime and retire Docker (unless pinned)
+  ansible.builtin.include_tasks: container-runtime.yml
+  when: not (cpu_pinned_runtime_installed | default(false) | bool)
+
+- name: Install measured native seccomp derivation
+  ansible.builtin.copy:
+    src: prepare-workload-seccomp.py
+    dest: /etc/chutes-agent/prepare-workload-seccomp.py
+    owner: root
+    group: root
+    mode: "0644"
+
+# The source must be the pinned runtime profile (tests/fixtures/containers_common_seccomp).
+- name: Build the measured native syscall policy from the pinned runtime baseline
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - /etc/chutes-agent/prepare-workload-seccomp.py
+      - --source-sha256
+      - 886ae167646b7e5db381ecf7c31e6de720a8e8da15cf3202fe1f67f424af2b75
+      - /usr/share/containers/seccomp.json
+      - /etc/chutes-agent/workload-seccomp.json
+
+# The container-root variant: chroot is left to the runtime profile's CAP_SYS_CHROOT rule.
+- name: Build the measured container-root syscall policy from the runtime baseline
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - /etc/chutes-agent/prepare-workload-seccomp.py
+      - --root
+      - --source-sha256
+      - 886ae167646b7e5db381ecf7c31e6de720a8e8da15cf3202fe1f67f424af2b75
+      - /usr/share/containers/seccomp.json
+      - /etc/chutes-agent/workload-seccomp-root.json
+
+- name: Install the measured control-service resource reservation
+  ansible.builtin.copy:
+    src: chutes-control.slice
+    dest: /etc/systemd/system/chutes-control.slice
+    owner: root
+    group: root
+    mode: "0644"
+
+# The placement relay starts and stops one instance per placement.
+- name: Install the measured ingress gate unit and slice (never enabled)
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - chutes-ingress-gate@.service
+    - chutes-ingress.slice
+
+- name: Create control-service resource drop-in directories
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.d"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: &chutes_control_services
+    - attestation-service.service
+    - chutes-gpu-online-registration.service
+    - nginx.service
+    - chutes-provision.service
+    - chutes-wireguard.service
+    - chutes-ingress-policy.service
+
+- name: Reserve resources for attestation, owner access, and policy services
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item }}.d/10-control-resources.conf"
+    content: "[Service]\nSlice=chutes-control.slice\n"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: *chutes_control_services
+
+- name: Validate chutes-agent imports against the guest venv
+  ansible.builtin.command:
+    cmd: >-
+      /opt/chutes-guest/venv/bin/python -c
+      "import chutes_agent.service, chutes_agent.registration, chutes_agent.identity, chutes_agent.config, chutes_agent.ingress_policy, chutes_agent.wg_peers, chutes_agent.ingress_gate, bittensor_wallet"
+  environment:
+    PYTHONPATH: /opt/chutes-agent
+  changed_when: false
+
+- name: Bring up networking without cloud-init (DHCP the primary NIC)
+  ansible.builtin.copy:
+    src: 00-chutes.yaml
+    dest: /etc/netplan/00-chutes.yaml
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Remove the stale cloud-init netplan config (cloud-init is purged at cleanup)
+  ansible.builtin.file:
+    path: /etc/netplan/50-cloud-init.yaml
+    state: absent
+
+- name: Create chutes-agent config directory
+  ansible.builtin.file:
+    path: /etc/chutes-agent
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# The agent verifies every chute image against this baked cosign key, never one from metadata. The
+# repository holds no key, so every build (debug included) must pass one.
+- name: Require the cosign public key
+  ansible.builtin.assert:
+    that:
+      - chutes_cosign_pubkey_src | length > 0
+    fail_msg: >-
+      chutes_cosign_pubkey_src must point to the cosign PUBLIC key that signs the chute images
+      this image runs; every build bakes the key it is given.
+
+- name: Bake the cosign public key
+  ansible.builtin.copy:
+    src: "{{ chutes_cosign_pubkey_src }}"
+    dest: /etc/chutes-agent/cosign.pub
+    owner: root
+    group: root
+    mode: "0644"
+
+# chutes-runtime-events/v1: the measured capability the agent and chutes-provision read. TDX
+# extends RTMR3 with the rtmr3-measure role's extender; GCP SEV-SNP extends PCR15, which the
+# vtpm-quoter role then quotes.
+- name: Install the measured runtime events capability
+  when: chutes_runtime_events | default(false) | bool
+  ansible.builtin.copy:
+    content: '{"protocol":"chutes-runtime-events/v1"}'
+    dest: /etc/chutes-runtime-events.json
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Leave no runtime events capability on an image without it
+  when: not (chutes_runtime_events | default(false) | bool)
+  ansible.builtin.file:
+    path: /etc/chutes-runtime-events.json
+    state: absent
+
+- name: Install chutes-agent environment file
+  ansible.builtin.copy:
+    src: agent.env
+    dest: /etc/chutes-agent/agent.env
+    owner: root
+    group: root
+    mode: "0644"
+    force: false
+
+# The agent pins every https/wss validator connection to this baked CA; it must be a private,
+# validator-only bundle (a public root would pass the pin). Non-debug builds require it.
+- name: Require the validator TLS CA for production builds
+  ansible.builtin.assert:
+    that:
+      - chutes_validator_ca_src | length > 0
+    fail_msg: >-
+      chutes_validator_ca_src must point to the validator's TLS CA bundle (PEM) to build a non-debug
+      image; the agent pins the validator identity to it so a host MITM cannot impersonate the
+      validator. Build a debug image (-e debug_build=true) to target a plain-HTTP dev validator, or
+      pass chutes_validator_ca_src to build an https-pinned debug (serial-observable) image.
+  when: not (debug_build | default(false) | bool)
+
+- name: Bake the validator TLS CA whenever one is provided
+  ansible.builtin.copy:
+    src: "{{ chutes_validator_ca_src }}"
+    dest: /etc/chutes-agent/validator-ca.crt
+    owner: root
+    group: root
+    mode: "0644"
+  when: chutes_validator_ca_src | length > 0
+
+- name: Pin the validator CA in the measured agent env (whenever a CA is baked)
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-agent/agent.env
+    regexp: '^CHUTES_API_CA='
+    line: 'CHUTES_API_CA=/etc/chutes-agent/validator-ca.crt'
+    create: false
+  when: chutes_validator_ca_src | length > 0
+
+# The measured validator identity; no default, so an inventory that forgets it fails the assert.
+- name: Require the measured single-validator identity (socket origin, ss58, registry)
+  ansible.builtin.assert:
+    that:
+      - validator_socket_url is match('^wss://[A-Za-z0-9.-]+(:[0-9]+)?$')
+      - validator is match('^5[1-9A-HJ-NP-Za-km-z]{47}$')
+      - validator_registry is match('^[A-Za-z0-9.-]+(?::[0-9]+)?$')
+    fail_msg: >-
+      Every agent-bearing image bakes the measured validator identity: set validator_socket_url
+      (a bare wss://host[:port] origin), validator (the validator ss58) and validator_registry
+      (host[:port]) in the inventory or overlay. The agent refuses to start without them and
+      never takes an origin from the host.
+
+- name: Bake the measured validator socket origin into the agent env
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-agent/agent.env
+    regexp: '^CHUTES_MEASURED_VALIDATOR_SOCKET_URL='
+    line: "CHUTES_MEASURED_VALIDATOR_SOCKET_URL={{ validator_socket_url }}"
+    create: false
+
+- name: Bake the measured validator ss58 into the agent env
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-agent/agent.env
+    regexp: '^CHUTES_VALIDATOR_SS58='
+    line: "CHUTES_VALIDATOR_SS58={{ validator }}"
+    create: false
+
+- name: Bake the measured validator registry into the agent env
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-agent/agent.env
+    regexp: '^CHUTES_VALIDATOR_REGISTRY='
+    line: "CHUTES_VALIDATOR_REGISTRY={{ validator_registry }}"
+    create: false
+
+# Development only: a development build's overlay sets chutes_send_client_cert_header=true.
+- name: Render the client-cert header posture in the measured agent env
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-agent/agent.env
+    regexp: '^CHUTES_SEND_CLIENT_CERT_HEADER='
+    line: "CHUTES_SEND_CLIENT_CERT_HEADER={{ 'true' if (chutes_send_client_cert_header | default(false) | bool) else 'false' }}"
+    create: false
+
+- name: Render the custody recipient opt-in in the measured agent env
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-agent/agent.env
+    regexp: '^CHUTES_CUSTODY_RECIPIENT_ENABLED='
+    line: "CHUTES_CUSTODY_RECIPIENT_ENABLED={{ 'true' if (chutes_custody_recipient_enabled | bool) else 'false' }}"
+    create: false
+
+# Only an image built with the key vault key opens a Chutes-managed volume.
+- name: Require a well-formed key service key when one is pinned
+  ansible.builtin.assert:
+    that:
+      - chutes_key_vault_key is match('^[A-Za-z0-9_-]{43}$')
+    fail_msg: >-
+      chutes_key_vault_key must be the key service's raw Ed25519 public key in base64url (43
+      characters, no padding), exactly as the service's /healthz reports it.
+  when: chutes_key_vault_key | default('') | length > 0
+
+- name: Pin the key service's release key in the measured agent env
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-agent/agent.env
+    regexp: '^CHUTES_KEY_VAULT_KEY='
+    line: "CHUTES_KEY_VAULT_KEY={{ chutes_key_vault_key }}"
+    create: false
+  when: chutes_key_vault_key | default('') | length > 0
+
+- name: Install chutes-agent systemd unit
+  ansible.builtin.copy:
+    src: chutes-agent.service
+    dest: /etc/systemd/system/chutes-agent.service
+    owner: root
+    group: root
+    mode: "0644"
+
+# The root-only guest-memory tmpfs that carries an owner's image key from chutes-provision to the
+# agent; chutes-provision refuses keys while it is not the private tmpfs.
+- name: Install the image-key hand-off tmpfs mount unit
+  ansible.builtin.copy:
+    src: run-chutes-image-keys.mount
+    dest: '/etc/systemd/system/run-chutes\x2dimage\x2dkeys.mount'
+    owner: root
+    group: root
+    mode: "0644"
+
+# The same hand-off tmpfs for owner volume keys.
+- name: Install the volume-key hand-off tmpfs mount unit
+  ansible.builtin.copy:
+    src: run-chutes-volume-keys.mount
+    dest: '/etc/systemd/system/run-chutes\x2dvolume\x2dkeys.mount'
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable chutes-agent (starts on boot, not during build)
+  ansible.builtin.systemd:
+    name: chutes-agent.service
+    enabled: true
+    daemon_reload: true

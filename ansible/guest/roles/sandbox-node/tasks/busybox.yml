@@ -1,0 +1,81 @@
+---
+# The measured static busybox at /etc/chutes-sandbox/bin/busybox (sandbox_gvisor_files_helper; the
+# shared module's GVISOR_FILES_HELPER_PATH, chutes_sandbox.container.RUNC_INIT_PATH): a static copy
+# of the pinned busybox-static (sandbox_gvisor_busybox_version, checked before the copy). Included by
+# main.yml for every image this role builds: it is the shell of the runc workload init (bound
+# read-only at /.chutes-init/sh in each runc workload container, and in the OpenShell variant's
+# grader after its grade handoff) and the gVisor slots' files helper (its directory bound read-only
+# at /.chutes-sandbox in each gVisor slot, so it holds the helper alone).
+
+- name: Create the files helper's directory
+  ansible.builtin.file:
+    path: "{{ sandbox_gvisor_files_helper | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the pinned busybox-static, the files helper's source
+  ansible.builtin.apt:
+    name: "{{ sandbox_gvisor_busybox_package }}={{ sandbox_gvisor_busybox_version }}"
+    state: present
+
+- name: Read the installed busybox-static version
+  ansible.builtin.command:
+    argv:
+      - dpkg-query
+      - -W
+      - -f=${Version}
+      - "{{ sandbox_gvisor_busybox_package }}"
+  register: sandbox_gvisor_busybox_installed
+  changed_when: false
+
+- name: List the files of the pinned busybox-static
+  ansible.builtin.command:
+    argv:
+      - dpkg-query
+      - -L
+      - "{{ sandbox_gvisor_busybox_package }}"
+  register: sandbox_gvisor_busybox_files
+  changed_when: false
+
+- name: Refuse a busybox that is not the pinned busybox-static's
+  ansible.builtin.assert:
+    that:
+      - sandbox_gvisor_busybox_installed.stdout == sandbox_gvisor_busybox_version
+      # the package ships the helper's source (under /usr/bin, or /bin on the merged /usr)
+      - >-
+        sandbox_gvisor_files_helper_source in sandbox_gvisor_busybox_files.stdout_lines
+        or ('/bin/' ~ (sandbox_gvisor_files_helper_source | basename))
+        in sandbox_gvisor_busybox_files.stdout_lines
+    fail_msg: >-
+      {{ sandbox_gvisor_files_helper_source }} is not {{ sandbox_gvisor_busybox_package }}
+      {{ sandbox_gvisor_busybox_version }}'s (installed {{ sandbox_gvisor_busybox_installed.stdout }})
+
+- name: Copy the image's static busybox as the init's shell and the gVisor slots' files helper
+  ansible.builtin.copy:
+    src: "{{ sandbox_gvisor_files_helper_source }}"
+    remote_src: true
+    dest: "{{ sandbox_gvisor_files_helper }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+# The helper's directory is bound read-only at /.chutes-sandbox in every gVisor slot, so it holds
+# the helper alone (the launcher checks it again before each create).
+- name: List the files helper's directory
+  ansible.builtin.find:
+    paths: "{{ sandbox_gvisor_files_helper | dirname }}"
+    file_type: any
+    hidden: true
+  register: sandbox_gvisor_helper_dir
+
+- name: Refuse anything but the helper in its directory
+  ansible.builtin.assert:
+    that:
+      - >-
+        sandbox_gvisor_helper_dir.files | map(attribute='path') | list
+        == [sandbox_gvisor_files_helper]
+    fail_msg: >-
+      {{ sandbox_gvisor_files_helper | dirname }} holds
+      {{ sandbox_gvisor_helper_dir.files | map(attribute='path') | list }}, not the helper alone

@@ -1,0 +1,16 @@
+[Unit]
+Description=Generate ephemeral in-TEE SSH host keys (user-attestable instance)
+DefaultDependencies=no
+After=local-fs.target
+Before=ssh.socket ssh.service sshd.service
+ConditionPathExists=/usr/bin/ssh-keygen
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Fresh host keys in the tmpfs overlay on every boot, never baked; the owner pins the fingerprint
+# chutes-provision returns over the attested channel.
+ExecStart=/usr/bin/ssh-keygen -A
+
+[Install]
+WantedBy=multi-user.target

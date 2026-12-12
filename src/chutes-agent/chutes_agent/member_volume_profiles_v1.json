@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "profiles": {
+    "gcp-member-pd-v1": {
+      "size_bytes": 21474836480,
+      "interface": "NVME",
+      "luks_label": "chutes-member-data",
+      "sector_size": 4096,
+      "quota_project": 300,
+      "quota_bytes": 10737418240,
+      "quota_inodes": 1048576,
+      "owner_uid": 1000,
+      "owner_gid": 1000,
+      "directories": [
+        {
+          "name": "hermes",
+          "target": "/app/hermes"
+        },
+        {
+          "name": "workspace",
+          "target": "/app/workspace"
+        },
+        {
+          "name": "report-state",
+          "target": "/app/.chutes-agent"
+        }
+      ]
+    }
+  },
+  "claim_profiles": {
+    "gcp-container-pd-v1": {
+      "interface": "NVME",
+      "luks_label": "chutes-member-data",
+      "sector_size": 4096,
+      "quota_project": 301,
+      "owner_uid": 1000,
+      "owner_gid": 1000,
+      "directory": "data",
+      "size_gb_min": 10,
+      "size_gb_max": 1024,
+      "quota_bytes_per_gb": 964689920,
+      "quota_inodes_per_gb": 58880,
+      "target_reserved_roots": [
+        "app",
+        "bin",
+        "boot",
+        "cache",
+        "chutes",
+        "dev",
+        "etc",
+        "lib",
+        "lib32",
+        "lib64",
+        "libx32",
+        "proc",
+        "root",
+        "run",
+        "sbin",
+        "sys",
+        "tmp",
+        "usr",
+        "var"
+      ]
+    }
+  }
+}

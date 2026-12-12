@@ -1,0 +1,135 @@
+#!/usr/sbin/nft -f
+# In-guest ingress policy for CPU/storage TEE guests (measured, loaded before any listener binds).
+# Owner access (SSH :22, job sshd :2202, declared job ports) only over the WireGuard overlay; the NIC
+# accepts the validator, slot, bootstrap{% if storage_node | default(false) %}, storage{% endif %} and WireGuard ports and DHCP replies.
+# SSH-only gateway peers (ssh_only_peers) reach TCP 2202 only; those drops precede the conntrack accept
+# so a reused overlay address inherits no flow. The overlay block is reachable only through the
+# overlay interface and forwards only to the container bridges, so a host-installed route carries no
+# owner packet out in cleartext. The agent and chutes-provision edit only the sets, never the chains.
+#
+# marker: {{ chutes_ingress_marker }}
+#
+# One nft -f transaction (destroy table + table): no policy-absent window on reload. A reload empties
+# the sets, so the unit refuses manual stop/restart.
+destroy table inet chutes_ingress
+table inet chutes_ingress {
+    comment "{{ chutes_ingress_marker }}"
+
+    set validator_tcp {
+        type inet_service
+        elements = { 8000, 8001, 8002 }
+    }
+{% if chutes_ingress_slot_tcp %}    # One listener port per slot of the image's shapes, accepted on the NIC as the validator ports
+    # are (the image class's role checks the range against its shapes at build time).
+    set slot_tcp {
+        type inet_service
+        flags interval
+        elements = { {{ chutes_ingress_slot_tcp }} }
+    }
+{% endif %}    set bootstrap_tcp {
+        type inet_service
+        elements = { {{ attestation_user_port | default(8443) }}, {{ chutes_provision_port | default(8444) }}{% if storage_node | default(false) %}, 8445{% endif %} }
+    }
+    set owner_only_tcp {
+        type inet_service
+        flags interval
+        elements = { {% if not (chutes_provision_workload_only | default(false)) and (guest_login_enabled | default(true)) %}22, {% endif %}2202 }
+    }
+    # Filled by the agent per deploy: declared job ports with proto tcp/http ...
+    set workload_tcp {
+        type inet_service
+    }
+    # ... and proto udp.
+    set workload_udp {
+        type inet_service
+    }
+    # Overlay addresses of SSH-only gateway peers (chutes-provision; flushed by the placement fence).
+    set ssh_only_peers {
+        type ipv4_addr
+    }
+
+    chain overlay_guard {
+        # After conntrack (-200), before netavark's dstnat (-100): it sees the untranslated destination, and
+        # ct state new lets container replies to overlay peers through. IPv4 only (the overlay is IPv4).
+        type filter hook prerouting priority -150; policy accept;
+        iifname != { "lo", "{{ chutes_ingress_overlay_iface }}" } ip daddr {{ chutes_ingress_overlay_cidr }} ct state new counter drop
+    }
+
+    chain overlay_egress_guard {
+        # Guest packets toward the overlay leave only on the overlay interface (or loopback), whatever
+        # route a host installs.
+        type filter hook output priority filter; policy accept;
+        ip daddr {{ chutes_ingress_overlay_cidr }} oifname != { "lo", "{{ chutes_ingress_overlay_iface }}" } counter drop
+        # To an SSH-only gateway peer: the job sshd's TCP 2202 replies only (no inherited flow).
+        oifname "{{ chutes_ingress_overlay_iface }}" ip daddr @ssh_only_peers tcp sport != 2202 drop
+        oifname "{{ chutes_ingress_overlay_iface }}" ip daddr @ssh_only_peers meta l4proto != tcp drop
+    }
+
+    chain input {
+        type filter hook input priority filter; policy drop;
+        # SSH-only gateway peers: TCP 2202 (the job sshd) and nothing else, ahead of the conntrack
+        # accept (no flow the address carried before it joined the set).
+        iifname "{{ chutes_ingress_overlay_iface }}" ip saddr @ssh_only_peers tcp dport != 2202 drop
+        iifname "{{ chutes_ingress_overlay_iface }}" ip saddr @ssh_only_peers meta l4proto != tcp drop
+        ct state established,related accept
+        ct state invalid drop
+        iifname "lo" accept
+        ip protocol icmp accept
+        # ND/RA/PMTU; both families are covered by the inet family.
+        ip6 nexthdr icmpv6 accept
+        # DHCPv4 client (a Google Cloud guest takes its NIC lease by DHCP); explicit, not conntrack-reliant.
+        udp sport 67 udp dport 68 accept
+        # DHCPv6 client (netplan disables DHCPv6; harmless under inet).
+        udp sport 547 udp dport 546 accept
+        # aardvark-dns on the container bridge gateway.
+        iifname {{ chutes_ingress_container_ifaces }} udp dport 53 accept
+        iifname {{ chutes_ingress_container_ifaces }} tcp dport 53 accept
+        # The chute container must not reach the guest's owner-connect / storage listeners.
+        iifname {{ chutes_ingress_container_ifaces }} tcp dport { {{ chutes_provision_port | default(8444) }}, 22, 2202, {{ wg_listen_port | default(51820) }}, 8445 } drop
+        iifname {{ chutes_ingress_container_ifaces }} udp dport {{ wg_listen_port | default(51820) }} drop
+        # Validator ports: the measured ingress gate's listeners (nothing listens on 8002).
+        tcp dport @validator_tcp accept
+{% if chutes_ingress_slot_tcp %}        tcp dport @slot_tcp accept
+{% endif %}        tcp dport @bootstrap_tcp accept
+        udp dport {{ wg_listen_port | default(51820) }} accept
+        # Owner access: the overlay interface only.
+        iifname "{{ chutes_ingress_overlay_iface }}" tcp dport @owner_only_tcp accept
+        iifname "{{ chutes_ingress_overlay_iface }}" tcp dport @workload_tcp accept
+        iifname "{{ chutes_ingress_overlay_iface }}" udp dport @workload_udp accept
+        jump workload_input
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+        # First, ahead of the conntrack accept: nothing forwarded toward the overlay leaves elsewhere.
+        ip daddr {{ chutes_ingress_overlay_cidr }} oifname != "{{ chutes_ingress_overlay_iface }}" counter drop
+        # The overlay exchanges forwarded packets with the container bridges only (also ahead of conntrack).
+        iifname "{{ chutes_ingress_overlay_iface }}" oifname != {{ chutes_ingress_container_ifaces }} counter drop
+        iifname != {{ chutes_ingress_container_ifaces }} oifname "{{ chutes_ingress_overlay_iface }}" counter drop
+        # SSH-only gateway peers, both ways and ahead of conntrack: only the container's published job sshd
+        # (TCP 2202, when declared in workload_tcp) and its replies.
+        iifname "{{ chutes_ingress_overlay_iface }}" ip saddr @ssh_only_peers tcp dport != 2202 drop
+        iifname "{{ chutes_ingress_overlay_iface }}" ip saddr @ssh_only_peers meta l4proto != tcp drop
+        oifname "{{ chutes_ingress_overlay_iface }}" ip daddr @ssh_only_peers tcp sport != 2202 drop
+        oifname "{{ chutes_ingress_overlay_iface }}" ip daddr @ssh_only_peers meta l4proto != tcp drop
+        ct state established,related accept
+        ct state invalid drop
+        # container -> GCP metadata server (the Google Cloud instance identity), never.
+        iifname {{ chutes_ingress_container_ifaces }} ip daddr 169.254.169.254 drop
+        # container -> owner overlay, never.
+        iifname {{ chutes_ingress_container_ifaces }} ip daddr {{ chutes_ingress_overlay_cidr }} drop
+        # The per-placement egress table (-190) already filtered both legs of the bridge; no validator port
+        # is forwarded to a container.
+        iifname {{ chutes_ingress_container_ifaces }} oifname != {{ chutes_ingress_container_ifaces }} accept
+        # owner (overlay) -> container job ports.
+        iifname "{{ chutes_ingress_overlay_iface }}" oifname {{ chutes_ingress_container_ifaces }} tcp dport @workload_tcp accept
+        iifname "{{ chutes_ingress_overlay_iface }}" oifname {{ chutes_ingress_container_ifaces }} udp dport @workload_udp accept
+        jump workload_forward
+    }
+
+    # Per-workload rule chains, empty in the base ruleset; the agent may flush them.
+    chain workload_input {
+    }
+    chain workload_forward {
+    }
+}

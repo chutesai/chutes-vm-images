@@ -1,0 +1,734 @@
+{
+  "reconciliation_accepted": {
+    "capacity_generation": 11,
+    "host_boot_generation": 3,
+    "host_id": "workload-host-pcie",
+    "physical_host_trusted": false,
+    "schema": "chutes.gpu-inventory-reconciliation",
+    "snapshot_generation": 6,
+    "status": "accepted",
+    "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+    "version": 2
+  },
+  "reconciliation_rejected": {
+    "host_boot_generation": 2,
+    "host_id": "workload-host-pcie",
+    "physical_host_trusted": false,
+    "reason": "stale host boot generation: nonterminal leases were fenced at reboot",
+    "schema": "chutes.gpu-inventory-reconciliation",
+    "snapshot_generation": 5,
+    "status": "rejected",
+    "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+    "version": 2
+  },
+  "report_nvlink": {
+    "collected_at": "2026-08-24T12:01:00Z",
+    "devices": [
+      {
+        "driver_version": "580.65.06",
+        "gpu_identifier": "b200",
+        "gpu_uuid": "GPU-000000b1-1111-2222-3333-eeeeeeee0001",
+        "iommu_group": 30,
+        "iommu_members": [
+          "0000:1b:00.0"
+        ],
+        "model": "NVIDIA B200",
+        "numa_node": 0,
+        "nvlink_peer_uuids": [
+          "GPU-000000b2-1111-2222-3333-eeeeeeee0002",
+          "GPU-000000b3-1111-2222-3333-eeeeeeee0003",
+          "GPU-000000b4-1111-2222-3333-eeeeeeee0004",
+          "GPU-000000b5-1111-2222-3333-eeeeeeee0005",
+          "GPU-000000b6-1111-2222-3333-eeeeeeee0006",
+          "GPU-000000b7-1111-2222-3333-eeeeeeee0007",
+          "GPU-000000b8-1111-2222-3333-eeeeeeee0008"
+        ],
+        "original_driver": "nvidia",
+        "pci_device_id": "2901",
+        "pci_vendor_id": "10de",
+        "physical_bdf": "0000:1b:00.0",
+        "reset_domain": "pci-reset-nvlink-fabric",
+        "reset_members": [
+          "0000:1b:00.0",
+          "0000:2c:00.0",
+          "0000:3d:00.0",
+          "0000:4e:00.0",
+          "0000:85:00.0",
+          "0000:86:00.0",
+          "0000:9f:00.0",
+          "0000:b0:00.0",
+          "0000:c1:00.0",
+          "0000:d2:00.0"
+        ],
+        "upstream_bridge": "pci-upstream-0000:1b:00.0",
+        "upstream_members": [
+          "0000:1b:00.0"
+        ],
+        "vram_mib": 196608
+      },
+      {
+        "driver_version": "580.65.06",
+        "gpu_identifier": "b200",
+        "gpu_uuid": "GPU-000000b2-1111-2222-3333-eeeeeeee0002",
+        "iommu_group": 31,
+        "iommu_members": [
+          "0000:2c:00.0"
+        ],
+        "model": "NVIDIA B200",
+        "numa_node": 0,
+        "nvlink_peer_uuids": [
+          "GPU-000000b1-1111-2222-3333-eeeeeeee0001",
+          "GPU-000000b3-1111-2222-3333-eeeeeeee0003",
+          "GPU-000000b4-1111-2222-3333-eeeeeeee0004",
+          "GPU-000000b5-1111-2222-3333-eeeeeeee0005",
+          "GPU-000000b6-1111-2222-3333-eeeeeeee0006",
+          "GPU-000000b7-1111-2222-3333-eeeeeeee0007",
+          "GPU-000000b8-1111-2222-3333-eeeeeeee0008"
+        ],
+        "original_driver": "nvidia",
+        "pci_device_id": "2901",
+        "pci_vendor_id": "10de",
+        "physical_bdf": "0000:2c:00.0",
+        "reset_domain": "pci-reset-nvlink-fabric",
+        "reset_members": [
+          "0000:1b:00.0",
+          "0000:2c:00.0",
+          "0000:3d:00.0",
+          "0000:4e:00.0",
+          "0000:85:00.0",
+          "0000:86:00.0",
+          "0000:9f:00.0",
+          "0000:b0:00.0",
+          "0000:c1:00.0",
+          "0000:d2:00.0"
+        ],
+        "upstream_bridge": "pci-upstream-0000:2c:00.0",
+        "upstream_members": [
+          "0000:2c:00.0"
+        ],
+        "vram_mib": 196608
+      },
+      {
+        "driver_version": "580.65.06",
+        "gpu_identifier": "b200",
+        "gpu_uuid": "GPU-000000b3-1111-2222-3333-eeeeeeee0003",
+        "iommu_group": 32,
+        "iommu_members": [
+          "0000:3d:00.0"
+        ],
+        "model": "NVIDIA B200",
+        "numa_node": 0,
+        "nvlink_peer_uuids": [
+          "GPU-000000b1-1111-2222-3333-eeeeeeee0001",
+          "GPU-000000b2-1111-2222-3333-eeeeeeee0002",
+          "GPU-000000b4-1111-2222-3333-eeeeeeee0004",
+          "GPU-000000b5-1111-2222-3333-eeeeeeee0005",
+          "GPU-000000b6-1111-2222-3333-eeeeeeee0006",
+          "GPU-000000b7-1111-2222-3333-eeeeeeee0007",
+          "GPU-000000b8-1111-2222-3333-eeeeeeee0008"
+        ],
+        "original_driver": "nvidia",
+        "pci_device_id": "2901",
+        "pci_vendor_id": "10de",
+        "physical_bdf": "0000:3d:00.0",
+        "reset_domain": "pci-reset-nvlink-fabric",
+        "reset_members": [
+          "0000:1b:00.0",
+          "0000:2c:00.0",
+          "0000:3d:00.0",
+          "0000:4e:00.0",
+          "0000:85:00.0",
+          "0000:86:00.0",
+          "0000:9f:00.0",
+          "0000:b0:00.0",
+          "0000:c1:00.0",
+          "0000:d2:00.0"
+        ],
+        "upstream_bridge": "pci-upstream-0000:3d:00.0",
+        "upstream_members": [
+          "0000:3d:00.0"
+        ],
+        "vram_mib": 196608
+      },
+      {
+        "driver_version": "580.65.06",
+        "gpu_identifier": "b200",
+        "gpu_uuid": "GPU-000000b4-1111-2222-3333-eeeeeeee0004",
+        "iommu_group": 33,
+        "iommu_members": [
+          "0000:4e:00.0"
+        ],
+        "model": "NVIDIA B200",
+        "numa_node": 0,
+        "nvlink_peer_uuids": [
+          "GPU-000000b1-1111-2222-3333-eeeeeeee0001",
+          "GPU-000000b2-1111-2222-3333-eeeeeeee0002",
+          "GPU-000000b3-1111-2222-3333-eeeeeeee0003",
+          "GPU-000000b5-1111-2222-3333-eeeeeeee0005",
+          "GPU-000000b6-1111-2222-3333-eeeeeeee0006",
+          "GPU-000000b7-1111-2222-3333-eeeeeeee0007",
+          "GPU-000000b8-1111-2222-3333-eeeeeeee0008"
+        ],
+        "original_driver": "nvidia",
+        "pci_device_id": "2901",
+        "pci_vendor_id": "10de",
+        "physical_bdf": "0000:4e:00.0",
+        "reset_domain": "pci-reset-nvlink-fabric",
+        "reset_members": [
+          "0000:1b:00.0",
+          "0000:2c:00.0",
+          "0000:3d:00.0",
+          "0000:4e:00.0",
+          "0000:85:00.0",
+          "0000:86:00.0",
+          "0000:9f:00.0",
+          "0000:b0:00.0",
+          "0000:c1:00.0",
+          "0000:d2:00.0"
+        ],
+        "upstream_bridge": "pci-upstream-0000:4e:00.0",
+        "upstream_members": [
+          "0000:4e:00.0"
+        ],
+        "vram_mib": 196608
+      },
+      {
+        "driver_version": "580.65.06",
+        "gpu_identifier": "b200",
+        "gpu_uuid": "GPU-000000b5-1111-2222-3333-eeeeeeee0005",
+        "iommu_group": 34,
+        "iommu_members": [
+          "0000:9f:00.0"
+        ],
+        "model": "NVIDIA B200",
+        "numa_node": 1,
+        "nvlink_peer_uuids": [
+          "GPU-000000b1-1111-2222-3333-eeeeeeee0001",
+          "GPU-000000b2-1111-2222-3333-eeeeeeee0002",
+          "GPU-000000b3-1111-2222-3333-eeeeeeee0003",
+          "GPU-000000b4-1111-2222-3333-eeeeeeee0004",
+          "GPU-000000b6-1111-2222-3333-eeeeeeee0006",
+          "GPU-000000b7-1111-2222-3333-eeeeeeee0007",
+          "GPU-000000b8-1111-2222-3333-eeeeeeee0008"
+        ],
+        "original_driver": "nvidia",
+        "pci_device_id": "2901",
+        "pci_vendor_id": "10de",
+        "physical_bdf": "0000:9f:00.0",
+        "reset_domain": "pci-reset-nvlink-fabric",
+        "reset_members": [
+          "0000:1b:00.0",
+          "0000:2c:00.0",
+          "0000:3d:00.0",
+          "0000:4e:00.0",
+          "0000:85:00.0",
+          "0000:86:00.0",
+          "0000:9f:00.0",
+          "0000:b0:00.0",
+          "0000:c1:00.0",
+          "0000:d2:00.0"
+        ],
+        "upstream_bridge": "pci-upstream-0000:9f:00.0",
+        "upstream_members": [
+          "0000:9f:00.0"
+        ],
+        "vram_mib": 196608
+      },
+      {
+        "driver_version": "580.65.06",
+        "gpu_identifier": "b200",
+        "gpu_uuid": "GPU-000000b6-1111-2222-3333-eeeeeeee0006",
+        "iommu_group": 35,
+        "iommu_members": [
+          "0000:b0:00.0"
+        ],
+        "model": "NVIDIA B200",
+        "numa_node": 1,
+        "nvlink_peer_uuids": [
+          "GPU-000000b1-1111-2222-3333-eeeeeeee0001",
+          "GPU-000000b2-1111-2222-3333-eeeeeeee0002",
+          "GPU-000000b3-1111-2222-3333-eeeeeeee0003",
+          "GPU-000000b4-1111-2222-3333-eeeeeeee0004",
+          "GPU-000000b5-1111-2222-3333-eeeeeeee0005",
+          "GPU-000000b7-1111-2222-3333-eeeeeeee0007",
+          "GPU-000000b8-1111-2222-3333-eeeeeeee0008"
+        ],
+        "original_driver": "nvidia",
+        "pci_device_id": "2901",
+        "pci_vendor_id": "10de",
+        "physical_bdf": "0000:b0:00.0",
+        "reset_domain": "pci-reset-nvlink-fabric",
+        "reset_members": [
+          "0000:1b:00.0",
+          "0000:2c:00.0",
+          "0000:3d:00.0",
+          "0000:4e:00.0",
+          "0000:85:00.0",
+          "0000:86:00.0",
+          "0000:9f:00.0",
+          "0000:b0:00.0",
+          "0000:c1:00.0",
+          "0000:d2:00.0"
+        ],
+        "upstream_bridge": "pci-upstream-0000:b0:00.0",
+        "upstream_members": [
+          "0000:b0:00.0"
+        ],
+        "vram_mib": 196608
+      },
+      {
+        "driver_version": "580.65.06",
+        "gpu_identifier": "b200",
+        "gpu_uuid": "GPU-000000b7-1111-2222-3333-eeeeeeee0007",
+        "iommu_group": 36,
+        "iommu_members": [
+          "0000:c1:00.0"
+        ],
+        "model": "NVIDIA B200",
+        "numa_node": 1,
+        "nvlink_peer_uuids": [
+          "GPU-000000b1-1111-2222-3333-eeeeeeee0001",
+          "GPU-000000b2-1111-2222-3333-eeeeeeee0002",
+          "GPU-000000b3-1111-2222-3333-eeeeeeee0003",
+          "GPU-000000b4-1111-2222-3333-eeeeeeee0004",
+          "GPU-000000b5-1111-2222-3333-eeeeeeee0005",
+          "GPU-000000b6-1111-2222-3333-eeeeeeee0006",
+          "GPU-000000b8-1111-2222-3333-eeeeeeee0008"
+        ],
+        "original_driver": "nvidia",
+        "pci_device_id": "2901",
+        "pci_vendor_id": "10de",
+        "physical_bdf": "0000:c1:00.0",
+        "reset_domain": "pci-reset-nvlink-fabric",
+        "reset_members": [
+          "0000:1b:00.0",
+          "0000:2c:00.0",
+          "0000:3d:00.0",
+          "0000:4e:00.0",
+          "0000:85:00.0",
+          "0000:86:00.0",
+          "0000:9f:00.0",
+          "0000:b0:00.0",
+          "0000:c1:00.0",
+          "0000:d2:00.0"
+        ],
+        "upstream_bridge": "pci-upstream-0000:c1:00.0",
+        "upstream_members": [
+          "0000:c1:00.0"
+        ],
+        "vram_mib": 196608
+      },
+      {
+        "driver_version": "580.65.06",
+        "gpu_identifier": "b200",
+        "gpu_uuid": "GPU-000000b8-1111-2222-3333-eeeeeeee0008",
+        "iommu_group": 37,
+        "iommu_members": [
+          "0000:d2:00.0"
+        ],
+        "model": "NVIDIA B200",
+        "numa_node": 1,
+        "nvlink_peer_uuids": [
+          "GPU-000000b1-1111-2222-3333-eeeeeeee0001",
+          "GPU-000000b2-1111-2222-3333-eeeeeeee0002",
+          "GPU-000000b3-1111-2222-3333-eeeeeeee0003",
+          "GPU-000000b4-1111-2222-3333-eeeeeeee0004",
+          "GPU-000000b5-1111-2222-3333-eeeeeeee0005",
+          "GPU-000000b6-1111-2222-3333-eeeeeeee0006",
+          "GPU-000000b7-1111-2222-3333-eeeeeeee0007"
+        ],
+        "original_driver": "nvidia",
+        "pci_device_id": "2901",
+        "pci_vendor_id": "10de",
+        "physical_bdf": "0000:d2:00.0",
+        "reset_domain": "pci-reset-nvlink-fabric",
+        "reset_members": [
+          "0000:1b:00.0",
+          "0000:2c:00.0",
+          "0000:3d:00.0",
+          "0000:4e:00.0",
+          "0000:85:00.0",
+          "0000:86:00.0",
+          "0000:9f:00.0",
+          "0000:b0:00.0",
+          "0000:c1:00.0",
+          "0000:d2:00.0"
+        ],
+        "upstream_bridge": "pci-upstream-0000:d2:00.0",
+        "upstream_members": [
+          "0000:d2:00.0"
+        ],
+        "vram_mib": 196608
+      }
+    ],
+    "fabric_components": [
+      {
+        "fabric_id": "0451faaeaa2231797d6d1ac889422d6b57c5cae0e3891feaa8056db0e1b19b20",
+        "gpu_uuids": [
+          "GPU-000000b1-1111-2222-3333-eeeeeeee0001",
+          "GPU-000000b2-1111-2222-3333-eeeeeeee0002",
+          "GPU-000000b3-1111-2222-3333-eeeeeeee0003",
+          "GPU-000000b4-1111-2222-3333-eeeeeeee0004",
+          "GPU-000000b5-1111-2222-3333-eeeeeeee0005",
+          "GPU-000000b6-1111-2222-3333-eeeeeeee0006",
+          "GPU-000000b7-1111-2222-3333-eeeeeeee0007",
+          "GPU-000000b8-1111-2222-3333-eeeeeeee0008"
+        ],
+        "nvswitch_bdfs": [
+          "0000:85:00.0",
+          "0000:86:00.0"
+        ]
+      }
+    ],
+    "gpu_release_id": "gpu-release-1-12-0",
+    "host_boot_generation": 1,
+    "host_boot_id": "66666666-7777-8888-9999-aaaaaaaaaaaa",
+    "host_id": "workload-host-nvlink",
+    "host_key_generation": 1,
+    "l0_manifest_generation": 7,
+    "l0_manifest_sha256": "aa3a339ce69b55a1e3d3bb7071b89999f591eea88b6a070059c3607d2759440b",
+    "l0_version": "1.12.0",
+    "nvswitches": [
+      {
+        "bdf": "0000:85:00.0",
+        "iommu_group": 90,
+        "reset_domain": "pci-reset-nvlink-fabric",
+        "upstream_bridge": "pci-upstream-0000:85:00.0"
+      },
+      {
+        "bdf": "0000:86:00.0",
+        "iommu_group": 91,
+        "reset_domain": "pci-reset-nvlink-fabric",
+        "upstream_bridge": "pci-upstream-0000:86:00.0"
+      }
+    ],
+    "physical_host_trusted": false,
+    "profile_contract_sha256": "7e8020befa88990afe9c19dfb0b37e77e9c3603a515a7dfc5298e7299bb279f2",
+    "resource_budget": {
+      "external_port_pool": {
+        "first": 31000,
+        "last": 31063
+      },
+      "external_ports_per_td": 32,
+      "guest_cid_range": {
+        "first": 200,
+        "last": 207
+      },
+      "l0_reserved_logical_cpus": 16,
+      "l0_reserved_memory_mib": 65536,
+      "logical_cpus": 192,
+      "max_concurrent_tds": 1,
+      "memory_mib": 2097152,
+      "mmio64_aperture_mib": 2097152,
+      "physical_address_bits": 52,
+      "qemu_max_memory_mib": 1990656,
+      "qemu_max_vcpus": 176,
+      "td_scratch_budget_gb": 2800
+    },
+    "schema": "chutes.gpu-inventory-report",
+    "snapshot_generation": 2,
+    "topology_fingerprint": "fc88b4037987155c1b176f40963bce267a9c486b558288a2798aa13be8da8fa6",
+    "version": 2
+  },
+  "report_pcie": {
+    "collected_at": "2026-08-24T12:00:00Z",
+    "devices": [
+      {
+        "driver_version": "580.65.06",
+        "gpu_identifier": "rtxpro6000",
+        "gpu_uuid": "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+        "iommu_group": 20,
+        "iommu_members": [
+          "0000:17:00.0"
+        ],
+        "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "numa_node": 0,
+        "nvlink_peer_uuids": [],
+        "original_driver": "nvidia",
+        "pci_device_id": "2bb1",
+        "pci_vendor_id": "10de",
+        "physical_bdf": "0000:17:00.0",
+        "reset_domain": "pci-reset-0000:17:00.0",
+        "reset_members": [
+          "0000:17:00.0"
+        ],
+        "upstream_bridge": "pci-upstream-0000:17:00.0",
+        "upstream_members": [
+          "0000:17:00.0"
+        ],
+        "vram_mib": 98304
+      },
+      {
+        "driver_version": "580.65.06",
+        "gpu_identifier": "rtxpro6000",
+        "gpu_uuid": "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002",
+        "iommu_group": 21,
+        "iommu_members": [
+          "0000:2a:00.0"
+        ],
+        "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "numa_node": 0,
+        "nvlink_peer_uuids": [],
+        "original_driver": "nvidia",
+        "pci_device_id": "2bb1",
+        "pci_vendor_id": "10de",
+        "physical_bdf": "0000:2a:00.0",
+        "reset_domain": "pci-reset-0000:2a:00.0",
+        "reset_members": [
+          "0000:2a:00.0"
+        ],
+        "upstream_bridge": "pci-upstream-0000:2a:00.0",
+        "upstream_members": [
+          "0000:2a:00.0"
+        ],
+        "vram_mib": 98304
+      },
+      {
+        "driver_version": "580.65.06",
+        "gpu_identifier": "rtxpro6000",
+        "gpu_uuid": "GPU-00000003-aaaa-bbbb-cccc-dddddddd0003",
+        "iommu_group": 22,
+        "iommu_members": [
+          "0000:3d:00.0"
+        ],
+        "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "numa_node": 0,
+        "nvlink_peer_uuids": [],
+        "original_driver": "nvidia",
+        "pci_device_id": "2bb1",
+        "pci_vendor_id": "10de",
+        "physical_bdf": "0000:3d:00.0",
+        "reset_domain": "pci-reset-0000:3d:00.0",
+        "reset_members": [
+          "0000:3d:00.0"
+        ],
+        "upstream_bridge": "pci-upstream-0000:3d:00.0",
+        "upstream_members": [
+          "0000:3d:00.0"
+        ],
+        "vram_mib": 98304
+      },
+      {
+        "driver_version": "580.65.06",
+        "gpu_identifier": "rtxpro6000",
+        "gpu_uuid": "GPU-00000004-aaaa-bbbb-cccc-dddddddd0004",
+        "iommu_group": 23,
+        "iommu_members": [
+          "0000:50:00.0"
+        ],
+        "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "numa_node": 0,
+        "nvlink_peer_uuids": [],
+        "original_driver": "nvidia",
+        "pci_device_id": "2bb1",
+        "pci_vendor_id": "10de",
+        "physical_bdf": "0000:50:00.0",
+        "reset_domain": "pci-reset-0000:50:00.0",
+        "reset_members": [
+          "0000:50:00.0"
+        ],
+        "upstream_bridge": "pci-upstream-0000:50:00.0",
+        "upstream_members": [
+          "0000:50:00.0"
+        ],
+        "vram_mib": 98304
+      },
+      {
+        "driver_version": "580.65.06",
+        "gpu_identifier": "rtxpro6000",
+        "gpu_uuid": "GPU-00000005-aaaa-bbbb-cccc-dddddddd0005",
+        "iommu_group": 24,
+        "iommu_members": [
+          "0000:9b:00.0"
+        ],
+        "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "numa_node": 1,
+        "nvlink_peer_uuids": [],
+        "original_driver": "nvidia",
+        "pci_device_id": "2bb1",
+        "pci_vendor_id": "10de",
+        "physical_bdf": "0000:9b:00.0",
+        "reset_domain": "pci-reset-0000:9b:00.0",
+        "reset_members": [
+          "0000:9b:00.0"
+        ],
+        "upstream_bridge": "pci-upstream-0000:9b:00.0",
+        "upstream_members": [
+          "0000:9b:00.0"
+        ],
+        "vram_mib": 98304
+      },
+      {
+        "driver_version": "580.65.06",
+        "gpu_identifier": "rtxpro6000",
+        "gpu_uuid": "GPU-00000006-aaaa-bbbb-cccc-dddddddd0006",
+        "iommu_group": 25,
+        "iommu_members": [
+          "0000:ae:00.0"
+        ],
+        "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "numa_node": 1,
+        "nvlink_peer_uuids": [],
+        "original_driver": "nvidia",
+        "pci_device_id": "2bb1",
+        "pci_vendor_id": "10de",
+        "physical_bdf": "0000:ae:00.0",
+        "reset_domain": "pci-reset-0000:ae:00.0",
+        "reset_members": [
+          "0000:ae:00.0"
+        ],
+        "upstream_bridge": "pci-upstream-0000:ae:00.0",
+        "upstream_members": [
+          "0000:ae:00.0"
+        ],
+        "vram_mib": 98304
+      },
+      {
+        "driver_version": "580.65.06",
+        "gpu_identifier": "rtxpro6000",
+        "gpu_uuid": "GPU-00000007-aaaa-bbbb-cccc-dddddddd0007",
+        "iommu_group": 26,
+        "iommu_members": [
+          "0000:c1:00.0"
+        ],
+        "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "numa_node": 1,
+        "nvlink_peer_uuids": [],
+        "original_driver": "nvidia",
+        "pci_device_id": "2bb1",
+        "pci_vendor_id": "10de",
+        "physical_bdf": "0000:c1:00.0",
+        "reset_domain": "pci-reset-0000:c1:00.0",
+        "reset_members": [
+          "0000:c1:00.0"
+        ],
+        "upstream_bridge": "pci-upstream-0000:c1:00.0",
+        "upstream_members": [
+          "0000:c1:00.0"
+        ],
+        "vram_mib": 98304
+      },
+      {
+        "driver_version": "580.65.06",
+        "gpu_identifier": "rtxpro6000",
+        "gpu_uuid": "GPU-00000008-aaaa-bbbb-cccc-dddddddd0008",
+        "iommu_group": 27,
+        "iommu_members": [
+          "0000:d4:00.0"
+        ],
+        "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "numa_node": 1,
+        "nvlink_peer_uuids": [],
+        "original_driver": "nvidia",
+        "pci_device_id": "2bb1",
+        "pci_vendor_id": "10de",
+        "physical_bdf": "0000:d4:00.0",
+        "reset_domain": "pci-reset-0000:d4:00.0",
+        "reset_members": [
+          "0000:d4:00.0"
+        ],
+        "upstream_bridge": "pci-upstream-0000:d4:00.0",
+        "upstream_members": [
+          "0000:d4:00.0"
+        ],
+        "vram_mib": 98304
+      }
+    ],
+    "fabric_components": [
+      {
+        "fabric_id": "05e953919be3e7eaf65c45cda100b89cd94f9401ed69f7c3691cfae4c8041d23",
+        "gpu_uuids": [
+          "GPU-00000004-aaaa-bbbb-cccc-dddddddd0004"
+        ],
+        "nvswitch_bdfs": []
+      },
+      {
+        "fabric_id": "113cdeae64c4824ced37b3445dc9d4bb9f62d12c2105a8a05f38b66604d0460a",
+        "gpu_uuids": [
+          "GPU-00000008-aaaa-bbbb-cccc-dddddddd0008"
+        ],
+        "nvswitch_bdfs": []
+      },
+      {
+        "fabric_id": "1c68fa2875ca05139ad5400c6dd5f4f83c7baf10c2cab000da56adeb3c7ac211",
+        "gpu_uuids": [
+          "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+        ],
+        "nvswitch_bdfs": []
+      },
+      {
+        "fabric_id": "2303b28d769b6a187ed2e000dfe167c4cccc4cde50b5ebcbccf800db4ce73ae9",
+        "gpu_uuids": [
+          "GPU-00000005-aaaa-bbbb-cccc-dddddddd0005"
+        ],
+        "nvswitch_bdfs": []
+      },
+      {
+        "fabric_id": "785f3059637ec423ebb4bfa972641c91ddaead8230ba3a188138b5861acf86bb",
+        "gpu_uuids": [
+          "GPU-00000007-aaaa-bbbb-cccc-dddddddd0007"
+        ],
+        "nvswitch_bdfs": []
+      },
+      {
+        "fabric_id": "9bd9424492e150205af3b95d4116e5edfc991a4ea7c5ac9a901d9b774ef96e6e",
+        "gpu_uuids": [
+          "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001"
+        ],
+        "nvswitch_bdfs": []
+      },
+      {
+        "fabric_id": "a9a4229fd3a3a65a80538093a9dd35f5c6c78a843f4d892909988abe2f87f275",
+        "gpu_uuids": [
+          "GPU-00000003-aaaa-bbbb-cccc-dddddddd0003"
+        ],
+        "nvswitch_bdfs": []
+      },
+      {
+        "fabric_id": "f1f1c5e2b19c3ee264b3099ba050ec4e43e426dcbe128f21a8dc5c22feb22096",
+        "gpu_uuids": [
+          "GPU-00000006-aaaa-bbbb-cccc-dddddddd0006"
+        ],
+        "nvswitch_bdfs": []
+      }
+    ],
+    "gpu_release_id": "gpu-release-1-12-0",
+    "host_boot_generation": 3,
+    "host_boot_id": "11111111-2222-3333-4444-555555555555",
+    "host_id": "workload-host-pcie",
+    "host_key_generation": 2,
+    "l0_manifest_generation": 7,
+    "l0_manifest_sha256": "aa3a339ce69b55a1e3d3bb7071b89999f591eea88b6a070059c3607d2759440b",
+    "l0_version": "1.12.0",
+    "nvswitches": [],
+    "physical_host_trusted": false,
+    "profile_contract_sha256": "7e8020befa88990afe9c19dfb0b37e77e9c3603a515a7dfc5298e7299bb279f2",
+    "resource_budget": {
+      "external_port_pool": {
+        "first": 30000,
+        "last": 30511
+      },
+      "external_ports_per_td": 32,
+      "guest_cid_range": {
+        "first": 100,
+        "last": 163
+      },
+      "l0_reserved_logical_cpus": 8,
+      "l0_reserved_memory_mib": 32768,
+      "logical_cpus": 128,
+      "max_concurrent_tds": 8,
+      "memory_mib": 1048576,
+      "mmio64_aperture_mib": 1048576,
+      "physical_address_bits": 52,
+      "qemu_max_memory_mib": 983040,
+      "qemu_max_vcpus": 120,
+      "td_scratch_budget_gb": 3200
+    },
+    "schema": "chutes.gpu-inventory-report",
+    "snapshot_generation": 6,
+    "topology_fingerprint": "9e18b01cb310ed7af96a4a4687f72f27b730f5e77dba5372ddc0f472015a937a",
+    "version": 2
+  },
+  "schema": "chutes.gpu-inventory-report-fixtures.v1",
+  "version": 1
+}

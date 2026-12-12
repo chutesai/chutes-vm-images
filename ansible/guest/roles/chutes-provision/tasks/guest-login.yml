@@ -1,0 +1,82 @@
+---
+- name: Create the instance-owner login user (sudo, key-only)
+  ansible.builtin.user:
+    name: "{{ chutes_provision_ssh_user }}"
+    groups: sudo
+    append: yes
+    shell: /bin/bash
+    create_home: yes
+    # sshd refuses a locked account before authorized_keys; the account has no usable password.
+    password_lock: false
+
+# The owner controls their own TEE: passwordless sudo.
+- name: Grant passwordless sudo to the instance owner
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/90-{{ chutes_provision_ssh_user }}"
+    content: "{{ chutes_provision_ssh_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "visudo -cf %s"
+
+# Key-only SSH for the owner (no passwords); the key arrives at runtime over the attested channel.
+- name: Ensure sshd is key-only (no password auth)
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/60-chutes-user-instance.conf
+    content: |
+      # Key-only login; the key arrives at runtime over the attested channel.
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+    owner: root
+    group: root
+    mode: "0644"
+
+# Fresh host keys inside the TEE on every boot; the SSH listener waits for them.
+- name: Install in-TEE SSH host-key generator (ephemeral, per boot)
+  ansible.builtin.copy:
+    src: chutes-ssh-hostkeys.service
+    dest: /etc/systemd/system/chutes-ssh-hostkeys.service
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Create ssh.socket/ssh.service drop-in directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /etc/systemd/system/ssh.socket.d
+    - /etc/systemd/system/ssh.service.d
+
+- name: Order the SSH listener after in-TEE host-key generation
+  ansible.builtin.copy:
+    src: ssh-hostkeys-ordering.conf
+    dest: "{{ item }}/10-chutes-hostkeys.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - /etc/systemd/system/ssh.socket.d
+    - /etc/systemd/system/ssh.service.d
+
+- name: Ensure ssh.service is not masked (socket-activated by ssh.socket)
+  ansible.builtin.systemd:
+    name: ssh.service
+    masked: false
+  failed_when: false
+
+- name: Enable in-TEE host-key generation + the ssh socket listener
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    masked: false
+    daemon_reload: true
+  loop:
+    - chutes-ssh-hostkeys.service
+    - ssh.socket
+  failed_when: false
+

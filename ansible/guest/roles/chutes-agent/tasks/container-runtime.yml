@@ -1,0 +1,43 @@
+---
+# The exact Podman install and the Docker retire; in place only when the pinned-runtime play did not run.
+# The package is a file of the pinned apt snapshot (podman_package_base_url under apt_mirror). With a
+# build-time apt fetch URL (apt_fetch_base_url: the same snapshot through a mirror, checked by run-vm) the
+# download takes the same snapshot path through it, as apt does; the sha256 check is the same either way.
+# The snapshot host fails transiently (read timeouts, 5xx): each attempt waits up to 60 s for data and a
+# failed attempt is retried 8 times, 15 s apart (Ansible's retry pause is fixed).
+- name: Download exact Podman package
+  ansible.builtin.get_url:
+    url: >-
+      {{ (apt_fetch_base_url ~ podman_package_base_url[(apt_mirror | length):])
+         if (apt_fetch_base_url | default('')) | length > 0
+           and (apt_mirror | default('')) | length > 0
+           and podman_package_base_url.startswith(apt_mirror ~ '/')
+         else podman_package_base_url }}/podman_{{ podman_package_version }}_amd64.deb
+    dest: "/tmp/podman_{{ podman_package_version }}_amd64.deb"
+    checksum: "sha256:{{ podman_amd64_deb_sha256 }}"
+    mode: '0644'
+    timeout: 60
+  retries: 8
+  delay: 15
+
+- name: Install the exact chute container runtime
+  ansible.builtin.apt:
+    deb: "/tmp/podman_{{ podman_package_version }}_amd64.deb"
+    state: present
+    update_cache: true
+
+# Native workloads use Podman; stop Docker so its daemon installs no competing forwarding policy.
+- name: Retire Docker services in the native workload guest
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+    masked: true
+  loop:
+    - docker.socket
+    - docker.service
+
+- name: Remove Podman package after installation
+  ansible.builtin.file:
+    path: "/tmp/podman_{{ podman_package_version }}_amd64.deb"
+    state: absent

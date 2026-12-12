@@ -1,0 +1,45 @@
+---
+# The pinned-runtime plays install the guest runtime before the checkpoint cut (apt dependencies,
+# CPython, venv, lock render, --require-hashes pip install), every input pinned and keyed.
+# install-guest-services.yml then skips these and sets the final modes and owner (0755,
+# root:chutes-guest).
+- name: Install the guest Python and Git system dependencies
+  ansible.builtin.include_tasks: install-guest-services-deps.yml
+
+# The directory with the attributes install-guest-services.yml would give it.
+- name: Create the application directory for the pinned runtime
+  ansible.builtin.file:
+    path: /opt/chutes-guest
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Create a staging directory for the pinned runtime's inputs
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: guest-runtime
+  register: guest_pinned_runtime_dir
+
+- name: Stage poetry.lock for the lock render
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../src/poetry.lock"
+    dest: "{{ guest_pinned_runtime_dir.path }}/poetry.lock"
+    mode: '0644'
+
+- name: Stage the locked-requirements renderer for the lock render
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../guest-tools/scripts/poetry-lock-requirements.py"
+    dest: "{{ guest_pinned_runtime_dir.path }}/poetry-lock-requirements.py"
+    mode: '0644'
+
+- name: Install the locked Python runtime and dependencies
+  ansible.builtin.include_tasks: install-guest-runtime.yml
+  vars:
+    guest_runtime_archive_dir: "{{ guest_pinned_runtime_dir.path }}"
+    guest_runtime_lock_dir: "{{ guest_pinned_runtime_dir.path }}"
+
+- name: Remove the pinned runtime's staging directory
+  ansible.builtin.file:
+    path: "{{ guest_pinned_runtime_dir.path }}"
+    state: absent

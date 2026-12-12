@@ -1,0 +1,14 @@
+---
+chutes_provision_workload_only: false
+# chutes-provision role defaults (user-attestable instance variant).
+
+# The owner's login user (sudo, key-only); provisioning writes the pushed key to its authorized_keys.
+chutes_provision_ssh_user: chutes
+
+# TLS port the provisioning service listens on (HTTPS, terminated with the in-TEE attestation cert).
+chutes_provision_port: 8444
+
+# Build-host path of the validator launch public key (ES256 PEM); provisioning tokens verify against
+# it, and the build fails without it. From the launch key:
+#   openssl ec -in launch_config_private_key.pem -pubout -out validator-launch.pub
+chutes_validator_pubkey_src: ""

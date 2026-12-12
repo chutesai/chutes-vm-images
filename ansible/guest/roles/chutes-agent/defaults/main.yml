@@ -1,0 +1,26 @@
+---
+# chutes-agent role defaults.
+
+# Build-host path of the validator CA bundle; required for non-debug builds (baked as validator-ca.crt).
+chutes_validator_ca_src: ""
+# The validator's HTTPS API origin (https://host[:port]); every build supplies it.
+chutes_managed_control_url: ""
+# validator_socket_url, validator and validator_registry have no default: the role's assert decides.
+# The exact Podman of the 26.04 line from the pinned apt snapshot.
+podman_package_version: "5.7.0+ds2-3build1"
+podman_package_base_url: "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/universe/p/podman"
+podman_amd64_deb_sha256: "bc8fbe3c31f0904550a9e6cb32363643fd34ad9b78553fda233b50caef2e11bd"
+
+# Build-host path of the cosign public key every chute image is verified against; required.
+chutes_cosign_pubkey_src: ""
+
+# Development only: forward the client certificate as X-Client-Cert (the production edge verifies it).
+chutes_send_client_cert_header: false
+
+# The agent receives a workload's secrets from a custody authority before it starts the container.
+# A measured build option, set in the inventory only.
+chutes_custody_recipient_enabled: false
+
+# The key vault's Ed25519 release key (base64url, 43 characters), baked as CHUTES_KEY_VAULT_KEY.
+# Empty: no Chutes-managed volume opens on the image.
+chutes_key_vault_key: ""

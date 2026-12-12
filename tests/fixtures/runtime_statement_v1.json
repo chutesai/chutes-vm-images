@@ -1,0 +1,2465 @@
+{
+  "agent_cert_pem": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+  "agent_key_pem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgt7wPLRNzM8vkxxvu\nN3wV1w0kNjbZ+GKtN3quJbtVuOShRANCAATXOHw6TzIEaiP9Jj5dNzpmpXdO/GGe\nBTXyDEHHFFsM8nsYWt5l11tVJRXCzBE+KFTORpgW4MM6YbrG0FFKwRsI\n-----END PRIVATE KEY-----\n",
+  "bundle": {
+    "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+    "deployment_model": "model-b",
+    "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+    "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+    "instance_id": "c3-instance",
+    "measurement_name": "c3-chute-tdx-1vcpu-8g",
+    "nvidia_evidence": [],
+    "nvswitch_evidence": [],
+    "provider": "bare-metal",
+    "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3yTno8Smj9H6/dKiUqP9cp8/UUXFA5/TKrQvM6N8755b4UW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+    "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+    "relay": "validator",
+    "release_status": "active",
+    "schema": "chutes.instance-evidence.v2",
+    "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEUzCCA/mgAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMBox\nGDAWBgNVBAMMD2NodXRlLWMzLWNvbmZpZzBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABPnQetY8izGHCj8l9gz80oqfqgWT1HxG1xl+3U7BU9E+t3o5Z3wyfq1cbar8\nDQNh97pyweH0942gJGX3QiwGhVejggMpMIIDJTAMBgNVHRMBAf8EAjAAMA4GA1Ud\nDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0R\nBBMwEYIPY2h1dGUtYzMtY29uZmlnMB0GA1UdDgQWBBTZ49N/1VMbA5czHVmvgpZa\n3SJadzAfBgNVHSMEGDAWgBR2sX4wRXIetYpZX+BIlzGIft7S6jCCAogGFGmB/ru1\np8PE6rjfmsXDq8bz/pURBIICbnsiY2h1dGVfaWQiOiJjMy1jaHV0ZSIsImNvbmZp\nZ19pZCI6ImMzLWNvbmZpZyIsImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJz\naGEyNTY6MmRmMjM2OWJmZDQ4MmMzMmM3ZjZlYzlhZDhhZTc4NWZmODI3NDQ1ZmI1\nOTY5MTQ3ZGRjODQxMzVjODE5NzQ1NCIsImNvbnRhaW5lcl9yZXBvc2l0b3J5Ijoi\ncmVnaXN0cnkudGVzdC9jMy9jaHV0ZSIsImRlbGVnYXRpb25fc2VyaWFsIjoyLCJp\nc3N1ZWRfYXQiOiIyMDI2LTAxLTAyVDAwOjAwOjAwWiIsImlzc3Vlcl9zcGtpX3No\nYTI1NiI6IjUxNmQ0YjUyNTBiMWI3NmJlYjUxMzIyYWQ4YTA1ZTU3MGYwNDY5YTQ1\nY2Y1ZDA3NTMyZGU0ZDhmMzBkOWZhZmIiLCJqb2JfaWQiOm51bGwsImxhdW5jaF90\nb2tlbl9zaGEyNTYiOiIwODM3ZWZjOTljODZmZmI2ZTM2ZmE1OGVjNjIxYzIyOGY0\nNTlhZGRmZTQxZmY4ZTk5YjlhYWU0ZDdjODdhMWRmIiwibGVhc2VfZ2VuZXJhdGlv\nbiI6bnVsbCwibGVhc2VfaWQiOm51bGwsInByb2Nlc3NfaW5jYXJuYXRpb24iOiJj\nMy1wcm9jZXNzIiwic2NoZW1hIjoiY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24t\nY2xhaW1zIiwic2VydmVyX2lkIjoiYzMtc2VydmVyIiwidXNlcl9pZCI6ImMzLW93\nbmVyIiwidmVyc2lvbiI6MX0wCgYIKoZIzj0EAwIDSAAwRQIgSBeRyL19pwfqjfd2\nlNb2EpCCXrJdqyOLSD7lU2P+qckCIQDdi2Ab6WvojSc2sTTtwsZUIaOgSJqJJTVc\njnIfmx1KYQ==\n-----END CERTIFICATE-----\n",
+    "snp_cert_chain": null,
+    "statement": {
+      "binding": {
+        "report_data_nonce": "39e8f129a3f47ebf74a894a8ff5ca7cfd4517140e7f4caad0bcce8df3be796f8",
+        "report_data_protocol": "runtime-statement"
+      },
+      "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+      "expires_at": "2026-06-01T00:02:00+00:00",
+      "generation": {
+        "attestation_id": null,
+        "boot_generation": 3,
+        "enrollment_generation": 1,
+        "launch_reservation_id": "c3-reservation",
+        "lease_generation": null,
+        "lease_id": null,
+        "placement_generation": 1,
+        "process_incarnation": "c3-process",
+        "workload_process_incarnation": "c3-workload-process"
+      },
+      "gpu": null,
+      "issued_at": "2026-06-01T00:00:00+00:00",
+      "keys": {
+        "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+        "e2e_pubkey": "D6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgYPotW1g9OqfAlE2xbJ1Umzt3rYSFEfVY2W9s/I1zUSBg+i1bWD06p8CUTbFsnVSbO3ethIUR9VjZb2z8jXNRIGD6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgY=",
+        "serving_certificate_sha256": "39ea153a6adb8a6b2e2847af9e2aea3e9edb10b5a1d7769428dffcbcd77f46a2",
+        "serving_spki_sha256": "2c5a6b6f3d7004523f50fadd4bb82bca02357daef9951856ff0e0151267e6a0b"
+      },
+      "platform": {
+        "deployment_model": "model-b",
+        "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+        "image_version": "1.14.0",
+        "measurement_name": "c3-chute-tdx-1vcpu-8g",
+        "profile_id": "c3-chute-tdx-1vcpu-8g",
+        "provider": "bare-metal",
+        "release_id": "c3-release-0001",
+        "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+        "tee_type": "tdx"
+      },
+      "posture": {
+        "debug_attribute": null,
+        "dev_flags": [],
+        "serving_key_is_agent_key": false,
+        "statement_key_exported_to_workload": false
+      },
+      "schema": "chutes.runtime-statement.v1",
+      "version": 1,
+      "workload": {
+        "chute_id": "c3-chute",
+        "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+        "config_id": "c3-config",
+        "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+        "container_repository": "registry.test/c3/chute",
+        "descriptor_closure_sha256": null,
+        "instance_id": "c3-instance",
+        "job_id": null,
+        "kind": "chute",
+        "owner": "c3-owner",
+        "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+      }
+    },
+    "statement_signature": "MEUCIQCFo9ykh5tloA6Xt6joEfA43Qy8JlQdvlQ24cEedDFi5AIgfnE+i0sGeT+WShvReHBOX2AfKFHjhxAA7YiwOIhSVHc=",
+    "superseded_by_release_id": null,
+    "tee_type": "tdx",
+    "version": 2,
+    "vtpm_quote": null
+  },
+  "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+  "dcap_verdict": {
+    "advisory_ids": [],
+    "report": {
+      "TD10": {
+        "mr_td": "DBF2B10D9AA132F83EEB352E7A382356587608F1109404F6138DC9EC0222FC241DAFE23516E98C79F69959FA80F5D9A3",
+        "report_data": "39e8f129a3f47ebf74a894a8ff5ca7cfd4517140e7f4caad0bcce8df3be796f8516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+        "rt_mr0": "7E0FBEF2CFEE00323ADCD940EBF4F35A6D8C6EF276A771CD0B68846366446362014C8E2904D4FC8AF8B70225479A490C",
+        "rt_mr1": "DE13218ED3FB6968DB9F49FA04624A5E45C0EE3B290CBF8D17844E4FCB942EDA86CC16FCF884D7E201FC20FF59730496",
+        "rt_mr2": "8D201E31C2B29B72814165D032A73FC6FC7AE4A1E48B64505430009AC326B3C6EC1FB05B8987850038E5138757FEF70B",
+        "rt_mr3": "E1765F9224E1DE0FADB9F7DCF2BD8F4320F309A89BF186CD225D1F75BC26F8D5682E8E1AD766FFB5E7AF6CB24BD0F7C9",
+        "td_attributes": "0000001000000000"
+      }
+    },
+    "status": "UpToDate"
+  },
+  "expected_placement_identity": {
+    "cert_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+    "config_id": "c3-config",
+    "deployment_model": "model-b",
+    "generation": {
+      "boot_generation": 3,
+      "enrollment_generation": 1,
+      "launch_reservation_id": "c3-reservation",
+      "placement_generation": 1,
+      "process_incarnation": "c3-process",
+      "workload_process_incarnation": "c3-workload-process"
+    },
+    "instance_id": "c3-instance",
+    "schema": "chutes.cpu-placement.v1",
+    "server_id": "c3-server",
+    "serving_spki_sha256": "2c5a6b6f3d7004523f50fadd4bb82bca02357daef9951856ff0e0151267e6a0b"
+  },
+  "fabric_variant": {
+    "bundle": {
+      "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+      "deployment_model": "model-b",
+      "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+      "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+      "instance_id": "c3-gpu-instance",
+      "measurement_name": "c3-gpu-tdx-h200-8gpu",
+      "nvidia_evidence": [
+        {
+          "arch": "HOPPER",
+          "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSAwIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+          "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSAwIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+        },
+        {
+          "arch": "HOPPER",
+          "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSAxIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+          "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSAxIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+        },
+        {
+          "arch": "HOPPER",
+          "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSAyIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+          "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSAyIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+        },
+        {
+          "arch": "HOPPER",
+          "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSAzIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+          "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSAzIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+        },
+        {
+          "arch": "HOPPER",
+          "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSA0IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+          "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSA0IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+        },
+        {
+          "arch": "HOPPER",
+          "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSA1IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+          "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSA1IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+        },
+        {
+          "arch": "HOPPER",
+          "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSA2IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+          "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSA2IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+        },
+        {
+          "arch": "HOPPER",
+          "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSA3IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+          "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSA3IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+        }
+      ],
+      "nvswitch_evidence": [
+        {
+          "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDAgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ==",
+          "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGV2aWRlbmNlIDAgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ=="
+        },
+        {
+          "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDEgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ==",
+          "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGV2aWRlbmNlIDEgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ=="
+        },
+        {
+          "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDIgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ==",
+          "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGV2aWRlbmNlIDIgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ=="
+        },
+        {
+          "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDMgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ==",
+          "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGV2aWRlbmNlIDMgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ=="
+        }
+      ],
+      "provider": "bare-metal",
+      "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3yWlWO+i3WMrJaFbNborGc9nXTDpEVln3fi3kNBPDdpHCUW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+      "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+      "relay": "validator",
+      "release_status": "active",
+      "schema": "chutes.instance-evidence.v2",
+      "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEcjCCBBigAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMB4x\nHDAaBgNVBAMME2NodXRlLWMzLWdwdS1jb25maWcwWTATBgcqhkjOPQIBBggqhkjO\nPQMBBwNCAARxLvEgIWPnuyg9p50dSRyBmvpCxt9besi3V0FKxwi9Xrnr15BSwFRF\nHbcYTSBdiip18CH37kJbKfEnUEV1D1ZEo4IDRDCCA0AwDAYDVR0TAQH/BAIwADAO\nBgNVHQ8BAf8EBAMCB4AwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMB4G\nA1UdEQQXMBWCE2NodXRlLWMzLWdwdS1jb25maWcwHQYDVR0OBBYEFAlf9jTYRd9a\nPKM7XVb1i5Zl0lDGMB8GA1UdIwQYMBaAFHaxfjBFch61illf4EiXMYh+3tLqMIIC\nnwYUaYH+u7Wnw8TquN+axcOrxvP+lREEggKFeyJjaHV0ZV9pZCI6ImMzLWdwdS1j\naHV0ZSIsImNvbmZpZ19pZCI6ImMzLWdwdS1jb25maWciLCJjb250YWluZXJfbWFu\naWZlc3RfZGlnZXN0Ijoic2hhMjU2OjJkZjIzNjliZmQ0ODJjMzJjN2Y2ZWM5YWQ4\nYWU3ODVmZjgyNzQ0NWZiNTk2OTE0N2RkYzg0MTM1YzgxOTc0NTQiLCJjb250YWlu\nZXJfcmVwb3NpdG9yeSI6InJlZ2lzdHJ5LnRlc3QvYzMvY2h1dGUiLCJkZWxlZ2F0\naW9uX3NlcmlhbCI6MiwiaXNzdWVkX2F0IjoiMjAyNi0wMS0wMlQwMDowMDowMFoi\nLCJpc3N1ZXJfc3BraV9zaGEyNTYiOiI1MTZkNGI1MjUwYjFiNzZiZWI1MTMyMmFk\nOGEwNWU1NzBmMDQ2OWE0NWNmNWQwNzUzMmRlNGQ4ZjMwZDlmYWZiIiwiam9iX2lk\nIjpudWxsLCJsYXVuY2hfdG9rZW5fc2hhMjU2IjoiZmZmNDVmZjBmMTFhMTc4MGEz\nNmEwOWFjMjg0YzVlYmJkNDk2MWRmYTVlZWY2ZmI3Njg0YTI0MmQ2YmNjNzA2NSIs\nImxlYXNlX2dlbmVyYXRpb24iOjIsImxlYXNlX2lkIjoiYzMtZ3B1LWxlYXNlIiwi\ncHJvY2Vzc19pbmNhcm5hdGlvbiI6ImMzLWdwdS1wcm9jZXNzIiwic2NoZW1hIjoi\nY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24tY2xhaW1zIiwic2VydmVyX2lkIjoi\nYzMtZ3B1LXNlcnZlciIsInVzZXJfaWQiOiJjMy1vd25lciIsInZlcnNpb24iOjF9\nMAoGCCqGSM49BAMCA0gAMEUCIFw8I6XQQQp1u6xnrxoAbTEioJR45He1/K8Y5Xzc\nVY9xAiEA8Rs115QhLH5VT6yN56y7peP6BgkF8HAmX7kWmH4UlO4=\n-----END CERTIFICATE-----\n",
+      "snp_cert_chain": null,
+      "statement": {
+        "binding": {
+          "report_data_nonce": "69563be8b758cac96856cd6e8ac673d9d74c3a445659f77e2de43413c37691c2",
+          "report_data_protocol": "runtime-statement"
+        },
+        "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+        "expires_at": "2026-06-01T00:02:00+00:00",
+        "generation": {
+          "attestation_id": null,
+          "boot_generation": 5,
+          "enrollment_generation": 1,
+          "launch_reservation_id": "c3-gpu-lease",
+          "lease_generation": 2,
+          "lease_id": "c3-gpu-lease",
+          "placement_generation": 1,
+          "process_incarnation": "c3-gpu-process",
+          "workload_process_incarnation": "c3-gpu-workload-process"
+        },
+        "gpu": {
+          "assigned_device_certificate_sha256s": [
+            "05683eded13f1ec2614582730f27a45694c02f48b30f63447c50cbef2bf2a9c3",
+            "095d8aaf50856acbd6f3ad3a3b3691dd7efc8aa08682542445a8812ffac9e565",
+            "76d18e9c506416ad9b498b00fda15d37bf026ba2eee7251aa7bef5feb841fabf",
+            "9264bc4fca7fc8d00e29c3712de515bd51b58e675c76c070e564d29b83cc3c46",
+            "bccc1ecbd970701a4a20bdabcf44673a44d01b8779833b7440bb8a58615311c7",
+            "de2417fbe1ffa8f2d7480e0ec811e5803041a22bc09d733e730fef58b0588808",
+            "dee8c4bd44ec7ff77fa27f075e3021c27048dd81c7111d4b7c95d12872152bcb",
+            "fa973f34f22b42d5fdc307e15630d49116b85990ce054d75a45040c2937543f1"
+          ],
+          "gpu_uuids": [
+            "GPU-00000001-0000-4000-8000-000000000001",
+            "GPU-00000002-0000-4000-8000-000000000002",
+            "GPU-00000003-0000-4000-8000-000000000003",
+            "GPU-00000004-0000-4000-8000-000000000004",
+            "GPU-00000005-0000-4000-8000-000000000005",
+            "GPU-00000006-0000-4000-8000-000000000006",
+            "GPU-00000007-0000-4000-8000-000000000007",
+            "GPU-00000008-0000-4000-8000-000000000008"
+          ],
+          "nvidia_evidence_sha256": "11641ff9eb8eb57b26d72c94a837bc74b79928d351ed2645ebcc592926a3c4dd",
+          "nvidia_nonce": "4a32bab92720271b378fe15bd0fbc55023c88729a41f79c528a240db7d88d5a9",
+          "nvswitch_evidence_sha256": "3f1d75472dcefef2b46425dae3f916c6c7eae14d83e53600ab45859ab06f6402"
+        },
+        "issued_at": "2026-06-01T00:00:00+00:00",
+        "keys": {
+          "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+          "e2e_pubkey": null,
+          "serving_certificate_sha256": "1a46d99083e78fa33dcb503c8d430d135e0738861931f0098483b5aa9fd989d9",
+          "serving_spki_sha256": "d5242ca3858da2f03deeee1746409a640d62e1c2b9d2c6f6f5d27e66b9ebdade"
+        },
+        "platform": {
+          "deployment_model": "model-b",
+          "image_sha256": "59e4fd71c29152bf670e06342042588690b11b0b0ccb45396aa20d9fef944867",
+          "image_version": "1.14.0",
+          "measurement_name": "c3-gpu-tdx-h200-8gpu",
+          "profile_id": "h200-8gpu",
+          "provider": "bare-metal",
+          "release_id": "c3-release-0001",
+          "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+          "tee_type": "tdx"
+        },
+        "posture": {
+          "debug_attribute": null,
+          "dev_flags": [],
+          "serving_key_is_agent_key": false,
+          "statement_key_exported_to_workload": false
+        },
+        "schema": "chutes.runtime-statement.v1",
+        "version": 1,
+        "workload": {
+          "chute_id": "c3-gpu-chute",
+          "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+          "config_id": "c3-gpu-config",
+          "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+          "container_repository": "registry.test/c3/chute",
+          "descriptor_closure_sha256": null,
+          "instance_id": "c3-gpu-instance",
+          "job_id": null,
+          "kind": "chute",
+          "owner": "c3-owner",
+          "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+        }
+      },
+      "statement_signature": "MEUCICVoRBPe88S3WnnzQ377t9h16ES2/TVhoFZWj0pPMqqjAiEA86alSAor3VPDzocsq4zAjSp+/TLtnMCy+CEO/AsDSlo=",
+      "superseded_by_release_id": null,
+      "tee_type": "tdx",
+      "version": 2,
+      "vtpm_quote": null
+    },
+    "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+    "dcap_verdict": {
+      "advisory_ids": [],
+      "report": {
+        "TD10": {
+          "mr_td": "DBF2B10D9AA132F83EEB352E7A382356587608F1109404F6138DC9EC0222FC241DAFE23516E98C79F69959FA80F5D9A3",
+          "report_data": "69563be8b758cac96856cd6e8ac673d9d74c3a445659f77e2de43413c37691c2516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+          "rt_mr0": "7E0FBEF2CFEE00323ADCD940EBF4F35A6D8C6EF276A771CD0B68846366446362014C8E2904D4FC8AF8B70225479A490C",
+          "rt_mr1": "DE13218ED3FB6968DB9F49FA04624A5E45C0EE3B290CBF8D17844E4FCB942EDA86CC16FCF884D7E201FC20FF59730496",
+          "rt_mr2": "8D201E31C2B29B72814165D032A73FC6FC7AE4A1E48B64505430009AC326B3C6EC1FB05B8987850038E5138757FEF70B",
+          "rt_mr3": "E1765F9224E1DE0FADB9F7DCF2BD8F4320F309A89BF186CD225D1F75BC26F8D5682E8E1AD766FFB5E7AF6CB24BD0F7C9",
+          "td_attributes": "0000001000000000"
+        }
+      },
+      "status": "UpToDate"
+    },
+    "description": "GPU statement (8 synthetic HOPPER items) with four opaque switch items; the switch digest sits in the statement's gpu block",
+    "negatives": {
+      "switch_item_altered": {
+        "bundle": {
+          "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+          "deployment_model": "model-b",
+          "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+          "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+          "instance_id": "c3-gpu-instance",
+          "measurement_name": "c3-gpu-tdx-h200-8gpu",
+          "nvidia_evidence": [
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSAwIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSAwIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSAxIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSAxIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSAyIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSAyIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSAzIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSAzIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSA0IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSA0IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSA1IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSA1IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSA2IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSA2IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSA3IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSA3IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            }
+          ],
+          "nvswitch_evidence": [
+            {
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDAgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ==",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IGFsdGVyZWQgTlZTd2l0Y2ggZXZpZGVuY2UgMCAob3BhcXVlOyBubyBwYXJzZXIgcmVhZHMgaXQp"
+            },
+            {
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDEgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ==",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGV2aWRlbmNlIDEgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ=="
+            },
+            {
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDIgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ==",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGV2aWRlbmNlIDIgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ=="
+            },
+            {
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDMgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ==",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGV2aWRlbmNlIDMgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ=="
+            }
+          ],
+          "provider": "bare-metal",
+          "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3yWlWO+i3WMrJaFbNborGc9nXTDpEVln3fi3kNBPDdpHCUW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+          "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+          "relay": "validator",
+          "release_status": "active",
+          "schema": "chutes.instance-evidence.v2",
+          "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEcjCCBBigAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMB4x\nHDAaBgNVBAMME2NodXRlLWMzLWdwdS1jb25maWcwWTATBgcqhkjOPQIBBggqhkjO\nPQMBBwNCAARxLvEgIWPnuyg9p50dSRyBmvpCxt9besi3V0FKxwi9Xrnr15BSwFRF\nHbcYTSBdiip18CH37kJbKfEnUEV1D1ZEo4IDRDCCA0AwDAYDVR0TAQH/BAIwADAO\nBgNVHQ8BAf8EBAMCB4AwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMB4G\nA1UdEQQXMBWCE2NodXRlLWMzLWdwdS1jb25maWcwHQYDVR0OBBYEFAlf9jTYRd9a\nPKM7XVb1i5Zl0lDGMB8GA1UdIwQYMBaAFHaxfjBFch61illf4EiXMYh+3tLqMIIC\nnwYUaYH+u7Wnw8TquN+axcOrxvP+lREEggKFeyJjaHV0ZV9pZCI6ImMzLWdwdS1j\naHV0ZSIsImNvbmZpZ19pZCI6ImMzLWdwdS1jb25maWciLCJjb250YWluZXJfbWFu\naWZlc3RfZGlnZXN0Ijoic2hhMjU2OjJkZjIzNjliZmQ0ODJjMzJjN2Y2ZWM5YWQ4\nYWU3ODVmZjgyNzQ0NWZiNTk2OTE0N2RkYzg0MTM1YzgxOTc0NTQiLCJjb250YWlu\nZXJfcmVwb3NpdG9yeSI6InJlZ2lzdHJ5LnRlc3QvYzMvY2h1dGUiLCJkZWxlZ2F0\naW9uX3NlcmlhbCI6MiwiaXNzdWVkX2F0IjoiMjAyNi0wMS0wMlQwMDowMDowMFoi\nLCJpc3N1ZXJfc3BraV9zaGEyNTYiOiI1MTZkNGI1MjUwYjFiNzZiZWI1MTMyMmFk\nOGEwNWU1NzBmMDQ2OWE0NWNmNWQwNzUzMmRlNGQ4ZjMwZDlmYWZiIiwiam9iX2lk\nIjpudWxsLCJsYXVuY2hfdG9rZW5fc2hhMjU2IjoiZmZmNDVmZjBmMTFhMTc4MGEz\nNmEwOWFjMjg0YzVlYmJkNDk2MWRmYTVlZWY2ZmI3Njg0YTI0MmQ2YmNjNzA2NSIs\nImxlYXNlX2dlbmVyYXRpb24iOjIsImxlYXNlX2lkIjoiYzMtZ3B1LWxlYXNlIiwi\ncHJvY2Vzc19pbmNhcm5hdGlvbiI6ImMzLWdwdS1wcm9jZXNzIiwic2NoZW1hIjoi\nY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24tY2xhaW1zIiwic2VydmVyX2lkIjoi\nYzMtZ3B1LXNlcnZlciIsInVzZXJfaWQiOiJjMy1vd25lciIsInZlcnNpb24iOjF9\nMAoGCCqGSM49BAMCA0gAMEUCIFw8I6XQQQp1u6xnrxoAbTEioJR45He1/K8Y5Xzc\nVY9xAiEA8Rs115QhLH5VT6yN56y7peP6BgkF8HAmX7kWmH4UlO4=\n-----END CERTIFICATE-----\n",
+          "snp_cert_chain": null,
+          "statement": {
+            "binding": {
+              "report_data_nonce": "69563be8b758cac96856cd6e8ac673d9d74c3a445659f77e2de43413c37691c2",
+              "report_data_protocol": "runtime-statement"
+            },
+            "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+            "expires_at": "2026-06-01T00:02:00+00:00",
+            "generation": {
+              "attestation_id": null,
+              "boot_generation": 5,
+              "enrollment_generation": 1,
+              "launch_reservation_id": "c3-gpu-lease",
+              "lease_generation": 2,
+              "lease_id": "c3-gpu-lease",
+              "placement_generation": 1,
+              "process_incarnation": "c3-gpu-process",
+              "workload_process_incarnation": "c3-gpu-workload-process"
+            },
+            "gpu": {
+              "assigned_device_certificate_sha256s": [
+                "05683eded13f1ec2614582730f27a45694c02f48b30f63447c50cbef2bf2a9c3",
+                "095d8aaf50856acbd6f3ad3a3b3691dd7efc8aa08682542445a8812ffac9e565",
+                "76d18e9c506416ad9b498b00fda15d37bf026ba2eee7251aa7bef5feb841fabf",
+                "9264bc4fca7fc8d00e29c3712de515bd51b58e675c76c070e564d29b83cc3c46",
+                "bccc1ecbd970701a4a20bdabcf44673a44d01b8779833b7440bb8a58615311c7",
+                "de2417fbe1ffa8f2d7480e0ec811e5803041a22bc09d733e730fef58b0588808",
+                "dee8c4bd44ec7ff77fa27f075e3021c27048dd81c7111d4b7c95d12872152bcb",
+                "fa973f34f22b42d5fdc307e15630d49116b85990ce054d75a45040c2937543f1"
+              ],
+              "gpu_uuids": [
+                "GPU-00000001-0000-4000-8000-000000000001",
+                "GPU-00000002-0000-4000-8000-000000000002",
+                "GPU-00000003-0000-4000-8000-000000000003",
+                "GPU-00000004-0000-4000-8000-000000000004",
+                "GPU-00000005-0000-4000-8000-000000000005",
+                "GPU-00000006-0000-4000-8000-000000000006",
+                "GPU-00000007-0000-4000-8000-000000000007",
+                "GPU-00000008-0000-4000-8000-000000000008"
+              ],
+              "nvidia_evidence_sha256": "11641ff9eb8eb57b26d72c94a837bc74b79928d351ed2645ebcc592926a3c4dd",
+              "nvidia_nonce": "4a32bab92720271b378fe15bd0fbc55023c88729a41f79c528a240db7d88d5a9",
+              "nvswitch_evidence_sha256": "3f1d75472dcefef2b46425dae3f916c6c7eae14d83e53600ab45859ab06f6402"
+            },
+            "issued_at": "2026-06-01T00:00:00+00:00",
+            "keys": {
+              "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+              "e2e_pubkey": null,
+              "serving_certificate_sha256": "1a46d99083e78fa33dcb503c8d430d135e0738861931f0098483b5aa9fd989d9",
+              "serving_spki_sha256": "d5242ca3858da2f03deeee1746409a640d62e1c2b9d2c6f6f5d27e66b9ebdade"
+            },
+            "platform": {
+              "deployment_model": "model-b",
+              "image_sha256": "59e4fd71c29152bf670e06342042588690b11b0b0ccb45396aa20d9fef944867",
+              "image_version": "1.14.0",
+              "measurement_name": "c3-gpu-tdx-h200-8gpu",
+              "profile_id": "h200-8gpu",
+              "provider": "bare-metal",
+              "release_id": "c3-release-0001",
+              "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+              "tee_type": "tdx"
+            },
+            "posture": {
+              "debug_attribute": null,
+              "dev_flags": [],
+              "serving_key_is_agent_key": false,
+              "statement_key_exported_to_workload": false
+            },
+            "schema": "chutes.runtime-statement.v1",
+            "version": 1,
+            "workload": {
+              "chute_id": "c3-gpu-chute",
+              "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+              "config_id": "c3-gpu-config",
+              "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+              "container_repository": "registry.test/c3/chute",
+              "descriptor_closure_sha256": null,
+              "instance_id": "c3-gpu-instance",
+              "job_id": null,
+              "kind": "chute",
+              "owner": "c3-owner",
+              "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+            }
+          },
+          "statement_signature": "MEUCICVoRBPe88S3WnnzQ377t9h16ES2/TVhoFZWj0pPMqqjAiEA86alSAor3VPDzocsq4zAjSp+/TLtnMCy+CEO/AsDSlo=",
+          "superseded_by_release_id": null,
+          "tee_type": "tdx",
+          "version": 2,
+          "vtpm_quote": null
+        },
+        "description": "a switch item's evidence altered after signing",
+        "expected_code": "EVIDENCE_NVIDIA_BINDING",
+        "expected_failed_check": "runtime_evidence"
+      },
+      "switch_item_extra": {
+        "bundle": {
+          "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+          "deployment_model": "model-b",
+          "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+          "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+          "instance_id": "c3-gpu-instance",
+          "measurement_name": "c3-gpu-tdx-h200-8gpu",
+          "nvidia_evidence": [
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSAwIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSAwIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSAxIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSAxIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSAyIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSAyIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSAzIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSAzIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSA0IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSA0IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSA1IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSA1IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSA2IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSA2IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSA3IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSA3IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            }
+          ],
+          "nvswitch_evidence": [
+            {
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDAgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ==",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGV2aWRlbmNlIDAgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ=="
+            },
+            {
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDEgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ==",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGV2aWRlbmNlIDEgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ=="
+            },
+            {
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDIgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ==",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGV2aWRlbmNlIDIgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ=="
+            },
+            {
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDMgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ==",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGV2aWRlbmNlIDMgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ=="
+            },
+            {
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDk5IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGV2aWRlbmNlIDk5IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            }
+          ],
+          "provider": "bare-metal",
+          "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3yWlWO+i3WMrJaFbNborGc9nXTDpEVln3fi3kNBPDdpHCUW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+          "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+          "relay": "validator",
+          "release_status": "active",
+          "schema": "chutes.instance-evidence.v2",
+          "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEcjCCBBigAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMB4x\nHDAaBgNVBAMME2NodXRlLWMzLWdwdS1jb25maWcwWTATBgcqhkjOPQIBBggqhkjO\nPQMBBwNCAARxLvEgIWPnuyg9p50dSRyBmvpCxt9besi3V0FKxwi9Xrnr15BSwFRF\nHbcYTSBdiip18CH37kJbKfEnUEV1D1ZEo4IDRDCCA0AwDAYDVR0TAQH/BAIwADAO\nBgNVHQ8BAf8EBAMCB4AwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMB4G\nA1UdEQQXMBWCE2NodXRlLWMzLWdwdS1jb25maWcwHQYDVR0OBBYEFAlf9jTYRd9a\nPKM7XVb1i5Zl0lDGMB8GA1UdIwQYMBaAFHaxfjBFch61illf4EiXMYh+3tLqMIIC\nnwYUaYH+u7Wnw8TquN+axcOrxvP+lREEggKFeyJjaHV0ZV9pZCI6ImMzLWdwdS1j\naHV0ZSIsImNvbmZpZ19pZCI6ImMzLWdwdS1jb25maWciLCJjb250YWluZXJfbWFu\naWZlc3RfZGlnZXN0Ijoic2hhMjU2OjJkZjIzNjliZmQ0ODJjMzJjN2Y2ZWM5YWQ4\nYWU3ODVmZjgyNzQ0NWZiNTk2OTE0N2RkYzg0MTM1YzgxOTc0NTQiLCJjb250YWlu\nZXJfcmVwb3NpdG9yeSI6InJlZ2lzdHJ5LnRlc3QvYzMvY2h1dGUiLCJkZWxlZ2F0\naW9uX3NlcmlhbCI6MiwiaXNzdWVkX2F0IjoiMjAyNi0wMS0wMlQwMDowMDowMFoi\nLCJpc3N1ZXJfc3BraV9zaGEyNTYiOiI1MTZkNGI1MjUwYjFiNzZiZWI1MTMyMmFk\nOGEwNWU1NzBmMDQ2OWE0NWNmNWQwNzUzMmRlNGQ4ZjMwZDlmYWZiIiwiam9iX2lk\nIjpudWxsLCJsYXVuY2hfdG9rZW5fc2hhMjU2IjoiZmZmNDVmZjBmMTFhMTc4MGEz\nNmEwOWFjMjg0YzVlYmJkNDk2MWRmYTVlZWY2ZmI3Njg0YTI0MmQ2YmNjNzA2NSIs\nImxlYXNlX2dlbmVyYXRpb24iOjIsImxlYXNlX2lkIjoiYzMtZ3B1LWxlYXNlIiwi\ncHJvY2Vzc19pbmNhcm5hdGlvbiI6ImMzLWdwdS1wcm9jZXNzIiwic2NoZW1hIjoi\nY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24tY2xhaW1zIiwic2VydmVyX2lkIjoi\nYzMtZ3B1LXNlcnZlciIsInVzZXJfaWQiOiJjMy1vd25lciIsInZlcnNpb24iOjF9\nMAoGCCqGSM49BAMCA0gAMEUCIFw8I6XQQQp1u6xnrxoAbTEioJR45He1/K8Y5Xzc\nVY9xAiEA8Rs115QhLH5VT6yN56y7peP6BgkF8HAmX7kWmH4UlO4=\n-----END CERTIFICATE-----\n",
+          "snp_cert_chain": null,
+          "statement": {
+            "binding": {
+              "report_data_nonce": "69563be8b758cac96856cd6e8ac673d9d74c3a445659f77e2de43413c37691c2",
+              "report_data_protocol": "runtime-statement"
+            },
+            "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+            "expires_at": "2026-06-01T00:02:00+00:00",
+            "generation": {
+              "attestation_id": null,
+              "boot_generation": 5,
+              "enrollment_generation": 1,
+              "launch_reservation_id": "c3-gpu-lease",
+              "lease_generation": 2,
+              "lease_id": "c3-gpu-lease",
+              "placement_generation": 1,
+              "process_incarnation": "c3-gpu-process",
+              "workload_process_incarnation": "c3-gpu-workload-process"
+            },
+            "gpu": {
+              "assigned_device_certificate_sha256s": [
+                "05683eded13f1ec2614582730f27a45694c02f48b30f63447c50cbef2bf2a9c3",
+                "095d8aaf50856acbd6f3ad3a3b3691dd7efc8aa08682542445a8812ffac9e565",
+                "76d18e9c506416ad9b498b00fda15d37bf026ba2eee7251aa7bef5feb841fabf",
+                "9264bc4fca7fc8d00e29c3712de515bd51b58e675c76c070e564d29b83cc3c46",
+                "bccc1ecbd970701a4a20bdabcf44673a44d01b8779833b7440bb8a58615311c7",
+                "de2417fbe1ffa8f2d7480e0ec811e5803041a22bc09d733e730fef58b0588808",
+                "dee8c4bd44ec7ff77fa27f075e3021c27048dd81c7111d4b7c95d12872152bcb",
+                "fa973f34f22b42d5fdc307e15630d49116b85990ce054d75a45040c2937543f1"
+              ],
+              "gpu_uuids": [
+                "GPU-00000001-0000-4000-8000-000000000001",
+                "GPU-00000002-0000-4000-8000-000000000002",
+                "GPU-00000003-0000-4000-8000-000000000003",
+                "GPU-00000004-0000-4000-8000-000000000004",
+                "GPU-00000005-0000-4000-8000-000000000005",
+                "GPU-00000006-0000-4000-8000-000000000006",
+                "GPU-00000007-0000-4000-8000-000000000007",
+                "GPU-00000008-0000-4000-8000-000000000008"
+              ],
+              "nvidia_evidence_sha256": "11641ff9eb8eb57b26d72c94a837bc74b79928d351ed2645ebcc592926a3c4dd",
+              "nvidia_nonce": "4a32bab92720271b378fe15bd0fbc55023c88729a41f79c528a240db7d88d5a9",
+              "nvswitch_evidence_sha256": "3f1d75472dcefef2b46425dae3f916c6c7eae14d83e53600ab45859ab06f6402"
+            },
+            "issued_at": "2026-06-01T00:00:00+00:00",
+            "keys": {
+              "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+              "e2e_pubkey": null,
+              "serving_certificate_sha256": "1a46d99083e78fa33dcb503c8d430d135e0738861931f0098483b5aa9fd989d9",
+              "serving_spki_sha256": "d5242ca3858da2f03deeee1746409a640d62e1c2b9d2c6f6f5d27e66b9ebdade"
+            },
+            "platform": {
+              "deployment_model": "model-b",
+              "image_sha256": "59e4fd71c29152bf670e06342042588690b11b0b0ccb45396aa20d9fef944867",
+              "image_version": "1.14.0",
+              "measurement_name": "c3-gpu-tdx-h200-8gpu",
+              "profile_id": "h200-8gpu",
+              "provider": "bare-metal",
+              "release_id": "c3-release-0001",
+              "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+              "tee_type": "tdx"
+            },
+            "posture": {
+              "debug_attribute": null,
+              "dev_flags": [],
+              "serving_key_is_agent_key": false,
+              "statement_key_exported_to_workload": false
+            },
+            "schema": "chutes.runtime-statement.v1",
+            "version": 1,
+            "workload": {
+              "chute_id": "c3-gpu-chute",
+              "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+              "config_id": "c3-gpu-config",
+              "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+              "container_repository": "registry.test/c3/chute",
+              "descriptor_closure_sha256": null,
+              "instance_id": "c3-gpu-instance",
+              "job_id": null,
+              "kind": "chute",
+              "owner": "c3-owner",
+              "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+            }
+          },
+          "statement_signature": "MEUCICVoRBPe88S3WnnzQ377t9h16ES2/TVhoFZWj0pPMqqjAiEA86alSAor3VPDzocsq4zAjSp+/TLtnMCy+CEO/AsDSlo=",
+          "superseded_by_release_id": null,
+          "tee_type": "tdx",
+          "version": 2,
+          "vtpm_quote": null
+        },
+        "description": "a switch item added after signing",
+        "expected_code": "EVIDENCE_NVIDIA_BINDING",
+        "expected_failed_check": "runtime_evidence"
+      },
+      "switch_item_missing": {
+        "bundle": {
+          "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+          "deployment_model": "model-b",
+          "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+          "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+          "instance_id": "c3-gpu-instance",
+          "measurement_name": "c3-gpu-tdx-h200-8gpu",
+          "nvidia_evidence": [
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSAwIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSAwIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSAxIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSAxIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSAyIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSAyIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSAzIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSAzIChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSA0IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSA0IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSA1IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSA1IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSA2IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSA2IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            },
+            {
+              "arch": "HOPPER",
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBhdHRlc3RhdGlvbiBjZXJ0aWZpY2F0ZSA3IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk=",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IEdQVSBldmlkZW5jZSA3IChvcGFxdWU7IG5vIHBhcnNlciByZWFkcyBpdCk="
+            }
+          ],
+          "nvswitch_evidence": [
+            {
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDAgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ==",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGV2aWRlbmNlIDAgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ=="
+            },
+            {
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDEgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ==",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGV2aWRlbmNlIDEgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ=="
+            },
+            {
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDIgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ==",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGV2aWRlbmNlIDIgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ=="
+            }
+          ],
+          "provider": "bare-metal",
+          "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3yWlWO+i3WMrJaFbNborGc9nXTDpEVln3fi3kNBPDdpHCUW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+          "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+          "relay": "validator",
+          "release_status": "active",
+          "schema": "chutes.instance-evidence.v2",
+          "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEcjCCBBigAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMB4x\nHDAaBgNVBAMME2NodXRlLWMzLWdwdS1jb25maWcwWTATBgcqhkjOPQIBBggqhkjO\nPQMBBwNCAARxLvEgIWPnuyg9p50dSRyBmvpCxt9besi3V0FKxwi9Xrnr15BSwFRF\nHbcYTSBdiip18CH37kJbKfEnUEV1D1ZEo4IDRDCCA0AwDAYDVR0TAQH/BAIwADAO\nBgNVHQ8BAf8EBAMCB4AwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMB4G\nA1UdEQQXMBWCE2NodXRlLWMzLWdwdS1jb25maWcwHQYDVR0OBBYEFAlf9jTYRd9a\nPKM7XVb1i5Zl0lDGMB8GA1UdIwQYMBaAFHaxfjBFch61illf4EiXMYh+3tLqMIIC\nnwYUaYH+u7Wnw8TquN+axcOrxvP+lREEggKFeyJjaHV0ZV9pZCI6ImMzLWdwdS1j\naHV0ZSIsImNvbmZpZ19pZCI6ImMzLWdwdS1jb25maWciLCJjb250YWluZXJfbWFu\naWZlc3RfZGlnZXN0Ijoic2hhMjU2OjJkZjIzNjliZmQ0ODJjMzJjN2Y2ZWM5YWQ4\nYWU3ODVmZjgyNzQ0NWZiNTk2OTE0N2RkYzg0MTM1YzgxOTc0NTQiLCJjb250YWlu\nZXJfcmVwb3NpdG9yeSI6InJlZ2lzdHJ5LnRlc3QvYzMvY2h1dGUiLCJkZWxlZ2F0\naW9uX3NlcmlhbCI6MiwiaXNzdWVkX2F0IjoiMjAyNi0wMS0wMlQwMDowMDowMFoi\nLCJpc3N1ZXJfc3BraV9zaGEyNTYiOiI1MTZkNGI1MjUwYjFiNzZiZWI1MTMyMmFk\nOGEwNWU1NzBmMDQ2OWE0NWNmNWQwNzUzMmRlNGQ4ZjMwZDlmYWZiIiwiam9iX2lk\nIjpudWxsLCJsYXVuY2hfdG9rZW5fc2hhMjU2IjoiZmZmNDVmZjBmMTFhMTc4MGEz\nNmEwOWFjMjg0YzVlYmJkNDk2MWRmYTVlZWY2ZmI3Njg0YTI0MmQ2YmNjNzA2NSIs\nImxlYXNlX2dlbmVyYXRpb24iOjIsImxlYXNlX2lkIjoiYzMtZ3B1LWxlYXNlIiwi\ncHJvY2Vzc19pbmNhcm5hdGlvbiI6ImMzLWdwdS1wcm9jZXNzIiwic2NoZW1hIjoi\nY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24tY2xhaW1zIiwic2VydmVyX2lkIjoi\nYzMtZ3B1LXNlcnZlciIsInVzZXJfaWQiOiJjMy1vd25lciIsInZlcnNpb24iOjF9\nMAoGCCqGSM49BAMCA0gAMEUCIFw8I6XQQQp1u6xnrxoAbTEioJR45He1/K8Y5Xzc\nVY9xAiEA8Rs115QhLH5VT6yN56y7peP6BgkF8HAmX7kWmH4UlO4=\n-----END CERTIFICATE-----\n",
+          "snp_cert_chain": null,
+          "statement": {
+            "binding": {
+              "report_data_nonce": "69563be8b758cac96856cd6e8ac673d9d74c3a445659f77e2de43413c37691c2",
+              "report_data_protocol": "runtime-statement"
+            },
+            "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+            "expires_at": "2026-06-01T00:02:00+00:00",
+            "generation": {
+              "attestation_id": null,
+              "boot_generation": 5,
+              "enrollment_generation": 1,
+              "launch_reservation_id": "c3-gpu-lease",
+              "lease_generation": 2,
+              "lease_id": "c3-gpu-lease",
+              "placement_generation": 1,
+              "process_incarnation": "c3-gpu-process",
+              "workload_process_incarnation": "c3-gpu-workload-process"
+            },
+            "gpu": {
+              "assigned_device_certificate_sha256s": [
+                "05683eded13f1ec2614582730f27a45694c02f48b30f63447c50cbef2bf2a9c3",
+                "095d8aaf50856acbd6f3ad3a3b3691dd7efc8aa08682542445a8812ffac9e565",
+                "76d18e9c506416ad9b498b00fda15d37bf026ba2eee7251aa7bef5feb841fabf",
+                "9264bc4fca7fc8d00e29c3712de515bd51b58e675c76c070e564d29b83cc3c46",
+                "bccc1ecbd970701a4a20bdabcf44673a44d01b8779833b7440bb8a58615311c7",
+                "de2417fbe1ffa8f2d7480e0ec811e5803041a22bc09d733e730fef58b0588808",
+                "dee8c4bd44ec7ff77fa27f075e3021c27048dd81c7111d4b7c95d12872152bcb",
+                "fa973f34f22b42d5fdc307e15630d49116b85990ce054d75a45040c2937543f1"
+              ],
+              "gpu_uuids": [
+                "GPU-00000001-0000-4000-8000-000000000001",
+                "GPU-00000002-0000-4000-8000-000000000002",
+                "GPU-00000003-0000-4000-8000-000000000003",
+                "GPU-00000004-0000-4000-8000-000000000004",
+                "GPU-00000005-0000-4000-8000-000000000005",
+                "GPU-00000006-0000-4000-8000-000000000006",
+                "GPU-00000007-0000-4000-8000-000000000007",
+                "GPU-00000008-0000-4000-8000-000000000008"
+              ],
+              "nvidia_evidence_sha256": "11641ff9eb8eb57b26d72c94a837bc74b79928d351ed2645ebcc592926a3c4dd",
+              "nvidia_nonce": "4a32bab92720271b378fe15bd0fbc55023c88729a41f79c528a240db7d88d5a9",
+              "nvswitch_evidence_sha256": "3f1d75472dcefef2b46425dae3f916c6c7eae14d83e53600ab45859ab06f6402"
+            },
+            "issued_at": "2026-06-01T00:00:00+00:00",
+            "keys": {
+              "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+              "e2e_pubkey": null,
+              "serving_certificate_sha256": "1a46d99083e78fa33dcb503c8d430d135e0738861931f0098483b5aa9fd989d9",
+              "serving_spki_sha256": "d5242ca3858da2f03deeee1746409a640d62e1c2b9d2c6f6f5d27e66b9ebdade"
+            },
+            "platform": {
+              "deployment_model": "model-b",
+              "image_sha256": "59e4fd71c29152bf670e06342042588690b11b0b0ccb45396aa20d9fef944867",
+              "image_version": "1.14.0",
+              "measurement_name": "c3-gpu-tdx-h200-8gpu",
+              "profile_id": "h200-8gpu",
+              "provider": "bare-metal",
+              "release_id": "c3-release-0001",
+              "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+              "tee_type": "tdx"
+            },
+            "posture": {
+              "debug_attribute": null,
+              "dev_flags": [],
+              "serving_key_is_agent_key": false,
+              "statement_key_exported_to_workload": false
+            },
+            "schema": "chutes.runtime-statement.v1",
+            "version": 1,
+            "workload": {
+              "chute_id": "c3-gpu-chute",
+              "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+              "config_id": "c3-gpu-config",
+              "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+              "container_repository": "registry.test/c3/chute",
+              "descriptor_closure_sha256": null,
+              "instance_id": "c3-gpu-instance",
+              "job_id": null,
+              "kind": "chute",
+              "owner": "c3-owner",
+              "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+            }
+          },
+          "statement_signature": "MEUCICVoRBPe88S3WnnzQ377t9h16ES2/TVhoFZWj0pPMqqjAiEA86alSAor3VPDzocsq4zAjSp+/TLtnMCy+CEO/AsDSlo=",
+          "superseded_by_release_id": null,
+          "tee_type": "tdx",
+          "version": 2,
+          "vtpm_quote": null
+        },
+        "description": "a switch item removed after signing",
+        "expected_code": "EVIDENCE_NVIDIA_BINDING",
+        "expected_failed_check": "runtime_evidence"
+      },
+      "switch_list_without_gpu": {
+        "bundle": {
+          "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+          "deployment_model": "model-b",
+          "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+          "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+          "instance_id": "c3-instance",
+          "measurement_name": "c3-chute-tdx-1vcpu-8g",
+          "nvidia_evidence": [],
+          "nvswitch_evidence": [
+            {
+              "certificate": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGNlcnRpZmljYXRlIDAgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ==",
+              "evidence": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IE5WU3dpdGNoIGV2aWRlbmNlIDAgKG9wYXF1ZTsgbm8gcGFyc2VyIHJlYWRzIGl0KQ=="
+            }
+          ],
+          "provider": "bare-metal",
+          "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3yTno8Smj9H6/dKiUqP9cp8/UUXFA5/TKrQvM6N8755b4UW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+          "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+          "relay": "validator",
+          "release_status": "active",
+          "schema": "chutes.instance-evidence.v2",
+          "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEUzCCA/mgAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMBox\nGDAWBgNVBAMMD2NodXRlLWMzLWNvbmZpZzBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABPnQetY8izGHCj8l9gz80oqfqgWT1HxG1xl+3U7BU9E+t3o5Z3wyfq1cbar8\nDQNh97pyweH0942gJGX3QiwGhVejggMpMIIDJTAMBgNVHRMBAf8EAjAAMA4GA1Ud\nDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0R\nBBMwEYIPY2h1dGUtYzMtY29uZmlnMB0GA1UdDgQWBBTZ49N/1VMbA5czHVmvgpZa\n3SJadzAfBgNVHSMEGDAWgBR2sX4wRXIetYpZX+BIlzGIft7S6jCCAogGFGmB/ru1\np8PE6rjfmsXDq8bz/pURBIICbnsiY2h1dGVfaWQiOiJjMy1jaHV0ZSIsImNvbmZp\nZ19pZCI6ImMzLWNvbmZpZyIsImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJz\naGEyNTY6MmRmMjM2OWJmZDQ4MmMzMmM3ZjZlYzlhZDhhZTc4NWZmODI3NDQ1ZmI1\nOTY5MTQ3ZGRjODQxMzVjODE5NzQ1NCIsImNvbnRhaW5lcl9yZXBvc2l0b3J5Ijoi\ncmVnaXN0cnkudGVzdC9jMy9jaHV0ZSIsImRlbGVnYXRpb25fc2VyaWFsIjoyLCJp\nc3N1ZWRfYXQiOiIyMDI2LTAxLTAyVDAwOjAwOjAwWiIsImlzc3Vlcl9zcGtpX3No\nYTI1NiI6IjUxNmQ0YjUyNTBiMWI3NmJlYjUxMzIyYWQ4YTA1ZTU3MGYwNDY5YTQ1\nY2Y1ZDA3NTMyZGU0ZDhmMzBkOWZhZmIiLCJqb2JfaWQiOm51bGwsImxhdW5jaF90\nb2tlbl9zaGEyNTYiOiIwODM3ZWZjOTljODZmZmI2ZTM2ZmE1OGVjNjIxYzIyOGY0\nNTlhZGRmZTQxZmY4ZTk5YjlhYWU0ZDdjODdhMWRmIiwibGVhc2VfZ2VuZXJhdGlv\nbiI6bnVsbCwibGVhc2VfaWQiOm51bGwsInByb2Nlc3NfaW5jYXJuYXRpb24iOiJj\nMy1wcm9jZXNzIiwic2NoZW1hIjoiY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24t\nY2xhaW1zIiwic2VydmVyX2lkIjoiYzMtc2VydmVyIiwidXNlcl9pZCI6ImMzLW93\nbmVyIiwidmVyc2lvbiI6MX0wCgYIKoZIzj0EAwIDSAAwRQIgSBeRyL19pwfqjfd2\nlNb2EpCCXrJdqyOLSD7lU2P+qckCIQDdi2Ab6WvojSc2sTTtwsZUIaOgSJqJJTVc\njnIfmx1KYQ==\n-----END CERTIFICATE-----\n",
+          "snp_cert_chain": null,
+          "statement": {
+            "binding": {
+              "report_data_nonce": "39e8f129a3f47ebf74a894a8ff5ca7cfd4517140e7f4caad0bcce8df3be796f8",
+              "report_data_protocol": "runtime-statement"
+            },
+            "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+            "expires_at": "2026-06-01T00:02:00+00:00",
+            "generation": {
+              "attestation_id": null,
+              "boot_generation": 3,
+              "enrollment_generation": 1,
+              "launch_reservation_id": "c3-reservation",
+              "lease_generation": null,
+              "lease_id": null,
+              "placement_generation": 1,
+              "process_incarnation": "c3-process",
+              "workload_process_incarnation": "c3-workload-process"
+            },
+            "gpu": null,
+            "issued_at": "2026-06-01T00:00:00+00:00",
+            "keys": {
+              "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+              "e2e_pubkey": "D6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgYPotW1g9OqfAlE2xbJ1Umzt3rYSFEfVY2W9s/I1zUSBg+i1bWD06p8CUTbFsnVSbO3ethIUR9VjZb2z8jXNRIGD6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgY=",
+              "serving_certificate_sha256": "39ea153a6adb8a6b2e2847af9e2aea3e9edb10b5a1d7769428dffcbcd77f46a2",
+              "serving_spki_sha256": "2c5a6b6f3d7004523f50fadd4bb82bca02357daef9951856ff0e0151267e6a0b"
+            },
+            "platform": {
+              "deployment_model": "model-b",
+              "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+              "image_version": "1.14.0",
+              "measurement_name": "c3-chute-tdx-1vcpu-8g",
+              "profile_id": "c3-chute-tdx-1vcpu-8g",
+              "provider": "bare-metal",
+              "release_id": "c3-release-0001",
+              "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+              "tee_type": "tdx"
+            },
+            "posture": {
+              "debug_attribute": null,
+              "dev_flags": [],
+              "serving_key_is_agent_key": false,
+              "statement_key_exported_to_workload": false
+            },
+            "schema": "chutes.runtime-statement.v1",
+            "version": 1,
+            "workload": {
+              "chute_id": "c3-chute",
+              "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+              "config_id": "c3-config",
+              "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+              "container_repository": "registry.test/c3/chute",
+              "descriptor_closure_sha256": null,
+              "instance_id": "c3-instance",
+              "job_id": null,
+              "kind": "chute",
+              "owner": "c3-owner",
+              "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+            }
+          },
+          "statement_signature": "MEUCIQCFo9ykh5tloA6Xt6joEfA43Qy8JlQdvlQ24cEedDFi5AIgfnE+i0sGeT+WShvReHBOX2AfKFHjhxAA7YiwOIhSVHc=",
+          "superseded_by_release_id": null,
+          "tee_type": "tdx",
+          "version": 2,
+          "vtpm_quote": null
+        },
+        "description": "a GPU-less bundle carrying one switch item",
+        "expected_code": "EVIDENCE_UNEXPECTED_GPU",
+        "expected_failed_check": "runtime_evidence"
+      }
+    },
+    "report_data_slot": "69563be8b758cac96856cd6e8ac673d9d74c3a445659f77e2de43413c37691c2"
+  },
+  "intent": {
+    "chute_id": "c3-chute",
+    "config_id": "c3-config",
+    "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+    "instance_id": "c3-instance",
+    "owner": "c3-owner",
+    "receipt_ids": [
+      "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a"
+    ]
+  },
+  "isolated_variant": {
+    "bundle": {
+      "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+      "deployment_model": "model-b",
+      "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+      "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+      "instance_id": "c3-instance",
+      "measurement_name": "c3-chute-tdx-1vcpu-8g",
+      "nvidia_evidence": [],
+      "nvswitch_evidence": [],
+      "provider": "bare-metal",
+      "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3ydxn3GOiNcbI3yxYjzl6MmxSM6bGykpMRDcFv0UwCU6cUW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+      "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+      "relay": "validator",
+      "release_status": "active",
+      "schema": "chutes.instance-evidence.v2",
+      "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEUzCCA/mgAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMBox\nGDAWBgNVBAMMD2NodXRlLWMzLWNvbmZpZzBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABPnQetY8izGHCj8l9gz80oqfqgWT1HxG1xl+3U7BU9E+t3o5Z3wyfq1cbar8\nDQNh97pyweH0942gJGX3QiwGhVejggMpMIIDJTAMBgNVHRMBAf8EAjAAMA4GA1Ud\nDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0R\nBBMwEYIPY2h1dGUtYzMtY29uZmlnMB0GA1UdDgQWBBTZ49N/1VMbA5czHVmvgpZa\n3SJadzAfBgNVHSMEGDAWgBR2sX4wRXIetYpZX+BIlzGIft7S6jCCAogGFGmB/ru1\np8PE6rjfmsXDq8bz/pURBIICbnsiY2h1dGVfaWQiOiJjMy1jaHV0ZSIsImNvbmZp\nZ19pZCI6ImMzLWNvbmZpZyIsImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJz\naGEyNTY6MmRmMjM2OWJmZDQ4MmMzMmM3ZjZlYzlhZDhhZTc4NWZmODI3NDQ1ZmI1\nOTY5MTQ3ZGRjODQxMzVjODE5NzQ1NCIsImNvbnRhaW5lcl9yZXBvc2l0b3J5Ijoi\ncmVnaXN0cnkudGVzdC9jMy9jaHV0ZSIsImRlbGVnYXRpb25fc2VyaWFsIjoyLCJp\nc3N1ZWRfYXQiOiIyMDI2LTAxLTAyVDAwOjAwOjAwWiIsImlzc3Vlcl9zcGtpX3No\nYTI1NiI6IjUxNmQ0YjUyNTBiMWI3NmJlYjUxMzIyYWQ4YTA1ZTU3MGYwNDY5YTQ1\nY2Y1ZDA3NTMyZGU0ZDhmMzBkOWZhZmIiLCJqb2JfaWQiOm51bGwsImxhdW5jaF90\nb2tlbl9zaGEyNTYiOiIwODM3ZWZjOTljODZmZmI2ZTM2ZmE1OGVjNjIxYzIyOGY0\nNTlhZGRmZTQxZmY4ZTk5YjlhYWU0ZDdjODdhMWRmIiwibGVhc2VfZ2VuZXJhdGlv\nbiI6bnVsbCwibGVhc2VfaWQiOm51bGwsInByb2Nlc3NfaW5jYXJuYXRpb24iOiJj\nMy1wcm9jZXNzIiwic2NoZW1hIjoiY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24t\nY2xhaW1zIiwic2VydmVyX2lkIjoiYzMtc2VydmVyIiwidXNlcl9pZCI6ImMzLW93\nbmVyIiwidmVyc2lvbiI6MX0wCgYIKoZIzj0EAwIDSAAwRQIgSBeRyL19pwfqjfd2\nlNb2EpCCXrJdqyOLSD7lU2P+qckCIQDdi2Ab6WvojSc2sTTtwsZUIaOgSJqJJTVc\njnIfmx1KYQ==\n-----END CERTIFICATE-----\n",
+      "snp_cert_chain": null,
+      "statement": {
+        "binding": {
+          "report_data_nonce": "dc67dc63a235c6c8df2c588f397a326c5233a6c6ca4a4c443705bf4530094e9c",
+          "report_data_protocol": "runtime-statement"
+        },
+        "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+        "expires_at": "2026-06-01T00:02:00+00:00",
+        "generation": {
+          "attestation_id": null,
+          "boot_generation": 3,
+          "enrollment_generation": 1,
+          "launch_reservation_id": "c3-reservation",
+          "lease_generation": null,
+          "lease_id": null,
+          "placement_generation": 1,
+          "process_incarnation": "c3-process",
+          "workload_process_incarnation": "c3-workload-process"
+        },
+        "gpu": null,
+        "issued_at": "2026-06-01T00:00:00+00:00",
+        "keys": {
+          "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+          "e2e_pubkey": "D6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgYPotW1g9OqfAlE2xbJ1Umzt3rYSFEfVY2W9s/I1zUSBg+i1bWD06p8CUTbFsnVSbO3ethIUR9VjZb2z8jXNRIGD6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgY=",
+          "serving_certificate_sha256": "39ea153a6adb8a6b2e2847af9e2aea3e9edb10b5a1d7769428dffcbcd77f46a2",
+          "serving_spki_sha256": "2c5a6b6f3d7004523f50fadd4bb82bca02357daef9951856ff0e0151267e6a0b"
+        },
+        "platform": {
+          "deployment_model": "model-b",
+          "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+          "image_version": "1.14.0",
+          "measurement_name": "c3-chute-tdx-1vcpu-8g",
+          "profile_id": "c3-chute-tdx-1vcpu-8g",
+          "provider": "bare-metal",
+          "release_id": "c3-release-0001",
+          "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+          "tee_type": "tdx"
+        },
+        "posture": {
+          "debug_attribute": null,
+          "dev_flags": [],
+          "serving_key_is_agent_key": false,
+          "statement_key_exported_to_workload": false
+        },
+        "schema": "chutes.runtime-statement.v1",
+        "version": 1,
+        "workload": {
+          "chute_id": "c3-chute",
+          "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+          "config_id": "c3-config",
+          "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+          "container_repository": "registry.test/c3/chute",
+          "descriptor_closure_sha256": null,
+          "instance_id": "c3-instance",
+          "isolated_netuid": 120,
+          "job_id": null,
+          "kind": "chute",
+          "owner": "c3-owner",
+          "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+        }
+      },
+      "statement_signature": "MEUCICkRPSpEPX2jliO72cbKUl5kdjWbA60H7ASmgdp9vFZ3AiEAqEIa42PktPPzo726rlrm+5Yu6SZ1Y1Iz924s+3vzQBs=",
+      "superseded_by_release_id": null,
+      "tee_type": "tdx",
+      "version": 2,
+      "vtpm_quote": null
+    },
+    "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+    "dcap_verdict": {
+      "advisory_ids": [],
+      "report": {
+        "TD10": {
+          "mr_td": "DBF2B10D9AA132F83EEB352E7A382356587608F1109404F6138DC9EC0222FC241DAFE23516E98C79F69959FA80F5D9A3",
+          "report_data": "dc67dc63a235c6c8df2c588f397a326c5233a6c6ca4a4c443705bf4530094e9c516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+          "rt_mr0": "7E0FBEF2CFEE00323ADCD940EBF4F35A6D8C6EF276A771CD0B68846366446362014C8E2904D4FC8AF8B70225479A490C",
+          "rt_mr1": "DE13218ED3FB6968DB9F49FA04624A5E45C0EE3B290CBF8D17844E4FCB942EDA86CC16FCF884D7E201FC20FF59730496",
+          "rt_mr2": "8D201E31C2B29B72814165D032A73FC6FC7AE4A1E48B64505430009AC326B3C6EC1FB05B8987850038E5138757FEF70B",
+          "rt_mr3": "E1765F9224E1DE0FADB9F7DCF2BD8F4320F309A89BF186CD225D1F75BC26F8D5682E8E1AD766FFB5E7AF6CB24BD0F7C9",
+          "td_attributes": "0000001000000000"
+        }
+      },
+      "status": "UpToDate"
+    },
+    "description": "the base statement isolated for netuid 120 (workload.isolated_netuid), bound, signed and quoted like the base; the intent pins the field (isolation_intent)",
+    "intent": {
+      "chute_id": "c3-chute",
+      "config_id": "c3-config",
+      "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+      "instance_id": "c3-instance",
+      "isolated_netuid": 120,
+      "owner": "c3-owner",
+      "receipt_ids": [
+        "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a"
+      ]
+    },
+    "negatives": {
+      "isolation_bool": {
+        "bundle": {
+          "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+          "deployment_model": "model-b",
+          "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+          "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+          "instance_id": "c3-instance",
+          "measurement_name": "c3-chute-tdx-1vcpu-8g",
+          "nvidia_evidence": [],
+          "nvswitch_evidence": [],
+          "provider": "bare-metal",
+          "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3ydxn3GOiNcbI3yxYjzl6MmxSM6bGykpMRDcFv0UwCU6cUW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+          "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+          "relay": "validator",
+          "release_status": "active",
+          "schema": "chutes.instance-evidence.v2",
+          "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEUzCCA/mgAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMBox\nGDAWBgNVBAMMD2NodXRlLWMzLWNvbmZpZzBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABPnQetY8izGHCj8l9gz80oqfqgWT1HxG1xl+3U7BU9E+t3o5Z3wyfq1cbar8\nDQNh97pyweH0942gJGX3QiwGhVejggMpMIIDJTAMBgNVHRMBAf8EAjAAMA4GA1Ud\nDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0R\nBBMwEYIPY2h1dGUtYzMtY29uZmlnMB0GA1UdDgQWBBTZ49N/1VMbA5czHVmvgpZa\n3SJadzAfBgNVHSMEGDAWgBR2sX4wRXIetYpZX+BIlzGIft7S6jCCAogGFGmB/ru1\np8PE6rjfmsXDq8bz/pURBIICbnsiY2h1dGVfaWQiOiJjMy1jaHV0ZSIsImNvbmZp\nZ19pZCI6ImMzLWNvbmZpZyIsImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJz\naGEyNTY6MmRmMjM2OWJmZDQ4MmMzMmM3ZjZlYzlhZDhhZTc4NWZmODI3NDQ1ZmI1\nOTY5MTQ3ZGRjODQxMzVjODE5NzQ1NCIsImNvbnRhaW5lcl9yZXBvc2l0b3J5Ijoi\ncmVnaXN0cnkudGVzdC9jMy9jaHV0ZSIsImRlbGVnYXRpb25fc2VyaWFsIjoyLCJp\nc3N1ZWRfYXQiOiIyMDI2LTAxLTAyVDAwOjAwOjAwWiIsImlzc3Vlcl9zcGtpX3No\nYTI1NiI6IjUxNmQ0YjUyNTBiMWI3NmJlYjUxMzIyYWQ4YTA1ZTU3MGYwNDY5YTQ1\nY2Y1ZDA3NTMyZGU0ZDhmMzBkOWZhZmIiLCJqb2JfaWQiOm51bGwsImxhdW5jaF90\nb2tlbl9zaGEyNTYiOiIwODM3ZWZjOTljODZmZmI2ZTM2ZmE1OGVjNjIxYzIyOGY0\nNTlhZGRmZTQxZmY4ZTk5YjlhYWU0ZDdjODdhMWRmIiwibGVhc2VfZ2VuZXJhdGlv\nbiI6bnVsbCwibGVhc2VfaWQiOm51bGwsInByb2Nlc3NfaW5jYXJuYXRpb24iOiJj\nMy1wcm9jZXNzIiwic2NoZW1hIjoiY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24t\nY2xhaW1zIiwic2VydmVyX2lkIjoiYzMtc2VydmVyIiwidXNlcl9pZCI6ImMzLW93\nbmVyIiwidmVyc2lvbiI6MX0wCgYIKoZIzj0EAwIDSAAwRQIgSBeRyL19pwfqjfd2\nlNb2EpCCXrJdqyOLSD7lU2P+qckCIQDdi2Ab6WvojSc2sTTtwsZUIaOgSJqJJTVc\njnIfmx1KYQ==\n-----END CERTIFICATE-----\n",
+          "snp_cert_chain": null,
+          "statement": {
+            "binding": {
+              "report_data_nonce": "dc67dc63a235c6c8df2c588f397a326c5233a6c6ca4a4c443705bf4530094e9c",
+              "report_data_protocol": "runtime-statement"
+            },
+            "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+            "expires_at": "2026-06-01T00:02:00+00:00",
+            "generation": {
+              "attestation_id": null,
+              "boot_generation": 3,
+              "enrollment_generation": 1,
+              "launch_reservation_id": "c3-reservation",
+              "lease_generation": null,
+              "lease_id": null,
+              "placement_generation": 1,
+              "process_incarnation": "c3-process",
+              "workload_process_incarnation": "c3-workload-process"
+            },
+            "gpu": null,
+            "issued_at": "2026-06-01T00:00:00+00:00",
+            "keys": {
+              "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+              "e2e_pubkey": "D6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgYPotW1g9OqfAlE2xbJ1Umzt3rYSFEfVY2W9s/I1zUSBg+i1bWD06p8CUTbFsnVSbO3ethIUR9VjZb2z8jXNRIGD6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgY=",
+              "serving_certificate_sha256": "39ea153a6adb8a6b2e2847af9e2aea3e9edb10b5a1d7769428dffcbcd77f46a2",
+              "serving_spki_sha256": "2c5a6b6f3d7004523f50fadd4bb82bca02357daef9951856ff0e0151267e6a0b"
+            },
+            "platform": {
+              "deployment_model": "model-b",
+              "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+              "image_version": "1.14.0",
+              "measurement_name": "c3-chute-tdx-1vcpu-8g",
+              "profile_id": "c3-chute-tdx-1vcpu-8g",
+              "provider": "bare-metal",
+              "release_id": "c3-release-0001",
+              "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+              "tee_type": "tdx"
+            },
+            "posture": {
+              "debug_attribute": null,
+              "dev_flags": [],
+              "serving_key_is_agent_key": false,
+              "statement_key_exported_to_workload": false
+            },
+            "schema": "chutes.runtime-statement.v1",
+            "version": 1,
+            "workload": {
+              "chute_id": "c3-chute",
+              "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+              "config_id": "c3-config",
+              "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+              "container_repository": "registry.test/c3/chute",
+              "descriptor_closure_sha256": null,
+              "instance_id": "c3-instance",
+              "isolated_netuid": true,
+              "job_id": null,
+              "kind": "chute",
+              "owner": "c3-owner",
+              "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+            }
+          },
+          "statement_signature": "MEUCICkRPSpEPX2jliO72cbKUl5kdjWbA60H7ASmgdp9vFZ3AiEAqEIa42PktPPzo726rlrm+5Yu6SZ1Y1Iz924s+3vzQBs=",
+          "superseded_by_release_id": null,
+          "tee_type": "tdx",
+          "version": 2,
+          "vtpm_quote": null
+        },
+        "description": "the isolation field set to true after signing",
+        "expected_failed_check": "runtime_evidence"
+      },
+      "isolation_null": {
+        "bundle": {
+          "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+          "deployment_model": "model-b",
+          "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+          "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+          "instance_id": "c3-instance",
+          "measurement_name": "c3-chute-tdx-1vcpu-8g",
+          "nvidia_evidence": [],
+          "nvswitch_evidence": [],
+          "provider": "bare-metal",
+          "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3ydxn3GOiNcbI3yxYjzl6MmxSM6bGykpMRDcFv0UwCU6cUW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+          "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+          "relay": "validator",
+          "release_status": "active",
+          "schema": "chutes.instance-evidence.v2",
+          "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEUzCCA/mgAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMBox\nGDAWBgNVBAMMD2NodXRlLWMzLWNvbmZpZzBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABPnQetY8izGHCj8l9gz80oqfqgWT1HxG1xl+3U7BU9E+t3o5Z3wyfq1cbar8\nDQNh97pyweH0942gJGX3QiwGhVejggMpMIIDJTAMBgNVHRMBAf8EAjAAMA4GA1Ud\nDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0R\nBBMwEYIPY2h1dGUtYzMtY29uZmlnMB0GA1UdDgQWBBTZ49N/1VMbA5czHVmvgpZa\n3SJadzAfBgNVHSMEGDAWgBR2sX4wRXIetYpZX+BIlzGIft7S6jCCAogGFGmB/ru1\np8PE6rjfmsXDq8bz/pURBIICbnsiY2h1dGVfaWQiOiJjMy1jaHV0ZSIsImNvbmZp\nZ19pZCI6ImMzLWNvbmZpZyIsImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJz\naGEyNTY6MmRmMjM2OWJmZDQ4MmMzMmM3ZjZlYzlhZDhhZTc4NWZmODI3NDQ1ZmI1\nOTY5MTQ3ZGRjODQxMzVjODE5NzQ1NCIsImNvbnRhaW5lcl9yZXBvc2l0b3J5Ijoi\ncmVnaXN0cnkudGVzdC9jMy9jaHV0ZSIsImRlbGVnYXRpb25fc2VyaWFsIjoyLCJp\nc3N1ZWRfYXQiOiIyMDI2LTAxLTAyVDAwOjAwOjAwWiIsImlzc3Vlcl9zcGtpX3No\nYTI1NiI6IjUxNmQ0YjUyNTBiMWI3NmJlYjUxMzIyYWQ4YTA1ZTU3MGYwNDY5YTQ1\nY2Y1ZDA3NTMyZGU0ZDhmMzBkOWZhZmIiLCJqb2JfaWQiOm51bGwsImxhdW5jaF90\nb2tlbl9zaGEyNTYiOiIwODM3ZWZjOTljODZmZmI2ZTM2ZmE1OGVjNjIxYzIyOGY0\nNTlhZGRmZTQxZmY4ZTk5YjlhYWU0ZDdjODdhMWRmIiwibGVhc2VfZ2VuZXJhdGlv\nbiI6bnVsbCwibGVhc2VfaWQiOm51bGwsInByb2Nlc3NfaW5jYXJuYXRpb24iOiJj\nMy1wcm9jZXNzIiwic2NoZW1hIjoiY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24t\nY2xhaW1zIiwic2VydmVyX2lkIjoiYzMtc2VydmVyIiwidXNlcl9pZCI6ImMzLW93\nbmVyIiwidmVyc2lvbiI6MX0wCgYIKoZIzj0EAwIDSAAwRQIgSBeRyL19pwfqjfd2\nlNb2EpCCXrJdqyOLSD7lU2P+qckCIQDdi2Ab6WvojSc2sTTtwsZUIaOgSJqJJTVc\njnIfmx1KYQ==\n-----END CERTIFICATE-----\n",
+          "snp_cert_chain": null,
+          "statement": {
+            "binding": {
+              "report_data_nonce": "dc67dc63a235c6c8df2c588f397a326c5233a6c6ca4a4c443705bf4530094e9c",
+              "report_data_protocol": "runtime-statement"
+            },
+            "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+            "expires_at": "2026-06-01T00:02:00+00:00",
+            "generation": {
+              "attestation_id": null,
+              "boot_generation": 3,
+              "enrollment_generation": 1,
+              "launch_reservation_id": "c3-reservation",
+              "lease_generation": null,
+              "lease_id": null,
+              "placement_generation": 1,
+              "process_incarnation": "c3-process",
+              "workload_process_incarnation": "c3-workload-process"
+            },
+            "gpu": null,
+            "issued_at": "2026-06-01T00:00:00+00:00",
+            "keys": {
+              "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+              "e2e_pubkey": "D6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgYPotW1g9OqfAlE2xbJ1Umzt3rYSFEfVY2W9s/I1zUSBg+i1bWD06p8CUTbFsnVSbO3ethIUR9VjZb2z8jXNRIGD6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgY=",
+              "serving_certificate_sha256": "39ea153a6adb8a6b2e2847af9e2aea3e9edb10b5a1d7769428dffcbcd77f46a2",
+              "serving_spki_sha256": "2c5a6b6f3d7004523f50fadd4bb82bca02357daef9951856ff0e0151267e6a0b"
+            },
+            "platform": {
+              "deployment_model": "model-b",
+              "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+              "image_version": "1.14.0",
+              "measurement_name": "c3-chute-tdx-1vcpu-8g",
+              "profile_id": "c3-chute-tdx-1vcpu-8g",
+              "provider": "bare-metal",
+              "release_id": "c3-release-0001",
+              "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+              "tee_type": "tdx"
+            },
+            "posture": {
+              "debug_attribute": null,
+              "dev_flags": [],
+              "serving_key_is_agent_key": false,
+              "statement_key_exported_to_workload": false
+            },
+            "schema": "chutes.runtime-statement.v1",
+            "version": 1,
+            "workload": {
+              "chute_id": "c3-chute",
+              "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+              "config_id": "c3-config",
+              "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+              "container_repository": "registry.test/c3/chute",
+              "descriptor_closure_sha256": null,
+              "instance_id": "c3-instance",
+              "isolated_netuid": null,
+              "job_id": null,
+              "kind": "chute",
+              "owner": "c3-owner",
+              "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+            }
+          },
+          "statement_signature": "MEUCICkRPSpEPX2jliO72cbKUl5kdjWbA60H7ASmgdp9vFZ3AiEAqEIa42PktPPzo726rlrm+5Yu6SZ1Y1Iz924s+3vzQBs=",
+          "superseded_by_release_id": null,
+          "tee_type": "tdx",
+          "version": 2,
+          "vtpm_quote": null
+        },
+        "description": "the isolation field set to null after signing",
+        "expected_failed_check": "runtime_evidence"
+      },
+      "isolation_retagged": {
+        "bundle": {
+          "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+          "deployment_model": "model-b",
+          "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+          "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+          "instance_id": "c3-instance",
+          "measurement_name": "c3-chute-tdx-1vcpu-8g",
+          "nvidia_evidence": [],
+          "nvswitch_evidence": [],
+          "provider": "bare-metal",
+          "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3ydxn3GOiNcbI3yxYjzl6MmxSM6bGykpMRDcFv0UwCU6cUW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+          "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+          "relay": "validator",
+          "release_status": "active",
+          "schema": "chutes.instance-evidence.v2",
+          "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEUzCCA/mgAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMBox\nGDAWBgNVBAMMD2NodXRlLWMzLWNvbmZpZzBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABPnQetY8izGHCj8l9gz80oqfqgWT1HxG1xl+3U7BU9E+t3o5Z3wyfq1cbar8\nDQNh97pyweH0942gJGX3QiwGhVejggMpMIIDJTAMBgNVHRMBAf8EAjAAMA4GA1Ud\nDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0R\nBBMwEYIPY2h1dGUtYzMtY29uZmlnMB0GA1UdDgQWBBTZ49N/1VMbA5czHVmvgpZa\n3SJadzAfBgNVHSMEGDAWgBR2sX4wRXIetYpZX+BIlzGIft7S6jCCAogGFGmB/ru1\np8PE6rjfmsXDq8bz/pURBIICbnsiY2h1dGVfaWQiOiJjMy1jaHV0ZSIsImNvbmZp\nZ19pZCI6ImMzLWNvbmZpZyIsImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJz\naGEyNTY6MmRmMjM2OWJmZDQ4MmMzMmM3ZjZlYzlhZDhhZTc4NWZmODI3NDQ1ZmI1\nOTY5MTQ3ZGRjODQxMzVjODE5NzQ1NCIsImNvbnRhaW5lcl9yZXBvc2l0b3J5Ijoi\ncmVnaXN0cnkudGVzdC9jMy9jaHV0ZSIsImRlbGVnYXRpb25fc2VyaWFsIjoyLCJp\nc3N1ZWRfYXQiOiIyMDI2LTAxLTAyVDAwOjAwOjAwWiIsImlzc3Vlcl9zcGtpX3No\nYTI1NiI6IjUxNmQ0YjUyNTBiMWI3NmJlYjUxMzIyYWQ4YTA1ZTU3MGYwNDY5YTQ1\nY2Y1ZDA3NTMyZGU0ZDhmMzBkOWZhZmIiLCJqb2JfaWQiOm51bGwsImxhdW5jaF90\nb2tlbl9zaGEyNTYiOiIwODM3ZWZjOTljODZmZmI2ZTM2ZmE1OGVjNjIxYzIyOGY0\nNTlhZGRmZTQxZmY4ZTk5YjlhYWU0ZDdjODdhMWRmIiwibGVhc2VfZ2VuZXJhdGlv\nbiI6bnVsbCwibGVhc2VfaWQiOm51bGwsInByb2Nlc3NfaW5jYXJuYXRpb24iOiJj\nMy1wcm9jZXNzIiwic2NoZW1hIjoiY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24t\nY2xhaW1zIiwic2VydmVyX2lkIjoiYzMtc2VydmVyIiwidXNlcl9pZCI6ImMzLW93\nbmVyIiwidmVyc2lvbiI6MX0wCgYIKoZIzj0EAwIDSAAwRQIgSBeRyL19pwfqjfd2\nlNb2EpCCXrJdqyOLSD7lU2P+qckCIQDdi2Ab6WvojSc2sTTtwsZUIaOgSJqJJTVc\njnIfmx1KYQ==\n-----END CERTIFICATE-----\n",
+          "snp_cert_chain": null,
+          "statement": {
+            "binding": {
+              "report_data_nonce": "dc67dc63a235c6c8df2c588f397a326c5233a6c6ca4a4c443705bf4530094e9c",
+              "report_data_protocol": "runtime-statement"
+            },
+            "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+            "expires_at": "2026-06-01T00:02:00+00:00",
+            "generation": {
+              "attestation_id": null,
+              "boot_generation": 3,
+              "enrollment_generation": 1,
+              "launch_reservation_id": "c3-reservation",
+              "lease_generation": null,
+              "lease_id": null,
+              "placement_generation": 1,
+              "process_incarnation": "c3-process",
+              "workload_process_incarnation": "c3-workload-process"
+            },
+            "gpu": null,
+            "issued_at": "2026-06-01T00:00:00+00:00",
+            "keys": {
+              "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+              "e2e_pubkey": "D6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgYPotW1g9OqfAlE2xbJ1Umzt3rYSFEfVY2W9s/I1zUSBg+i1bWD06p8CUTbFsnVSbO3ethIUR9VjZb2z8jXNRIGD6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgY=",
+              "serving_certificate_sha256": "39ea153a6adb8a6b2e2847af9e2aea3e9edb10b5a1d7769428dffcbcd77f46a2",
+              "serving_spki_sha256": "2c5a6b6f3d7004523f50fadd4bb82bca02357daef9951856ff0e0151267e6a0b"
+            },
+            "platform": {
+              "deployment_model": "model-b",
+              "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+              "image_version": "1.14.0",
+              "measurement_name": "c3-chute-tdx-1vcpu-8g",
+              "profile_id": "c3-chute-tdx-1vcpu-8g",
+              "provider": "bare-metal",
+              "release_id": "c3-release-0001",
+              "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+              "tee_type": "tdx"
+            },
+            "posture": {
+              "debug_attribute": null,
+              "dev_flags": [],
+              "serving_key_is_agent_key": false,
+              "statement_key_exported_to_workload": false
+            },
+            "schema": "chutes.runtime-statement.v1",
+            "version": 1,
+            "workload": {
+              "chute_id": "c3-chute",
+              "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+              "config_id": "c3-config",
+              "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+              "container_repository": "registry.test/c3/chute",
+              "descriptor_closure_sha256": null,
+              "instance_id": "c3-instance",
+              "isolated_netuid": 59,
+              "job_id": null,
+              "kind": "chute",
+              "owner": "c3-owner",
+              "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+            }
+          },
+          "statement_signature": "MEUCICkRPSpEPX2jliO72cbKUl5kdjWbA60H7ASmgdp9vFZ3AiEAqEIa42PktPPzo726rlrm+5Yu6SZ1Y1Iz924s+3vzQBs=",
+          "superseded_by_release_id": null,
+          "tee_type": "tdx",
+          "version": 2,
+          "vtpm_quote": null
+        },
+        "description": "the isolation field re-tagged 120 -> 59 after signing",
+        "expected_failed_check": "runtime_evidence"
+      },
+      "isolation_stripped": {
+        "bundle": {
+          "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+          "deployment_model": "model-b",
+          "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+          "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+          "instance_id": "c3-instance",
+          "measurement_name": "c3-chute-tdx-1vcpu-8g",
+          "nvidia_evidence": [],
+          "nvswitch_evidence": [],
+          "provider": "bare-metal",
+          "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3ydxn3GOiNcbI3yxYjzl6MmxSM6bGykpMRDcFv0UwCU6cUW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+          "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+          "relay": "validator",
+          "release_status": "active",
+          "schema": "chutes.instance-evidence.v2",
+          "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEUzCCA/mgAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMBox\nGDAWBgNVBAMMD2NodXRlLWMzLWNvbmZpZzBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABPnQetY8izGHCj8l9gz80oqfqgWT1HxG1xl+3U7BU9E+t3o5Z3wyfq1cbar8\nDQNh97pyweH0942gJGX3QiwGhVejggMpMIIDJTAMBgNVHRMBAf8EAjAAMA4GA1Ud\nDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0R\nBBMwEYIPY2h1dGUtYzMtY29uZmlnMB0GA1UdDgQWBBTZ49N/1VMbA5czHVmvgpZa\n3SJadzAfBgNVHSMEGDAWgBR2sX4wRXIetYpZX+BIlzGIft7S6jCCAogGFGmB/ru1\np8PE6rjfmsXDq8bz/pURBIICbnsiY2h1dGVfaWQiOiJjMy1jaHV0ZSIsImNvbmZp\nZ19pZCI6ImMzLWNvbmZpZyIsImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJz\naGEyNTY6MmRmMjM2OWJmZDQ4MmMzMmM3ZjZlYzlhZDhhZTc4NWZmODI3NDQ1ZmI1\nOTY5MTQ3ZGRjODQxMzVjODE5NzQ1NCIsImNvbnRhaW5lcl9yZXBvc2l0b3J5Ijoi\ncmVnaXN0cnkudGVzdC9jMy9jaHV0ZSIsImRlbGVnYXRpb25fc2VyaWFsIjoyLCJp\nc3N1ZWRfYXQiOiIyMDI2LTAxLTAyVDAwOjAwOjAwWiIsImlzc3Vlcl9zcGtpX3No\nYTI1NiI6IjUxNmQ0YjUyNTBiMWI3NmJlYjUxMzIyYWQ4YTA1ZTU3MGYwNDY5YTQ1\nY2Y1ZDA3NTMyZGU0ZDhmMzBkOWZhZmIiLCJqb2JfaWQiOm51bGwsImxhdW5jaF90\nb2tlbl9zaGEyNTYiOiIwODM3ZWZjOTljODZmZmI2ZTM2ZmE1OGVjNjIxYzIyOGY0\nNTlhZGRmZTQxZmY4ZTk5YjlhYWU0ZDdjODdhMWRmIiwibGVhc2VfZ2VuZXJhdGlv\nbiI6bnVsbCwibGVhc2VfaWQiOm51bGwsInByb2Nlc3NfaW5jYXJuYXRpb24iOiJj\nMy1wcm9jZXNzIiwic2NoZW1hIjoiY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24t\nY2xhaW1zIiwic2VydmVyX2lkIjoiYzMtc2VydmVyIiwidXNlcl9pZCI6ImMzLW93\nbmVyIiwidmVyc2lvbiI6MX0wCgYIKoZIzj0EAwIDSAAwRQIgSBeRyL19pwfqjfd2\nlNb2EpCCXrJdqyOLSD7lU2P+qckCIQDdi2Ab6WvojSc2sTTtwsZUIaOgSJqJJTVc\njnIfmx1KYQ==\n-----END CERTIFICATE-----\n",
+          "snp_cert_chain": null,
+          "statement": {
+            "binding": {
+              "report_data_nonce": "dc67dc63a235c6c8df2c588f397a326c5233a6c6ca4a4c443705bf4530094e9c",
+              "report_data_protocol": "runtime-statement"
+            },
+            "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+            "expires_at": "2026-06-01T00:02:00+00:00",
+            "generation": {
+              "attestation_id": null,
+              "boot_generation": 3,
+              "enrollment_generation": 1,
+              "launch_reservation_id": "c3-reservation",
+              "lease_generation": null,
+              "lease_id": null,
+              "placement_generation": 1,
+              "process_incarnation": "c3-process",
+              "workload_process_incarnation": "c3-workload-process"
+            },
+            "gpu": null,
+            "issued_at": "2026-06-01T00:00:00+00:00",
+            "keys": {
+              "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+              "e2e_pubkey": "D6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgYPotW1g9OqfAlE2xbJ1Umzt3rYSFEfVY2W9s/I1zUSBg+i1bWD06p8CUTbFsnVSbO3ethIUR9VjZb2z8jXNRIGD6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgY=",
+              "serving_certificate_sha256": "39ea153a6adb8a6b2e2847af9e2aea3e9edb10b5a1d7769428dffcbcd77f46a2",
+              "serving_spki_sha256": "2c5a6b6f3d7004523f50fadd4bb82bca02357daef9951856ff0e0151267e6a0b"
+            },
+            "platform": {
+              "deployment_model": "model-b",
+              "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+              "image_version": "1.14.0",
+              "measurement_name": "c3-chute-tdx-1vcpu-8g",
+              "profile_id": "c3-chute-tdx-1vcpu-8g",
+              "provider": "bare-metal",
+              "release_id": "c3-release-0001",
+              "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+              "tee_type": "tdx"
+            },
+            "posture": {
+              "debug_attribute": null,
+              "dev_flags": [],
+              "serving_key_is_agent_key": false,
+              "statement_key_exported_to_workload": false
+            },
+            "schema": "chutes.runtime-statement.v1",
+            "version": 1,
+            "workload": {
+              "chute_id": "c3-chute",
+              "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+              "config_id": "c3-config",
+              "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+              "container_repository": "registry.test/c3/chute",
+              "descriptor_closure_sha256": null,
+              "instance_id": "c3-instance",
+              "job_id": null,
+              "kind": "chute",
+              "owner": "c3-owner",
+              "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+            }
+          },
+          "statement_signature": "MEUCICkRPSpEPX2jliO72cbKUl5kdjWbA60H7ASmgdp9vFZ3AiEAqEIa42PktPPzo726rlrm+5Yu6SZ1Y1Iz924s+3vzQBs=",
+          "superseded_by_release_id": null,
+          "tee_type": "tdx",
+          "version": 2,
+          "vtpm_quote": null
+        },
+        "description": "the isolation field removed after signing",
+        "expected_failed_check": "runtime_evidence"
+      }
+    },
+    "report_data_slot": "dc67dc63a235c6c8df2c588f397a326c5233a6c6ca4a4c443705bf4530094e9c"
+  },
+  "l0_publisher_registry": {
+    "keys": [
+      {
+        "enabled": true,
+        "epoch": 1,
+        "key_id": "e9af67f8c36be219e57385bbb214cfad2bf2e5e76dae9c05deaf38091996f7fb",
+        "not_after": "2099-12-31T00:00:00Z",
+        "not_before": "2026-01-01T00:00:00Z",
+        "public_key": "fElfHHjh7NLd3Glv0v/NtYOfG5DphQ7RHsjFmYWsrNQ="
+      }
+    ],
+    "schema": "chutes.l0-publisher-keys",
+    "version": 1
+  },
+  "leaf_cert_pem": "-----BEGIN CERTIFICATE-----\nMIIEUzCCA/mgAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMBox\nGDAWBgNVBAMMD2NodXRlLWMzLWNvbmZpZzBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABPnQetY8izGHCj8l9gz80oqfqgWT1HxG1xl+3U7BU9E+t3o5Z3wyfq1cbar8\nDQNh97pyweH0942gJGX3QiwGhVejggMpMIIDJTAMBgNVHRMBAf8EAjAAMA4GA1Ud\nDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0R\nBBMwEYIPY2h1dGUtYzMtY29uZmlnMB0GA1UdDgQWBBTZ49N/1VMbA5czHVmvgpZa\n3SJadzAfBgNVHSMEGDAWgBR2sX4wRXIetYpZX+BIlzGIft7S6jCCAogGFGmB/ru1\np8PE6rjfmsXDq8bz/pURBIICbnsiY2h1dGVfaWQiOiJjMy1jaHV0ZSIsImNvbmZp\nZ19pZCI6ImMzLWNvbmZpZyIsImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJz\naGEyNTY6MmRmMjM2OWJmZDQ4MmMzMmM3ZjZlYzlhZDhhZTc4NWZmODI3NDQ1ZmI1\nOTY5MTQ3ZGRjODQxMzVjODE5NzQ1NCIsImNvbnRhaW5lcl9yZXBvc2l0b3J5Ijoi\ncmVnaXN0cnkudGVzdC9jMy9jaHV0ZSIsImRlbGVnYXRpb25fc2VyaWFsIjoyLCJp\nc3N1ZWRfYXQiOiIyMDI2LTAxLTAyVDAwOjAwOjAwWiIsImlzc3Vlcl9zcGtpX3No\nYTI1NiI6IjUxNmQ0YjUyNTBiMWI3NmJlYjUxMzIyYWQ4YTA1ZTU3MGYwNDY5YTQ1\nY2Y1ZDA3NTMyZGU0ZDhmMzBkOWZhZmIiLCJqb2JfaWQiOm51bGwsImxhdW5jaF90\nb2tlbl9zaGEyNTYiOiIwODM3ZWZjOTljODZmZmI2ZTM2ZmE1OGVjNjIxYzIyOGY0\nNTlhZGRmZTQxZmY4ZTk5YjlhYWU0ZDdjODdhMWRmIiwibGVhc2VfZ2VuZXJhdGlv\nbiI6bnVsbCwibGVhc2VfaWQiOm51bGwsInByb2Nlc3NfaW5jYXJuYXRpb24iOiJj\nMy1wcm9jZXNzIiwic2NoZW1hIjoiY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24t\nY2xhaW1zIiwic2VydmVyX2lkIjoiYzMtc2VydmVyIiwidXNlcl9pZCI6ImMzLW93\nbmVyIiwidmVyc2lvbiI6MX0wCgYIKoZIzj0EAwIDSAAwRQIgSBeRyL19pwfqjfd2\nlNb2EpCCXrJdqyOLSD7lU2P+qckCIQDdi2Ab6WvojSc2sTTtwsZUIaOgSJqJJTVc\njnIfmx1KYQ==\n-----END CERTIFICATE-----\n",
+  "leaf_key_pem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgXjfNms/2X6l12aY2\nhWDBe5CEVpDaslEbe2q4BwmWz1KhRANCAAT50HrWPIsxhwo/JfYM/NKKn6oFk9R8\nRtcZft1OwVPRPrd6OWd8Mn6tXG2q/A0DYfe6csHh9PeNoCRl90IsBoVX\n-----END PRIVATE KEY-----\n",
+  "negatives": {
+    "debug_attributes": {
+      "bundle": {
+        "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+        "deployment_model": "model-b",
+        "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+        "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+        "instance_id": "c3-instance",
+        "measurement_name": "c3-chute-tdx-1vcpu-8g",
+        "nvidia_evidence": [],
+        "nvswitch_evidence": [],
+        "provider": "bare-metal",
+        "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3yTno8Smj9H6/dKiUqP9cp8/UUXFA5/TKrQvM6N8755b4UW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+        "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+        "relay": "validator",
+        "release_status": "active",
+        "schema": "chutes.instance-evidence.v2",
+        "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEUzCCA/mgAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMBox\nGDAWBgNVBAMMD2NodXRlLWMzLWNvbmZpZzBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABPnQetY8izGHCj8l9gz80oqfqgWT1HxG1xl+3U7BU9E+t3o5Z3wyfq1cbar8\nDQNh97pyweH0942gJGX3QiwGhVejggMpMIIDJTAMBgNVHRMBAf8EAjAAMA4GA1Ud\nDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0R\nBBMwEYIPY2h1dGUtYzMtY29uZmlnMB0GA1UdDgQWBBTZ49N/1VMbA5czHVmvgpZa\n3SJadzAfBgNVHSMEGDAWgBR2sX4wRXIetYpZX+BIlzGIft7S6jCCAogGFGmB/ru1\np8PE6rjfmsXDq8bz/pURBIICbnsiY2h1dGVfaWQiOiJjMy1jaHV0ZSIsImNvbmZp\nZ19pZCI6ImMzLWNvbmZpZyIsImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJz\naGEyNTY6MmRmMjM2OWJmZDQ4MmMzMmM3ZjZlYzlhZDhhZTc4NWZmODI3NDQ1ZmI1\nOTY5MTQ3ZGRjODQxMzVjODE5NzQ1NCIsImNvbnRhaW5lcl9yZXBvc2l0b3J5Ijoi\ncmVnaXN0cnkudGVzdC9jMy9jaHV0ZSIsImRlbGVnYXRpb25fc2VyaWFsIjoyLCJp\nc3N1ZWRfYXQiOiIyMDI2LTAxLTAyVDAwOjAwOjAwWiIsImlzc3Vlcl9zcGtpX3No\nYTI1NiI6IjUxNmQ0YjUyNTBiMWI3NmJlYjUxMzIyYWQ4YTA1ZTU3MGYwNDY5YTQ1\nY2Y1ZDA3NTMyZGU0ZDhmMzBkOWZhZmIiLCJqb2JfaWQiOm51bGwsImxhdW5jaF90\nb2tlbl9zaGEyNTYiOiIwODM3ZWZjOTljODZmZmI2ZTM2ZmE1OGVjNjIxYzIyOGY0\nNTlhZGRmZTQxZmY4ZTk5YjlhYWU0ZDdjODdhMWRmIiwibGVhc2VfZ2VuZXJhdGlv\nbiI6bnVsbCwibGVhc2VfaWQiOm51bGwsInByb2Nlc3NfaW5jYXJuYXRpb24iOiJj\nMy1wcm9jZXNzIiwic2NoZW1hIjoiY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24t\nY2xhaW1zIiwic2VydmVyX2lkIjoiYzMtc2VydmVyIiwidXNlcl9pZCI6ImMzLW93\nbmVyIiwidmVyc2lvbiI6MX0wCgYIKoZIzj0EAwIDSAAwRQIgSBeRyL19pwfqjfd2\nlNb2EpCCXrJdqyOLSD7lU2P+qckCIQDdi2Ab6WvojSc2sTTtwsZUIaOgSJqJJTVc\njnIfmx1KYQ==\n-----END CERTIFICATE-----\n",
+        "snp_cert_chain": null,
+        "statement": {
+          "binding": {
+            "report_data_nonce": "39e8f129a3f47ebf74a894a8ff5ca7cfd4517140e7f4caad0bcce8df3be796f8",
+            "report_data_protocol": "runtime-statement"
+          },
+          "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+          "expires_at": "2026-06-01T00:02:00+00:00",
+          "generation": {
+            "attestation_id": null,
+            "boot_generation": 3,
+            "enrollment_generation": 1,
+            "launch_reservation_id": "c3-reservation",
+            "lease_generation": null,
+            "lease_id": null,
+            "placement_generation": 1,
+            "process_incarnation": "c3-process",
+            "workload_process_incarnation": "c3-workload-process"
+          },
+          "gpu": null,
+          "issued_at": "2026-06-01T00:00:00+00:00",
+          "keys": {
+            "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+            "e2e_pubkey": "D6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgYPotW1g9OqfAlE2xbJ1Umzt3rYSFEfVY2W9s/I1zUSBg+i1bWD06p8CUTbFsnVSbO3ethIUR9VjZb2z8jXNRIGD6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgY=",
+            "serving_certificate_sha256": "39ea153a6adb8a6b2e2847af9e2aea3e9edb10b5a1d7769428dffcbcd77f46a2",
+            "serving_spki_sha256": "2c5a6b6f3d7004523f50fadd4bb82bca02357daef9951856ff0e0151267e6a0b"
+          },
+          "platform": {
+            "deployment_model": "model-b",
+            "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+            "image_version": "1.14.0",
+            "measurement_name": "c3-chute-tdx-1vcpu-8g",
+            "profile_id": "c3-chute-tdx-1vcpu-8g",
+            "provider": "bare-metal",
+            "release_id": "c3-release-0001",
+            "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+            "tee_type": "tdx"
+          },
+          "posture": {
+            "debug_attribute": null,
+            "dev_flags": [],
+            "serving_key_is_agent_key": false,
+            "statement_key_exported_to_workload": false
+          },
+          "schema": "chutes.runtime-statement.v1",
+          "version": 1,
+          "workload": {
+            "chute_id": "c3-chute",
+            "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+            "config_id": "c3-config",
+            "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+            "container_repository": "registry.test/c3/chute",
+            "descriptor_closure_sha256": null,
+            "instance_id": "c3-instance",
+            "job_id": null,
+            "kind": "chute",
+            "owner": "c3-owner",
+            "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+          }
+        },
+        "statement_signature": "MEUCIQCFo9ykh5tloA6Xt6joEfA43Qy8JlQdvlQ24cEedDFi5AIgfnE+i0sGeT+WShvReHBOX2AfKFHjhxAA7YiwOIhSVHc=",
+        "superseded_by_release_id": null,
+        "tee_type": "tdx",
+        "version": 2,
+        "vtpm_quote": null
+      },
+      "dcap_verdict": {
+        "advisory_ids": [],
+        "report": {
+          "TD10": {
+            "mr_td": "DBF2B10D9AA132F83EEB352E7A382356587608F1109404F6138DC9EC0222FC241DAFE23516E98C79F69959FA80F5D9A3",
+            "report_data": "39e8f129a3f47ebf74a894a8ff5ca7cfd4517140e7f4caad0bcce8df3be796f8516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+            "rt_mr0": "7E0FBEF2CFEE00323ADCD940EBF4F35A6D8C6EF276A771CD0B68846366446362014C8E2904D4FC8AF8B70225479A490C",
+            "rt_mr1": "DE13218ED3FB6968DB9F49FA04624A5E45C0EE3B290CBF8D17844E4FCB942EDA86CC16FCF884D7E201FC20FF59730496",
+            "rt_mr2": "8D201E31C2B29B72814165D032A73FC6FC7AE4A1E48B64505430009AC326B3C6EC1FB05B8987850038E5138757FEF70B",
+            "rt_mr3": "E1765F9224E1DE0FADB9F7DCF2BD8F4320F309A89BF186CD225D1F75BC26F8D5682E8E1AD766FFB5E7AF6CB24BD0F7C9",
+            "td_attributes": "0100001000000000"
+          }
+        },
+        "status": "UpToDate"
+      },
+      "description": "TD attributes with the DEBUG bit (bit 0) set",
+      "expected_failed_check": "not_debug"
+    },
+    "foreign_agent_key": {
+      "bundle": {
+        "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBKTCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAEX3ECpLbNsRpFUMK9XXDBkEus+bKQRLXjRWn0g42kZEgZBvojpMyvMPeH\ncDDIm6W5VJzyL/fq523uilLB0GklEjAKBggqhkjOPQQDAgNJADBGAiEA+Jk51SLu\nwdQNeh2wJC9H109rhzrQItM7OBT9LNusGQQCIQDSZldCxaRLGvxKJUqnOo6Aatm/\nQiSWx8v/hjjG7l6dxg==\n-----END CERTIFICATE-----\n",
+        "deployment_model": "model-b",
+        "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+        "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+        "instance_id": "c3-instance",
+        "measurement_name": "c3-chute-tdx-1vcpu-8g",
+        "nvidia_evidence": [],
+        "nvswitch_evidence": [],
+        "provider": "bare-metal",
+        "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3yTno8Smj9H6/dKiUqP9cp8/UUXFA5/TKrQvM6N8755b4UW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+        "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+        "relay": "validator",
+        "release_status": "active",
+        "schema": "chutes.instance-evidence.v2",
+        "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEVDCCA/mgAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMBox\nGDAWBgNVBAMMD2NodXRlLWMzLWNvbmZpZzBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABLm8+lH5k5rD1wEJweb6+i4Cv/x5XJRUwxHbTEIqFG78jCgUdX2M2Wn7/Vam\n8Bjiy29TNGJSsEjV920nXPdntE2jggMpMIIDJTAMBgNVHRMBAf8EAjAAMA4GA1Ud\nDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0R\nBBMwEYIPY2h1dGUtYzMtY29uZmlnMB0GA1UdDgQWBBSQnklzfrG7+fy1RGRQEx43\nGMpHRTAfBgNVHSMEGDAWgBRQhFbZxeBEqQLyXgPOAno/oetPKTCCAogGFGmB/ru1\np8PE6rjfmsXDq8bz/pURBIICbnsiY2h1dGVfaWQiOiJjMy1jaHV0ZSIsImNvbmZp\nZ19pZCI6ImMzLWNvbmZpZyIsImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJz\naGEyNTY6MmRmMjM2OWJmZDQ4MmMzMmM3ZjZlYzlhZDhhZTc4NWZmODI3NDQ1ZmI1\nOTY5MTQ3ZGRjODQxMzVjODE5NzQ1NCIsImNvbnRhaW5lcl9yZXBvc2l0b3J5Ijoi\ncmVnaXN0cnkudGVzdC9jMy9jaHV0ZSIsImRlbGVnYXRpb25fc2VyaWFsIjoyLCJp\nc3N1ZWRfYXQiOiIyMDI2LTAxLTAyVDAwOjAwOjAwWiIsImlzc3Vlcl9zcGtpX3No\nYTI1NiI6IjNiMGM3N2IzNGJlYTUxNGJlNjc3ODRmYmEwMjU4MzY2OTBlYzczNWZl\nZDExZDVmYzBiMDgxY2Y5MjFhZDRhYWMiLCJqb2JfaWQiOm51bGwsImxhdW5jaF90\nb2tlbl9zaGEyNTYiOiIwODM3ZWZjOTljODZmZmI2ZTM2ZmE1OGVjNjIxYzIyOGY0\nNTlhZGRmZTQxZmY4ZTk5YjlhYWU0ZDdjODdhMWRmIiwibGVhc2VfZ2VuZXJhdGlv\nbiI6bnVsbCwibGVhc2VfaWQiOm51bGwsInByb2Nlc3NfaW5jYXJuYXRpb24iOiJj\nMy1wcm9jZXNzIiwic2NoZW1hIjoiY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24t\nY2xhaW1zIiwic2VydmVyX2lkIjoiYzMtc2VydmVyIiwidXNlcl9pZCI6ImMzLW93\nbmVyIiwidmVyc2lvbiI6MX0wCgYIKoZIzj0EAwIDSQAwRgIhAJxffAw3wtNQMvzy\nyWPY1jjvWbm2PNuSNV2PosnNnePBAiEAtSjt189rD3Gy3OWcGE55y778OtwQwkqt\nT12xst05PdY=\n-----END CERTIFICATE-----\n",
+        "snp_cert_chain": null,
+        "statement": {
+          "binding": {
+            "report_data_nonce": "f9081752d1cc79c2331f1df140619f1fb0615293584065dafb3fbd32efff1d91",
+            "report_data_protocol": "runtime-statement"
+          },
+          "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+          "expires_at": "2026-06-01T00:02:00+00:00",
+          "generation": {
+            "attestation_id": null,
+            "boot_generation": 3,
+            "enrollment_generation": 1,
+            "launch_reservation_id": "c3-reservation",
+            "lease_generation": null,
+            "lease_id": null,
+            "placement_generation": 1,
+            "process_incarnation": "c3-process",
+            "workload_process_incarnation": "c3-workload-process"
+          },
+          "gpu": null,
+          "issued_at": "2026-06-01T00:00:00+00:00",
+          "keys": {
+            "agent_spki_sha256": "3b0c77b34bea514be67784fba025836690ec735fed11d5fc0b081cf921ad4aac",
+            "e2e_pubkey": "D6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgYPotW1g9OqfAlE2xbJ1Umzt3rYSFEfVY2W9s/I1zUSBg+i1bWD06p8CUTbFsnVSbO3ethIUR9VjZb2z8jXNRIGD6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgY=",
+            "serving_certificate_sha256": "13238728747c6f7f434e45d26fca41afcb981c3f1bedcf4bd9bd2ce65f755570",
+            "serving_spki_sha256": "624b13c5fdc9df6512a3be22f897d2e71c4644c542a4425aad4e20d0fc759b90"
+          },
+          "platform": {
+            "deployment_model": "model-b",
+            "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+            "image_version": "1.14.0",
+            "measurement_name": "c3-chute-tdx-1vcpu-8g",
+            "profile_id": "c3-chute-tdx-1vcpu-8g",
+            "provider": "bare-metal",
+            "release_id": "c3-release-0001",
+            "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+            "tee_type": "tdx"
+          },
+          "posture": {
+            "debug_attribute": null,
+            "dev_flags": [],
+            "serving_key_is_agent_key": false,
+            "statement_key_exported_to_workload": false
+          },
+          "schema": "chutes.runtime-statement.v1",
+          "version": 1,
+          "workload": {
+            "chute_id": "c3-chute",
+            "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+            "config_id": "c3-config",
+            "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+            "container_repository": "registry.test/c3/chute",
+            "descriptor_closure_sha256": null,
+            "instance_id": "c3-instance",
+            "job_id": null,
+            "kind": "chute",
+            "owner": "c3-owner",
+            "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+          }
+        },
+        "statement_signature": "MEYCIQDQfPIL7xtdxKDiTQFhQLWfK3iub9IJCzpgXRBs6t4aSgIhAMC0tRuJS2UJZy20wN9BZ5jewCo7+KAXtNQh0ecM0Qyl",
+        "superseded_by_release_id": null,
+        "tee_type": "tdx",
+        "version": 2,
+        "vtpm_quote": null
+      },
+      "description": "a throwaway agent certificate/key whose SPKI differs from report_data bytes 32..63",
+      "expected_failed_check": "statement_binding"
+    },
+    "missing_signature": {
+      "bundle": {
+        "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+        "deployment_model": "model-b",
+        "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+        "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+        "instance_id": "c3-instance",
+        "measurement_name": "c3-chute-tdx-1vcpu-8g",
+        "nvidia_evidence": [],
+        "nvswitch_evidence": [],
+        "provider": "bare-metal",
+        "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3yTno8Smj9H6/dKiUqP9cp8/UUXFA5/TKrQvM6N8755b4UW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+        "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+        "relay": "validator",
+        "release_status": "active",
+        "schema": "chutes.instance-evidence.v2",
+        "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEUzCCA/mgAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMBox\nGDAWBgNVBAMMD2NodXRlLWMzLWNvbmZpZzBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABPnQetY8izGHCj8l9gz80oqfqgWT1HxG1xl+3U7BU9E+t3o5Z3wyfq1cbar8\nDQNh97pyweH0942gJGX3QiwGhVejggMpMIIDJTAMBgNVHRMBAf8EAjAAMA4GA1Ud\nDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0R\nBBMwEYIPY2h1dGUtYzMtY29uZmlnMB0GA1UdDgQWBBTZ49N/1VMbA5czHVmvgpZa\n3SJadzAfBgNVHSMEGDAWgBR2sX4wRXIetYpZX+BIlzGIft7S6jCCAogGFGmB/ru1\np8PE6rjfmsXDq8bz/pURBIICbnsiY2h1dGVfaWQiOiJjMy1jaHV0ZSIsImNvbmZp\nZ19pZCI6ImMzLWNvbmZpZyIsImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJz\naGEyNTY6MmRmMjM2OWJmZDQ4MmMzMmM3ZjZlYzlhZDhhZTc4NWZmODI3NDQ1ZmI1\nOTY5MTQ3ZGRjODQxMzVjODE5NzQ1NCIsImNvbnRhaW5lcl9yZXBvc2l0b3J5Ijoi\ncmVnaXN0cnkudGVzdC9jMy9jaHV0ZSIsImRlbGVnYXRpb25fc2VyaWFsIjoyLCJp\nc3N1ZWRfYXQiOiIyMDI2LTAxLTAyVDAwOjAwOjAwWiIsImlzc3Vlcl9zcGtpX3No\nYTI1NiI6IjUxNmQ0YjUyNTBiMWI3NmJlYjUxMzIyYWQ4YTA1ZTU3MGYwNDY5YTQ1\nY2Y1ZDA3NTMyZGU0ZDhmMzBkOWZhZmIiLCJqb2JfaWQiOm51bGwsImxhdW5jaF90\nb2tlbl9zaGEyNTYiOiIwODM3ZWZjOTljODZmZmI2ZTM2ZmE1OGVjNjIxYzIyOGY0\nNTlhZGRmZTQxZmY4ZTk5YjlhYWU0ZDdjODdhMWRmIiwibGVhc2VfZ2VuZXJhdGlv\nbiI6bnVsbCwibGVhc2VfaWQiOm51bGwsInByb2Nlc3NfaW5jYXJuYXRpb24iOiJj\nMy1wcm9jZXNzIiwic2NoZW1hIjoiY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24t\nY2xhaW1zIiwic2VydmVyX2lkIjoiYzMtc2VydmVyIiwidXNlcl9pZCI6ImMzLW93\nbmVyIiwidmVyc2lvbiI6MX0wCgYIKoZIzj0EAwIDSAAwRQIgSBeRyL19pwfqjfd2\nlNb2EpCCXrJdqyOLSD7lU2P+qckCIQDdi2Ab6WvojSc2sTTtwsZUIaOgSJqJJTVc\njnIfmx1KYQ==\n-----END CERTIFICATE-----\n",
+        "snp_cert_chain": null,
+        "statement": {
+          "binding": {
+            "report_data_nonce": "39e8f129a3f47ebf74a894a8ff5ca7cfd4517140e7f4caad0bcce8df3be796f8",
+            "report_data_protocol": "runtime-statement"
+          },
+          "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+          "expires_at": "2026-06-01T00:02:00+00:00",
+          "generation": {
+            "attestation_id": null,
+            "boot_generation": 3,
+            "enrollment_generation": 1,
+            "launch_reservation_id": "c3-reservation",
+            "lease_generation": null,
+            "lease_id": null,
+            "placement_generation": 1,
+            "process_incarnation": "c3-process",
+            "workload_process_incarnation": "c3-workload-process"
+          },
+          "gpu": null,
+          "issued_at": "2026-06-01T00:00:00+00:00",
+          "keys": {
+            "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+            "e2e_pubkey": "D6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgYPotW1g9OqfAlE2xbJ1Umzt3rYSFEfVY2W9s/I1zUSBg+i1bWD06p8CUTbFsnVSbO3ethIUR9VjZb2z8jXNRIGD6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgY=",
+            "serving_certificate_sha256": "39ea153a6adb8a6b2e2847af9e2aea3e9edb10b5a1d7769428dffcbcd77f46a2",
+            "serving_spki_sha256": "2c5a6b6f3d7004523f50fadd4bb82bca02357daef9951856ff0e0151267e6a0b"
+          },
+          "platform": {
+            "deployment_model": "model-b",
+            "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+            "image_version": "1.14.0",
+            "measurement_name": "c3-chute-tdx-1vcpu-8g",
+            "profile_id": "c3-chute-tdx-1vcpu-8g",
+            "provider": "bare-metal",
+            "release_id": "c3-release-0001",
+            "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+            "tee_type": "tdx"
+          },
+          "posture": {
+            "debug_attribute": null,
+            "dev_flags": [],
+            "serving_key_is_agent_key": false,
+            "statement_key_exported_to_workload": false
+          },
+          "schema": "chutes.runtime-statement.v1",
+          "version": 1,
+          "workload": {
+            "chute_id": "c3-chute",
+            "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+            "config_id": "c3-config",
+            "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+            "container_repository": "registry.test/c3/chute",
+            "descriptor_closure_sha256": null,
+            "instance_id": "c3-instance",
+            "job_id": null,
+            "kind": "chute",
+            "owner": "c3-owner",
+            "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+          }
+        },
+        "superseded_by_release_id": null,
+        "tee_type": "tdx",
+        "version": 2,
+        "vtpm_quote": null
+      },
+      "description": "no statement_signature",
+      "expected_failed_check": "runtime_evidence"
+    },
+    "quote_v3": {
+      "bundle": {
+        "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+        "deployment_model": "model-b",
+        "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+        "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+        "instance_id": "c3-instance",
+        "measurement_name": "c3-chute-tdx-1vcpu-8g",
+        "nvidia_evidence": [],
+        "nvswitch_evidence": [],
+        "provider": "bare-metal",
+        "quote": "AwACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3yTno8Smj9H6/dKiUqP9cp8/UUXFA5/TKrQvM6N8755b4UW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+        "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+        "relay": "validator",
+        "release_status": "active",
+        "schema": "chutes.instance-evidence.v2",
+        "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEUzCCA/mgAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMBox\nGDAWBgNVBAMMD2NodXRlLWMzLWNvbmZpZzBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABPnQetY8izGHCj8l9gz80oqfqgWT1HxG1xl+3U7BU9E+t3o5Z3wyfq1cbar8\nDQNh97pyweH0942gJGX3QiwGhVejggMpMIIDJTAMBgNVHRMBAf8EAjAAMA4GA1Ud\nDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0R\nBBMwEYIPY2h1dGUtYzMtY29uZmlnMB0GA1UdDgQWBBTZ49N/1VMbA5czHVmvgpZa\n3SJadzAfBgNVHSMEGDAWgBR2sX4wRXIetYpZX+BIlzGIft7S6jCCAogGFGmB/ru1\np8PE6rjfmsXDq8bz/pURBIICbnsiY2h1dGVfaWQiOiJjMy1jaHV0ZSIsImNvbmZp\nZ19pZCI6ImMzLWNvbmZpZyIsImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJz\naGEyNTY6MmRmMjM2OWJmZDQ4MmMzMmM3ZjZlYzlhZDhhZTc4NWZmODI3NDQ1ZmI1\nOTY5MTQ3ZGRjODQxMzVjODE5NzQ1NCIsImNvbnRhaW5lcl9yZXBvc2l0b3J5Ijoi\ncmVnaXN0cnkudGVzdC9jMy9jaHV0ZSIsImRlbGVnYXRpb25fc2VyaWFsIjoyLCJp\nc3N1ZWRfYXQiOiIyMDI2LTAxLTAyVDAwOjAwOjAwWiIsImlzc3Vlcl9zcGtpX3No\nYTI1NiI6IjUxNmQ0YjUyNTBiMWI3NmJlYjUxMzIyYWQ4YTA1ZTU3MGYwNDY5YTQ1\nY2Y1ZDA3NTMyZGU0ZDhmMzBkOWZhZmIiLCJqb2JfaWQiOm51bGwsImxhdW5jaF90\nb2tlbl9zaGEyNTYiOiIwODM3ZWZjOTljODZmZmI2ZTM2ZmE1OGVjNjIxYzIyOGY0\nNTlhZGRmZTQxZmY4ZTk5YjlhYWU0ZDdjODdhMWRmIiwibGVhc2VfZ2VuZXJhdGlv\nbiI6bnVsbCwibGVhc2VfaWQiOm51bGwsInByb2Nlc3NfaW5jYXJuYXRpb24iOiJj\nMy1wcm9jZXNzIiwic2NoZW1hIjoiY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24t\nY2xhaW1zIiwic2VydmVyX2lkIjoiYzMtc2VydmVyIiwidXNlcl9pZCI6ImMzLW93\nbmVyIiwidmVyc2lvbiI6MX0wCgYIKoZIzj0EAwIDSAAwRQIgSBeRyL19pwfqjfd2\nlNb2EpCCXrJdqyOLSD7lU2P+qckCIQDdi2Ab6WvojSc2sTTtwsZUIaOgSJqJJTVc\njnIfmx1KYQ==\n-----END CERTIFICATE-----\n",
+        "snp_cert_chain": null,
+        "statement": {
+          "binding": {
+            "report_data_nonce": "39e8f129a3f47ebf74a894a8ff5ca7cfd4517140e7f4caad0bcce8df3be796f8",
+            "report_data_protocol": "runtime-statement"
+          },
+          "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+          "expires_at": "2026-06-01T00:02:00+00:00",
+          "generation": {
+            "attestation_id": null,
+            "boot_generation": 3,
+            "enrollment_generation": 1,
+            "launch_reservation_id": "c3-reservation",
+            "lease_generation": null,
+            "lease_id": null,
+            "placement_generation": 1,
+            "process_incarnation": "c3-process",
+            "workload_process_incarnation": "c3-workload-process"
+          },
+          "gpu": null,
+          "issued_at": "2026-06-01T00:00:00+00:00",
+          "keys": {
+            "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+            "e2e_pubkey": "D6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgYPotW1g9OqfAlE2xbJ1Umzt3rYSFEfVY2W9s/I1zUSBg+i1bWD06p8CUTbFsnVSbO3ethIUR9VjZb2z8jXNRIGD6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgY=",
+            "serving_certificate_sha256": "39ea153a6adb8a6b2e2847af9e2aea3e9edb10b5a1d7769428dffcbcd77f46a2",
+            "serving_spki_sha256": "2c5a6b6f3d7004523f50fadd4bb82bca02357daef9951856ff0e0151267e6a0b"
+          },
+          "platform": {
+            "deployment_model": "model-b",
+            "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+            "image_version": "1.14.0",
+            "measurement_name": "c3-chute-tdx-1vcpu-8g",
+            "profile_id": "c3-chute-tdx-1vcpu-8g",
+            "provider": "bare-metal",
+            "release_id": "c3-release-0001",
+            "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+            "tee_type": "tdx"
+          },
+          "posture": {
+            "debug_attribute": null,
+            "dev_flags": [],
+            "serving_key_is_agent_key": false,
+            "statement_key_exported_to_workload": false
+          },
+          "schema": "chutes.runtime-statement.v1",
+          "version": 1,
+          "workload": {
+            "chute_id": "c3-chute",
+            "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+            "config_id": "c3-config",
+            "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+            "container_repository": "registry.test/c3/chute",
+            "descriptor_closure_sha256": null,
+            "instance_id": "c3-instance",
+            "job_id": null,
+            "kind": "chute",
+            "owner": "c3-owner",
+            "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+          }
+        },
+        "statement_signature": "MEUCIQCFo9ykh5tloA6Xt6joEfA43Qy8JlQdvlQ24cEedDFi5AIgfnE+i0sGeT+WShvReHBOX2AfKFHjhxAA7YiwOIhSVHc=",
+        "superseded_by_release_id": null,
+        "tee_type": "tdx",
+        "version": 2,
+        "vtpm_quote": null
+      },
+      "dcap_verdict": {
+        "advisory_ids": [],
+        "report": {
+          "TD10": {
+            "mr_td": "DBF2B10D9AA132F83EEB352E7A382356587608F1109404F6138DC9EC0222FC241DAFE23516E98C79F69959FA80F5D9A3",
+            "report_data": "39e8f129a3f47ebf74a894a8ff5ca7cfd4517140e7f4caad0bcce8df3be796f8516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+            "rt_mr0": "7E0FBEF2CFEE00323ADCD940EBF4F35A6D8C6EF276A771CD0B68846366446362014C8E2904D4FC8AF8B70225479A490C",
+            "rt_mr1": "DE13218ED3FB6968DB9F49FA04624A5E45C0EE3B290CBF8D17844E4FCB942EDA86CC16FCF884D7E201FC20FF59730496",
+            "rt_mr2": "8D201E31C2B29B72814165D032A73FC6FC7AE4A1E48B64505430009AC326B3C6EC1FB05B8987850038E5138757FEF70B",
+            "rt_mr3": "E1765F9224E1DE0FADB9F7DCF2BD8F4320F309A89BF186CD225D1F75BC26F8D5682E8E1AD766FFB5E7AF6CB24BD0F7C9",
+            "td_attributes": "0000001000000000"
+          }
+        },
+        "status": "UpToDate"
+      },
+      "description": "a quote with header version 3 (only TDX quote v4 is parsed)",
+      "expected_detail_contains": "Unsupported quote version 3",
+      "expected_failed_check": "runtime_evidence"
+    },
+    "report_data_spki_mismatch": {
+      "bundle": {
+        "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+        "deployment_model": "model-b",
+        "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+        "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+        "instance_id": "c3-instance",
+        "measurement_name": "c3-chute-tdx-1vcpu-8g",
+        "nvidia_evidence": [],
+        "nvswitch_evidence": [],
+        "provider": "bare-metal",
+        "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3yTno8Smj9H6/dKiUqP9cp8/UUXFA5/TKrQvM6N8755b4Owx3s0vqUUvmd4T7oCWDZpDsc1/tEdX8Cwgc+SGtSqxAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+        "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+        "relay": "validator",
+        "release_status": "active",
+        "schema": "chutes.instance-evidence.v2",
+        "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEUzCCA/mgAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMBox\nGDAWBgNVBAMMD2NodXRlLWMzLWNvbmZpZzBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABPnQetY8izGHCj8l9gz80oqfqgWT1HxG1xl+3U7BU9E+t3o5Z3wyfq1cbar8\nDQNh97pyweH0942gJGX3QiwGhVejggMpMIIDJTAMBgNVHRMBAf8EAjAAMA4GA1Ud\nDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0R\nBBMwEYIPY2h1dGUtYzMtY29uZmlnMB0GA1UdDgQWBBTZ49N/1VMbA5czHVmvgpZa\n3SJadzAfBgNVHSMEGDAWgBR2sX4wRXIetYpZX+BIlzGIft7S6jCCAogGFGmB/ru1\np8PE6rjfmsXDq8bz/pURBIICbnsiY2h1dGVfaWQiOiJjMy1jaHV0ZSIsImNvbmZp\nZ19pZCI6ImMzLWNvbmZpZyIsImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJz\naGEyNTY6MmRmMjM2OWJmZDQ4MmMzMmM3ZjZlYzlhZDhhZTc4NWZmODI3NDQ1ZmI1\nOTY5MTQ3ZGRjODQxMzVjODE5NzQ1NCIsImNvbnRhaW5lcl9yZXBvc2l0b3J5Ijoi\ncmVnaXN0cnkudGVzdC9jMy9jaHV0ZSIsImRlbGVnYXRpb25fc2VyaWFsIjoyLCJp\nc3N1ZWRfYXQiOiIyMDI2LTAxLTAyVDAwOjAwOjAwWiIsImlzc3Vlcl9zcGtpX3No\nYTI1NiI6IjUxNmQ0YjUyNTBiMWI3NmJlYjUxMzIyYWQ4YTA1ZTU3MGYwNDY5YTQ1\nY2Y1ZDA3NTMyZGU0ZDhmMzBkOWZhZmIiLCJqb2JfaWQiOm51bGwsImxhdW5jaF90\nb2tlbl9zaGEyNTYiOiIwODM3ZWZjOTljODZmZmI2ZTM2ZmE1OGVjNjIxYzIyOGY0\nNTlhZGRmZTQxZmY4ZTk5YjlhYWU0ZDdjODdhMWRmIiwibGVhc2VfZ2VuZXJhdGlv\nbiI6bnVsbCwibGVhc2VfaWQiOm51bGwsInByb2Nlc3NfaW5jYXJuYXRpb24iOiJj\nMy1wcm9jZXNzIiwic2NoZW1hIjoiY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24t\nY2xhaW1zIiwic2VydmVyX2lkIjoiYzMtc2VydmVyIiwidXNlcl9pZCI6ImMzLW93\nbmVyIiwidmVyc2lvbiI6MX0wCgYIKoZIzj0EAwIDSAAwRQIgSBeRyL19pwfqjfd2\nlNb2EpCCXrJdqyOLSD7lU2P+qckCIQDdi2Ab6WvojSc2sTTtwsZUIaOgSJqJJTVc\njnIfmx1KYQ==\n-----END CERTIFICATE-----\n",
+        "snp_cert_chain": null,
+        "statement": {
+          "binding": {
+            "report_data_nonce": "39e8f129a3f47ebf74a894a8ff5ca7cfd4517140e7f4caad0bcce8df3be796f8",
+            "report_data_protocol": "runtime-statement"
+          },
+          "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+          "expires_at": "2026-06-01T00:02:00+00:00",
+          "generation": {
+            "attestation_id": null,
+            "boot_generation": 3,
+            "enrollment_generation": 1,
+            "launch_reservation_id": "c3-reservation",
+            "lease_generation": null,
+            "lease_id": null,
+            "placement_generation": 1,
+            "process_incarnation": "c3-process",
+            "workload_process_incarnation": "c3-workload-process"
+          },
+          "gpu": null,
+          "issued_at": "2026-06-01T00:00:00+00:00",
+          "keys": {
+            "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+            "e2e_pubkey": "D6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgYPotW1g9OqfAlE2xbJ1Umzt3rYSFEfVY2W9s/I1zUSBg+i1bWD06p8CUTbFsnVSbO3ethIUR9VjZb2z8jXNRIGD6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgY=",
+            "serving_certificate_sha256": "39ea153a6adb8a6b2e2847af9e2aea3e9edb10b5a1d7769428dffcbcd77f46a2",
+            "serving_spki_sha256": "2c5a6b6f3d7004523f50fadd4bb82bca02357daef9951856ff0e0151267e6a0b"
+          },
+          "platform": {
+            "deployment_model": "model-b",
+            "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+            "image_version": "1.14.0",
+            "measurement_name": "c3-chute-tdx-1vcpu-8g",
+            "profile_id": "c3-chute-tdx-1vcpu-8g",
+            "provider": "bare-metal",
+            "release_id": "c3-release-0001",
+            "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+            "tee_type": "tdx"
+          },
+          "posture": {
+            "debug_attribute": null,
+            "dev_flags": [],
+            "serving_key_is_agent_key": false,
+            "statement_key_exported_to_workload": false
+          },
+          "schema": "chutes.runtime-statement.v1",
+          "version": 1,
+          "workload": {
+            "chute_id": "c3-chute",
+            "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+            "config_id": "c3-config",
+            "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+            "container_repository": "registry.test/c3/chute",
+            "descriptor_closure_sha256": null,
+            "instance_id": "c3-instance",
+            "job_id": null,
+            "kind": "chute",
+            "owner": "c3-owner",
+            "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+          }
+        },
+        "statement_signature": "MEUCIQCFo9ykh5tloA6Xt6joEfA43Qy8JlQdvlQ24cEedDFi5AIgfnE+i0sGeT+WShvReHBOX2AfKFHjhxAA7YiwOIhSVHc=",
+        "superseded_by_release_id": null,
+        "tee_type": "tdx",
+        "version": 2,
+        "vtpm_quote": null
+      },
+      "dcap_verdict": {
+        "advisory_ids": [],
+        "report": {
+          "TD10": {
+            "mr_td": "DBF2B10D9AA132F83EEB352E7A382356587608F1109404F6138DC9EC0222FC241DAFE23516E98C79F69959FA80F5D9A3",
+            "report_data": "39e8f129a3f47ebf74a894a8ff5ca7cfd4517140e7f4caad0bcce8df3be796f83b0c77b34bea514be67784fba025836690ec735fed11d5fc0b081cf921ad4aac",
+            "rt_mr0": "7E0FBEF2CFEE00323ADCD940EBF4F35A6D8C6EF276A771CD0B68846366446362014C8E2904D4FC8AF8B70225479A490C",
+            "rt_mr1": "DE13218ED3FB6968DB9F49FA04624A5E45C0EE3B290CBF8D17844E4FCB942EDA86CC16FCF884D7E201FC20FF59730496",
+            "rt_mr2": "8D201E31C2B29B72814165D032A73FC6FC7AE4A1E48B64505430009AC326B3C6EC1FB05B8987850038E5138757FEF70B",
+            "rt_mr3": "E1765F9224E1DE0FADB9F7DCF2BD8F4320F309A89BF186CD225D1F75BC26F8D5682E8E1AD766FFB5E7AF6CB24BD0F7C9",
+            "td_attributes": "0000001000000000"
+          }
+        },
+        "status": "UpToDate"
+      },
+      "description": "the quote's report_data names another key (sha256 of a foreign SPKI)",
+      "expected_failed_check": "statement_binding"
+    },
+    "tampered_owner": {
+      "bundle": {
+        "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+        "deployment_model": "model-b",
+        "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+        "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+        "instance_id": "c3-instance",
+        "measurement_name": "c3-chute-tdx-1vcpu-8g",
+        "nvidia_evidence": [],
+        "nvswitch_evidence": [],
+        "provider": "bare-metal",
+        "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3yTno8Smj9H6/dKiUqP9cp8/UUXFA5/TKrQvM6N8755b4UW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+        "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+        "relay": "validator",
+        "release_status": "active",
+        "schema": "chutes.instance-evidence.v2",
+        "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEUzCCA/mgAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMBox\nGDAWBgNVBAMMD2NodXRlLWMzLWNvbmZpZzBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABPnQetY8izGHCj8l9gz80oqfqgWT1HxG1xl+3U7BU9E+t3o5Z3wyfq1cbar8\nDQNh97pyweH0942gJGX3QiwGhVejggMpMIIDJTAMBgNVHRMBAf8EAjAAMA4GA1Ud\nDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0R\nBBMwEYIPY2h1dGUtYzMtY29uZmlnMB0GA1UdDgQWBBTZ49N/1VMbA5czHVmvgpZa\n3SJadzAfBgNVHSMEGDAWgBR2sX4wRXIetYpZX+BIlzGIft7S6jCCAogGFGmB/ru1\np8PE6rjfmsXDq8bz/pURBIICbnsiY2h1dGVfaWQiOiJjMy1jaHV0ZSIsImNvbmZp\nZ19pZCI6ImMzLWNvbmZpZyIsImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJz\naGEyNTY6MmRmMjM2OWJmZDQ4MmMzMmM3ZjZlYzlhZDhhZTc4NWZmODI3NDQ1ZmI1\nOTY5MTQ3ZGRjODQxMzVjODE5NzQ1NCIsImNvbnRhaW5lcl9yZXBvc2l0b3J5Ijoi\ncmVnaXN0cnkudGVzdC9jMy9jaHV0ZSIsImRlbGVnYXRpb25fc2VyaWFsIjoyLCJp\nc3N1ZWRfYXQiOiIyMDI2LTAxLTAyVDAwOjAwOjAwWiIsImlzc3Vlcl9zcGtpX3No\nYTI1NiI6IjUxNmQ0YjUyNTBiMWI3NmJlYjUxMzIyYWQ4YTA1ZTU3MGYwNDY5YTQ1\nY2Y1ZDA3NTMyZGU0ZDhmMzBkOWZhZmIiLCJqb2JfaWQiOm51bGwsImxhdW5jaF90\nb2tlbl9zaGEyNTYiOiIwODM3ZWZjOTljODZmZmI2ZTM2ZmE1OGVjNjIxYzIyOGY0\nNTlhZGRmZTQxZmY4ZTk5YjlhYWU0ZDdjODdhMWRmIiwibGVhc2VfZ2VuZXJhdGlv\nbiI6bnVsbCwibGVhc2VfaWQiOm51bGwsInByb2Nlc3NfaW5jYXJuYXRpb24iOiJj\nMy1wcm9jZXNzIiwic2NoZW1hIjoiY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24t\nY2xhaW1zIiwic2VydmVyX2lkIjoiYzMtc2VydmVyIiwidXNlcl9pZCI6ImMzLW93\nbmVyIiwidmVyc2lvbiI6MX0wCgYIKoZIzj0EAwIDSAAwRQIgSBeRyL19pwfqjfd2\nlNb2EpCCXrJdqyOLSD7lU2P+qckCIQDdi2Ab6WvojSc2sTTtwsZUIaOgSJqJJTVc\njnIfmx1KYQ==\n-----END CERTIFICATE-----\n",
+        "snp_cert_chain": null,
+        "statement": {
+          "binding": {
+            "report_data_nonce": "39e8f129a3f47ebf74a894a8ff5ca7cfd4517140e7f4caad0bcce8df3be796f8",
+            "report_data_protocol": "runtime-statement"
+          },
+          "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+          "expires_at": "2026-06-01T00:02:00+00:00",
+          "generation": {
+            "attestation_id": null,
+            "boot_generation": 3,
+            "enrollment_generation": 1,
+            "launch_reservation_id": "c3-reservation",
+            "lease_generation": null,
+            "lease_id": null,
+            "placement_generation": 1,
+            "process_incarnation": "c3-process",
+            "workload_process_incarnation": "c3-workload-process"
+          },
+          "gpu": null,
+          "issued_at": "2026-06-01T00:00:00+00:00",
+          "keys": {
+            "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+            "e2e_pubkey": "D6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgYPotW1g9OqfAlE2xbJ1Umzt3rYSFEfVY2W9s/I1zUSBg+i1bWD06p8CUTbFsnVSbO3ethIUR9VjZb2z8jXNRIGD6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgY=",
+            "serving_certificate_sha256": "39ea153a6adb8a6b2e2847af9e2aea3e9edb10b5a1d7769428dffcbcd77f46a2",
+            "serving_spki_sha256": "2c5a6b6f3d7004523f50fadd4bb82bca02357daef9951856ff0e0151267e6a0b"
+          },
+          "platform": {
+            "deployment_model": "model-b",
+            "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+            "image_version": "1.14.0",
+            "measurement_name": "c3-chute-tdx-1vcpu-8g",
+            "profile_id": "c3-chute-tdx-1vcpu-8g",
+            "provider": "bare-metal",
+            "release_id": "c3-release-0001",
+            "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+            "tee_type": "tdx"
+          },
+          "posture": {
+            "debug_attribute": null,
+            "dev_flags": [],
+            "serving_key_is_agent_key": false,
+            "statement_key_exported_to_workload": false
+          },
+          "schema": "chutes.runtime-statement.v1",
+          "version": 1,
+          "workload": {
+            "chute_id": "c3-chute",
+            "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+            "config_id": "c3-config",
+            "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+            "container_repository": "registry.test/c3/chute",
+            "descriptor_closure_sha256": null,
+            "instance_id": "c3-instance",
+            "job_id": null,
+            "kind": "chute",
+            "owner": "c3-attacker",
+            "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+          }
+        },
+        "statement_signature": "MEUCIQCFo9ykh5tloA6Xt6joEfA43Qy8JlQdvlQ24cEedDFi5AIgfnE+i0sGeT+WShvReHBOX2AfKFHjhxAA7YiwOIhSVHc=",
+        "superseded_by_release_id": null,
+        "tee_type": "tdx",
+        "version": 2,
+        "vtpm_quote": null
+      },
+      "description": "statement workload.owner changed after the agent signed it",
+      "expected_detail_contains": "EVIDENCE_BINDING",
+      "expected_failed_check": "runtime_evidence"
+    },
+    "untagged_slot": {
+      "bundle": {
+        "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+        "deployment_model": "model-b",
+        "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+        "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+        "instance_id": "c3-instance",
+        "measurement_name": "c3-chute-tdx-1vcpu-8g",
+        "nvidia_evidence": [],
+        "nvswitch_evidence": [],
+        "provider": "bare-metal",
+        "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3yZ7b29pTw5PHwfCLNFlTN1k/J9prw+EXaaNPdwWTVwT8UW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+        "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+        "relay": "validator",
+        "release_status": "active",
+        "schema": "chutes.instance-evidence.v2",
+        "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEUzCCA/mgAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMBox\nGDAWBgNVBAMMD2NodXRlLWMzLWNvbmZpZzBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABPnQetY8izGHCj8l9gz80oqfqgWT1HxG1xl+3U7BU9E+t3o5Z3wyfq1cbar8\nDQNh97pyweH0942gJGX3QiwGhVejggMpMIIDJTAMBgNVHRMBAf8EAjAAMA4GA1Ud\nDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0R\nBBMwEYIPY2h1dGUtYzMtY29uZmlnMB0GA1UdDgQWBBTZ49N/1VMbA5czHVmvgpZa\n3SJadzAfBgNVHSMEGDAWgBR2sX4wRXIetYpZX+BIlzGIft7S6jCCAogGFGmB/ru1\np8PE6rjfmsXDq8bz/pURBIICbnsiY2h1dGVfaWQiOiJjMy1jaHV0ZSIsImNvbmZp\nZ19pZCI6ImMzLWNvbmZpZyIsImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJz\naGEyNTY6MmRmMjM2OWJmZDQ4MmMzMmM3ZjZlYzlhZDhhZTc4NWZmODI3NDQ1ZmI1\nOTY5MTQ3ZGRjODQxMzVjODE5NzQ1NCIsImNvbnRhaW5lcl9yZXBvc2l0b3J5Ijoi\ncmVnaXN0cnkudGVzdC9jMy9jaHV0ZSIsImRlbGVnYXRpb25fc2VyaWFsIjoyLCJp\nc3N1ZWRfYXQiOiIyMDI2LTAxLTAyVDAwOjAwOjAwWiIsImlzc3Vlcl9zcGtpX3No\nYTI1NiI6IjUxNmQ0YjUyNTBiMWI3NmJlYjUxMzIyYWQ4YTA1ZTU3MGYwNDY5YTQ1\nY2Y1ZDA3NTMyZGU0ZDhmMzBkOWZhZmIiLCJqb2JfaWQiOm51bGwsImxhdW5jaF90\nb2tlbl9zaGEyNTYiOiIwODM3ZWZjOTljODZmZmI2ZTM2ZmE1OGVjNjIxYzIyOGY0\nNTlhZGRmZTQxZmY4ZTk5YjlhYWU0ZDdjODdhMWRmIiwibGVhc2VfZ2VuZXJhdGlv\nbiI6bnVsbCwibGVhc2VfaWQiOm51bGwsInByb2Nlc3NfaW5jYXJuYXRpb24iOiJj\nMy1wcm9jZXNzIiwic2NoZW1hIjoiY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24t\nY2xhaW1zIiwic2VydmVyX2lkIjoiYzMtc2VydmVyIiwidXNlcl9pZCI6ImMzLW93\nbmVyIiwidmVyc2lvbiI6MX0wCgYIKoZIzj0EAwIDSAAwRQIgSBeRyL19pwfqjfd2\nlNb2EpCCXrJdqyOLSD7lU2P+qckCIQDdi2Ab6WvojSc2sTTtwsZUIaOgSJqJJTVc\njnIfmx1KYQ==\n-----END CERTIFICATE-----\n",
+        "snp_cert_chain": null,
+        "statement": {
+          "binding": {
+            "report_data_nonce": "9edbdbda53c393c7c1f08b34595337593f27da6bc3e11769a34f7705935704fc",
+            "report_data_protocol": "runtime-statement"
+          },
+          "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+          "expires_at": "2026-06-01T00:02:00+00:00",
+          "generation": {
+            "attestation_id": null,
+            "boot_generation": 3,
+            "enrollment_generation": 1,
+            "launch_reservation_id": "c3-reservation",
+            "lease_generation": null,
+            "lease_id": null,
+            "placement_generation": 1,
+            "process_incarnation": "c3-process",
+            "workload_process_incarnation": "c3-workload-process"
+          },
+          "gpu": null,
+          "issued_at": "2026-06-01T00:00:00+00:00",
+          "keys": {
+            "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+            "e2e_pubkey": "D6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgYPotW1g9OqfAlE2xbJ1Umzt3rYSFEfVY2W9s/I1zUSBg+i1bWD06p8CUTbFsnVSbO3ethIUR9VjZb2z8jXNRIGD6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgY=",
+            "serving_certificate_sha256": "39ea153a6adb8a6b2e2847af9e2aea3e9edb10b5a1d7769428dffcbcd77f46a2",
+            "serving_spki_sha256": "2c5a6b6f3d7004523f50fadd4bb82bca02357daef9951856ff0e0151267e6a0b"
+          },
+          "platform": {
+            "deployment_model": "model-b",
+            "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+            "image_version": "1.14.0",
+            "measurement_name": "c3-chute-tdx-1vcpu-8g",
+            "profile_id": "c3-chute-tdx-1vcpu-8g",
+            "provider": "bare-metal",
+            "release_id": "c3-release-0001",
+            "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+            "tee_type": "tdx"
+          },
+          "posture": {
+            "debug_attribute": null,
+            "dev_flags": [],
+            "serving_key_is_agent_key": false,
+            "statement_key_exported_to_workload": false
+          },
+          "schema": "chutes.runtime-statement.v1",
+          "version": 1,
+          "workload": {
+            "chute_id": "c3-chute",
+            "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+            "config_id": "c3-config",
+            "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+            "container_repository": "registry.test/c3/chute",
+            "descriptor_closure_sha256": null,
+            "instance_id": "c3-instance",
+            "job_id": null,
+            "kind": "chute",
+            "owner": "c3-owner",
+            "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+          }
+        },
+        "statement_signature": "MEUCIQDX5dS1+VmG/bSzrzkCAbvSNjLTxzgRJmNv3ajZDyTflgIgJCCt++gJszMIWHDxgBtS9dyvwpNfSnIon5IuQ8eeexw=",
+        "superseded_by_release_id": null,
+        "tee_type": "tdx",
+        "version": 2,
+        "vtpm_quote": null
+      },
+      "dcap_verdict": {
+        "advisory_ids": [],
+        "report": {
+          "TD10": {
+            "mr_td": "DBF2B10D9AA132F83EEB352E7A382356587608F1109404F6138DC9EC0222FC241DAFE23516E98C79F69959FA80F5D9A3",
+            "report_data": "9edbdbda53c393c7c1f08b34595337593f27da6bc3e11769a34f7705935704fc516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+            "rt_mr0": "7E0FBEF2CFEE00323ADCD940EBF4F35A6D8C6EF276A771CD0B68846366446362014C8E2904D4FC8AF8B70225479A490C",
+            "rt_mr1": "DE13218ED3FB6968DB9F49FA04624A5E45C0EE3B290CBF8D17844E4FCB942EDA86CC16FCF884D7E201FC20FF59730496",
+            "rt_mr2": "8D201E31C2B29B72814165D032A73FC6FC7AE4A1E48B64505430009AC326B3C6EC1FB05B8987850038E5138757FEF70B",
+            "rt_mr3": "E1765F9224E1DE0FADB9F7DCF2BD8F4320F309A89BF186CD225D1F75BC26F8D5682E8E1AD766FFB5E7AF6CB24BD0F7C9",
+            "td_attributes": "0000001000000000"
+          }
+        },
+        "status": "UpToDate"
+      },
+      "description": "the base-era untagged slot sha256(nonce || sha256(statement - binding)), re-signed",
+      "expected_detail_contains": "EVIDENCE_BINDING",
+      "expected_failed_check": "runtime_evidence"
+    },
+    "wrong_measurements": {
+      "bundle": {
+        "agent_certificate": "-----BEGIN CERTIFICATE-----\nMIIBJzCBz6ADAgECAgEBMAoGCCqGSM49BAMCMB0xGzAZBgNVBAMMEnN5bnRoZXRp\nYy1jMy1hZ2VudDAgFw0yNjAxMDEwMDAwMDBaGA8yMDk5MTIzMTIzNTk1OVowHTEb\nMBkGA1UEAwwSc3ludGhldGljLWMzLWFnZW50MFkwEwYHKoZIzj0CAQYIKoZIzj0D\nAQcDQgAE1zh8Ok8yBGoj/SY+XTc6ZqV3TvxhngU18gxBxxRbDPJ7GFreZddbVSUV\nwswRPihUzkaYFuDDOmG6xtBRSsEbCDAKBggqhkjOPQQDAgNHADBEAiBPPxHdPTSo\n48m2Ky2qXp/uL5bGLohJmAKRxQRIozBDTAIgS0N7XsoOfAC9CdGstBH4OXupQSAu\nHLB+rxt3xCrRdVI=\n-----END CERTIFICATE-----\n",
+        "deployment_model": "model-b",
+        "event_log": "Y2h1dGVzIHN5bnRoZXRpYyB0ZXN0LW9ubHk6IENDRUwgZXZlbnQgbG9nICh0aGUgcmVwbGF5IGlzIHN0dWJiZWQgaW4gZXZlcnkgdGVzdCBvZiB0aGlzIHZlY3Rvcik=",
+        "event_log_sha256": "30f901e4b3e419826291c1b6717a5017b7bfb40df6468e6423c4aa3882200bc2",
+        "instance_id": "c3-instance",
+        "measurement_name": "c3-chute-tdx-1vcpu-8g",
+        "nvidia_evidence": [],
+        "nvswitch_evidence": [],
+        "provider": "bare-metal",
+        "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElvZfHcrhGrBRf0cP6QGrZeamGToWB2Ku1gLRa5ZWIEYAoNd8iaGnAq40slXAIDUTweF2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3yTno8Smj9H6/dKiUqP9cp8/UUXFA5/TKrQvM6N8755b4UW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+        "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+        "relay": "validator",
+        "release_status": "active",
+        "schema": "chutes.instance-evidence.v2",
+        "serving_certificate": "-----BEGIN CERTIFICATE-----\nMIIEUzCCA/mgAwIBAgIBAjAKBggqhkjOPQQDAjAdMRswGQYDVQQDDBJzeW50aGV0\naWMtYzMtYWdlbnQwIBcNMjYwMTAxMjM1NTAwWhgPMjA5OTEyMzEyMzU5NTlaMBox\nGDAWBgNVBAMMD2NodXRlLWMzLWNvbmZpZzBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABPnQetY8izGHCj8l9gz80oqfqgWT1HxG1xl+3U7BU9E+t3o5Z3wyfq1cbar8\nDQNh97pyweH0942gJGX3QiwGhVejggMpMIIDJTAMBgNVHRMBAf8EAjAAMA4GA1Ud\nDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0R\nBBMwEYIPY2h1dGUtYzMtY29uZmlnMB0GA1UdDgQWBBTZ49N/1VMbA5czHVmvgpZa\n3SJadzAfBgNVHSMEGDAWgBR2sX4wRXIetYpZX+BIlzGIft7S6jCCAogGFGmB/ru1\np8PE6rjfmsXDq8bz/pURBIICbnsiY2h1dGVfaWQiOiJjMy1jaHV0ZSIsImNvbmZp\nZ19pZCI6ImMzLWNvbmZpZyIsImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJz\naGEyNTY6MmRmMjM2OWJmZDQ4MmMzMmM3ZjZlYzlhZDhhZTc4NWZmODI3NDQ1ZmI1\nOTY5MTQ3ZGRjODQxMzVjODE5NzQ1NCIsImNvbnRhaW5lcl9yZXBvc2l0b3J5Ijoi\ncmVnaXN0cnkudGVzdC9jMy9jaHV0ZSIsImRlbGVnYXRpb25fc2VyaWFsIjoyLCJp\nc3N1ZWRfYXQiOiIyMDI2LTAxLTAyVDAwOjAwOjAwWiIsImlzc3Vlcl9zcGtpX3No\nYTI1NiI6IjUxNmQ0YjUyNTBiMWI3NmJlYjUxMzIyYWQ4YTA1ZTU3MGYwNDY5YTQ1\nY2Y1ZDA3NTMyZGU0ZDhmMzBkOWZhZmIiLCJqb2JfaWQiOm51bGwsImxhdW5jaF90\nb2tlbl9zaGEyNTYiOiIwODM3ZWZjOTljODZmZmI2ZTM2ZmE1OGVjNjIxYzIyOGY0\nNTlhZGRmZTQxZmY4ZTk5YjlhYWU0ZDdjODdhMWRmIiwibGVhc2VfZ2VuZXJhdGlv\nbiI6bnVsbCwibGVhc2VfaWQiOm51bGwsInByb2Nlc3NfaW5jYXJuYXRpb24iOiJj\nMy1wcm9jZXNzIiwic2NoZW1hIjoiY2h1dGVzLndvcmtsb2FkLWRlbGVnYXRpb24t\nY2xhaW1zIiwic2VydmVyX2lkIjoiYzMtc2VydmVyIiwidXNlcl9pZCI6ImMzLW93\nbmVyIiwidmVyc2lvbiI6MX0wCgYIKoZIzj0EAwIDSAAwRQIgSBeRyL19pwfqjfd2\nlNb2EpCCXrJdqyOLSD7lU2P+qckCIQDdi2Ab6WvojSc2sTTtwsZUIaOgSJqJJTVc\njnIfmx1KYQ==\n-----END CERTIFICATE-----\n",
+        "snp_cert_chain": null,
+        "statement": {
+          "binding": {
+            "report_data_nonce": "39e8f129a3f47ebf74a894a8ff5ca7cfd4517140e7f4caad0bcce8df3be796f8",
+            "report_data_protocol": "runtime-statement"
+          },
+          "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+          "expires_at": "2026-06-01T00:02:00+00:00",
+          "generation": {
+            "attestation_id": null,
+            "boot_generation": 3,
+            "enrollment_generation": 1,
+            "launch_reservation_id": "c3-reservation",
+            "lease_generation": null,
+            "lease_id": null,
+            "placement_generation": 1,
+            "process_incarnation": "c3-process",
+            "workload_process_incarnation": "c3-workload-process"
+          },
+          "gpu": null,
+          "issued_at": "2026-06-01T00:00:00+00:00",
+          "keys": {
+            "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+            "e2e_pubkey": "D6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgYPotW1g9OqfAlE2xbJ1Umzt3rYSFEfVY2W9s/I1zUSBg+i1bWD06p8CUTbFsnVSbO3ethIUR9VjZb2z8jXNRIGD6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgY=",
+            "serving_certificate_sha256": "39ea153a6adb8a6b2e2847af9e2aea3e9edb10b5a1d7769428dffcbcd77f46a2",
+            "serving_spki_sha256": "2c5a6b6f3d7004523f50fadd4bb82bca02357daef9951856ff0e0151267e6a0b"
+          },
+          "platform": {
+            "deployment_model": "model-b",
+            "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+            "image_version": "1.14.0",
+            "measurement_name": "c3-chute-tdx-1vcpu-8g",
+            "profile_id": "c3-chute-tdx-1vcpu-8g",
+            "provider": "bare-metal",
+            "release_id": "c3-release-0001",
+            "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+            "tee_type": "tdx"
+          },
+          "posture": {
+            "debug_attribute": null,
+            "dev_flags": [],
+            "serving_key_is_agent_key": false,
+            "statement_key_exported_to_workload": false
+          },
+          "schema": "chutes.runtime-statement.v1",
+          "version": 1,
+          "workload": {
+            "chute_id": "c3-chute",
+            "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+            "config_id": "c3-config",
+            "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+            "container_repository": "registry.test/c3/chute",
+            "descriptor_closure_sha256": null,
+            "instance_id": "c3-instance",
+            "job_id": null,
+            "kind": "chute",
+            "owner": "c3-owner",
+            "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+          }
+        },
+        "statement_signature": "MEUCIQCFo9ykh5tloA6Xt6joEfA43Qy8JlQdvlQ24cEedDFi5AIgfnE+i0sGeT+WShvReHBOX2AfKFHjhxAA7YiwOIhSVHc=",
+        "superseded_by_release_id": null,
+        "tee_type": "tdx",
+        "version": 2,
+        "vtpm_quote": null
+      },
+      "dcap_verdict": {
+        "advisory_ids": [],
+        "report": {
+          "TD10": {
+            "mr_td": "DBF2B10D9AA132F83EEB352E7A382356587608F1109404F6138DC9EC0222FC241DAFE23516E98C79F69959FA80F5D9A3",
+            "report_data": "39e8f129a3f47ebf74a894a8ff5ca7cfd4517140e7f4caad0bcce8df3be796f8516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+            "rt_mr0": "7E0FBEF2CFEE00323ADCD940EBF4F35A6D8C6EF276A771CD0B68846366446362014C8E2904D4FC8AF8B70225479A490C",
+            "rt_mr1": "DE13218ED3FB6968DB9F49FA04624A5E45C0EE3B290CBF8D17844E4FCB942EDA86CC16FCF884D7E201FC20FF59730496",
+            "rt_mr2": "F65F1DCAE11AB0517F470FE901AB65E6A6193A160762AED602D16B9656204600A0D77C89A1A702AE34B255C0203513C1",
+            "rt_mr3": "E1765F9224E1DE0FADB9F7DCF2BD8F4320F309A89BF186CD225D1F75BC26F8D5682E8E1AD766FFB5E7AF6CB24BD0F7C9",
+            "td_attributes": "0000001000000000"
+          }
+        },
+        "status": "UpToDate"
+      },
+      "description": "a genuine-looking quote whose RTMR2 differs from the receipt's expected measurements",
+      "expected_failed_check": "measurements"
+    }
+  },
+  "producer": "sek8s/tests/fixtures/regenerate_runtime_statement_fixture.py",
+  "quote": "BAACAIEAAACTmnIz95xMqZQKDbOVfwYHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAANvysQ2aoTL4Pus1Lno4I1ZYdgjxEJQE9hONyewCIvwkHa/iNRbpjHn2mVn6gPXZowAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4PvvLP7gAyOtzZQOv081ptjG7ydqdxzQtohGNmRGNiAUyOKQTU/Ir4twIlR5pJDN4TIY7T+2lo259J+gRiSl5FwO47KQy/jReETk/LlC7ahswW/PiE1+IB/CD/WXMElo0gHjHCsptygUFl0DKnP8b8euSh5ItkUFQwAJrDJrPG7B+wW4mHhQA45ROHV/73C+F2X5Ik4d4Prbn33PK9j0Mg8wmom/GGzSJdH3W8JvjVaC6OGtdm/7Xnr2yyS9D3yTno8Smj9H6/dKiUqP9cp8/UUXFA5/TKrQvM6N8755b4UW1LUlCxt2vrUTIq2KBeVw8EaaRc9dB1Mt5NjzDZ+vtAAAAAZmkyX1S5h0/E/0frvIdlucMTk7vu5NEVxddzh8SYD5FmaTJfVLmHT8T/R+u8h2W5wxOTu+7k0RXF13OHxJgPkQ==",
+  "receipt": {
+    "created_at": "2026-05-01T00:00:00.000000Z",
+    "document": {
+      "artifacts": [
+        {
+          "cmdline_sha256": null,
+          "debug": false,
+          "initrd_sha256": null,
+          "kernel_sha256": null,
+          "role": "chute",
+          "rootfs_manifest_sha256": null,
+          "sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+          "url": null,
+          "verity_roothash": null,
+          "version": "1.14.0"
+        }
+      ],
+      "build_inputs": {
+        "status": "not-declared"
+      },
+      "channel": "c3-test-channel",
+      "compute_type": "cpu",
+      "expected_measurements": [
+        {
+          "boot_rtmr3": null,
+          "config_fingerprint": "199e5166981dd6048ccb69f8c6f82f039b5d6de229589cf1041b456eb6a748e9",
+          "expected_vmpl": null,
+          "id_key_digest": null,
+          "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+          "measurement": null,
+          "min_tcb": null,
+          "mrtd": "DBF2B10D9AA132F83EEB352E7A382356587608F1109404F6138DC9EC0222FC241DAFE23516E98C79F69959FA80F5D9A3",
+          "name": "c3-chute-tdx-1vcpu-8g",
+          "origin": "hardware-captured",
+          "policy": null,
+          "processor_model": null,
+          "provider": "bare-metal",
+          "reproduced": true,
+          "role": "chute",
+          "rtmr0": "7E0FBEF2CFEE00323ADCD940EBF4F35A6D8C6EF276A771CD0B68846366446362014C8E2904D4FC8AF8B70225479A490C",
+          "rtmr1": "DE13218ED3FB6968DB9F49FA04624A5E45C0EE3B290CBF8D17844E4FCB942EDA86CC16FCF884D7E201FC20FF59730496",
+          "rtmr2": "8D201E31C2B29B72814165D032A73FC6FC7AE4A1E48B64505430009AC326B3C6EC1FB05B8987850038E5138757FEF70B",
+          "runtime_rtmr3": "E1765F9224E1DE0FADB9F7DCF2BD8F4320F309A89BF186CD225D1F75BC26F8D5682E8E1AD766FFB5E7AF6CB24BD0F7C9",
+          "tee_type": "tdx",
+          "vtpm_pcrs": null,
+          "vtpm_security_flags": null
+        }
+      ],
+      "l0": {
+        "generation": 1,
+        "key_epoch": 1,
+        "key_id": "e9af67f8c36be219e57385bbb214cfad2bf2e5e76dae9c05deaf38091996f7fb",
+        "manifest_digest": "dfff8e167e499cd93b187b3bf38013445c9263a8461e075cc333b5d21a1345bc",
+        "signed_manifest": {
+          "manifest": {
+            "channel": "c3-test-channel",
+            "cmdline": {
+              "sha256": "4dbfbc1908bb056f71a174414ce6044ba7dc74f6ece3b4c1e48be16559c52d90"
+            },
+            "compute_type": "cpu",
+            "expires_at": "2026-05-06T00:00:00Z",
+            "generation": 1,
+            "initrd": {
+              "sha256": "9defbaa08d7d8c3e80a5edb960bf0ae743daf9e14b85883da0efdb780c5b1adc"
+            },
+            "issued_at": "2026-04-30T00:00:00Z",
+            "kernel": {
+              "sha256": "4a13b8b8ccc5242a148ff0ce229b12c807de9198da147cff049249e599f9c5b8"
+            },
+            "key_epoch": 1,
+            "key_id": "e9af67f8c36be219e57385bbb214cfad2bf2e5e76dae9c05deaf38091996f7fb",
+            "l0_version": "26.04.0-c3",
+            "schema": "chutes.l0-bootstrap",
+            "squashfs": {
+              "sha256": "5302119ed2e38fd281c7b53629e7c2bc14c19ec859cac49820adffe069e751e7"
+            },
+            "tee_type": "tdx",
+            "version": 2
+          },
+          "signature": "269eY27Hjs34hJ21PqjTjbeofwC7i9ikczA7ZY4kDcnzt71vMDmupYwELWNHWSPHx9LVrPcjKvNj/lwFqbvMCA=="
+        },
+        "squashfs_sha256": "5302119ed2e38fd281c7b53629e7c2bc14c19ec859cac49820adffe069e751e7",
+        "storage_closure_exempt": true,
+        "storage_closure_present": false,
+        "version": "26.04.0-c3"
+      },
+      "launch_profiles": [
+        {
+          "expected_gpus": [],
+          "gpu_count": 0,
+          "machine_type": null,
+          "measurement_name": "c3-chute-tdx-1vcpu-8g",
+          "memory_mib": 8192,
+          "profile_id": "c3-chute-tdx-1vcpu-8g",
+          "role": "chute",
+          "shape_id": null,
+          "vcpus": 1
+        }
+      ],
+      "posture": {
+        "debug": false,
+        "dev_overrides_applied": false,
+        "rc": false,
+        "unsigned_debug": false
+      },
+      "provenance": [
+        {
+          "payload": "{\"test_only\":\"placeholder record, not cosign-signed\"}\n",
+          "payload_sha256": "57b5670f3cc9df4e9058f3c79a36df30f1fa449526ce8d792442e9749eda2cdc",
+          "role": "chute",
+          "schema_version": 4,
+          "signature": "TEST-ONLY-NOT-A-COSIGN-SIGNATURE",
+          "signer_key_id": null
+        }
+      ],
+      "qualification": {
+        "bundles": [],
+        "records": [
+          {
+            "measurement_name": "c3-chute-tdx-1vcpu-8g",
+            "role": "chute",
+            "status": "hardware-captured"
+          }
+        ],
+        "status": "hardware-qualified"
+      },
+      "release_id": "c3-release-0001",
+      "reproduction": {
+        "matched": true,
+        "records": []
+      },
+      "schema": "chutes.release-receipt.v1",
+      "source": {
+        "status": "not-declared"
+      },
+      "supersedes_receipt_id": null,
+      "tee_type": "tdx",
+      "version": 1
+    },
+    "receipt_id": "eff64a2530d02cf0ce1f9d18ec63d3f9f1ac69d2ee90b4614d6fa02c7242ee4a",
+    "receipt_signature": {
+      "algorithm": "ed25519",
+      "key_id": "fb366aee756d9e7c9305d36e4d7027f565a96328ce15a76909f1f7a922a86d20",
+      "signature": "a6lvL2wjL3R9YaDf93ueP7cy7mg57G0TD4l43dO69hCLT/ky09/zdAa/A1u8M9+MzOryXuLwha0LJ1dP7YygBg==",
+      "version": 2
+    },
+    "transparency": {
+      "entries": [],
+      "mode": "none"
+    }
+  },
+  "receipt_public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEArqCmUCXCFzfcCs5TeaTusHjkcudVhjVmQQtmnH862Ls=\n-----END PUBLIC KEY-----\n",
+  "release_status_variants": {
+    "active": {
+      "release_status": "active",
+      "superseded_by_release_id": null
+    },
+    "direct": {
+      "receipt_id": null,
+      "relay": "direct",
+      "release_status": null,
+      "superseded_by_release_id": null
+    },
+    "retired": {
+      "release_status": "retired",
+      "superseded_by_release_id": "c3-release-0002"
+    },
+    "superseded": {
+      "release_status": "superseded",
+      "superseded_by_release_id": "c3-release-0002"
+    }
+  },
+  "report_data_slot": "39e8f129a3f47ebf74a894a8ff5ca7cfd4517140e7f4caad0bcce8df3be796f8",
+  "schema": "chutes.runtime-statement-vector.v1",
+  "snapshot_generations": {
+    "lease": {
+      "deployment_model": "model-b",
+      "provider": "bare-metal",
+      "snapshot_generation": {
+        "boot_generation": 5,
+        "lease_generation": 2,
+        "lease_id": "c3-lease",
+        "process_incarnation": "c3-lease-process",
+        "workload_process_incarnation": "c3-lease-workload-process"
+      },
+      "statement_generation": {
+        "attestation_id": null,
+        "boot_generation": 5,
+        "enrollment_generation": 1,
+        "launch_reservation_id": "c3-lease",
+        "lease_generation": 2,
+        "lease_id": "c3-lease",
+        "placement_generation": 1,
+        "process_incarnation": "c3-lease-process",
+        "workload_process_incarnation": "c3-lease-workload-process"
+      }
+    },
+    "model_a": {
+      "deployment_model": "model-a",
+      "provider": "gcp",
+      "snapshot_generation": {
+        "boot_generation": 4,
+        "enrollment_generation": 4,
+        "placement_generation": 7,
+        "workload_process_incarnation": "c3-model-a-workload-process"
+      },
+      "statement_generation": {
+        "attestation_id": null,
+        "boot_generation": 4,
+        "enrollment_generation": 4,
+        "launch_reservation_id": null,
+        "lease_generation": null,
+        "lease_id": null,
+        "placement_generation": 7,
+        "process_incarnation": "c3-model-a-workload-process",
+        "workload_process_incarnation": "c3-model-a-workload-process"
+      }
+    },
+    "reservation": {
+      "deployment_model": "model-b",
+      "provider": "bare-metal",
+      "snapshot_generation": {
+        "boot_generation": 3,
+        "launch_reservation_id": "c3-reservation",
+        "process_incarnation": "c3-process",
+        "workload_process_incarnation": "c3-workload-process"
+      },
+      "statement_generation": {
+        "attestation_id": null,
+        "boot_generation": 3,
+        "enrollment_generation": 1,
+        "launch_reservation_id": "c3-reservation",
+        "lease_generation": null,
+        "lease_id": null,
+        "placement_generation": 1,
+        "process_incarnation": "c3-process",
+        "workload_process_incarnation": "c3-workload-process"
+      }
+    }
+  },
+  "statement": {
+    "binding": {
+      "report_data_nonce": "39e8f129a3f47ebf74a894a8ff5ca7cfd4517140e7f4caad0bcce8df3be796f8",
+      "report_data_protocol": "runtime-statement"
+    },
+    "caller_nonce": "befccc155105ed3c6e045abe7c1b3e8ebbc9e1d5e394bbb688354f1d2a9cc99b",
+    "expires_at": "2026-06-01T00:02:00+00:00",
+    "generation": {
+      "attestation_id": null,
+      "boot_generation": 3,
+      "enrollment_generation": 1,
+      "launch_reservation_id": "c3-reservation",
+      "lease_generation": null,
+      "lease_id": null,
+      "placement_generation": 1,
+      "process_incarnation": "c3-process",
+      "workload_process_incarnation": "c3-workload-process"
+    },
+    "gpu": null,
+    "issued_at": "2026-06-01T00:00:00+00:00",
+    "keys": {
+      "agent_spki_sha256": "516d4b5250b1b76beb51322ad8a05e570f0469a45cf5d07532de4d8f30d9fafb",
+      "e2e_pubkey": "D6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgYPotW1g9OqfAlE2xbJ1Umzt3rYSFEfVY2W9s/I1zUSBg+i1bWD06p8CUTbFsnVSbO3ethIUR9VjZb2z8jXNRIGD6LVtYPTqnwJRNsWydVJs7d62EhRH1WNlvbPyNc1EgY=",
+      "serving_certificate_sha256": "39ea153a6adb8a6b2e2847af9e2aea3e9edb10b5a1d7769428dffcbcd77f46a2",
+      "serving_spki_sha256": "2c5a6b6f3d7004523f50fadd4bb82bca02357daef9951856ff0e0151267e6a0b"
+    },
+    "platform": {
+      "deployment_model": "model-b",
+      "image_sha256": "d395d0659acb833a83cc55d349656fc1650cb05c2ee30b4b9665cc70d09686f3",
+      "image_version": "1.14.0",
+      "measurement_name": "c3-chute-tdx-1vcpu-8g",
+      "profile_id": "c3-chute-tdx-1vcpu-8g",
+      "provider": "bare-metal",
+      "release_id": "c3-release-0001",
+      "release_target_sha256": "15379e916d67c22ba99bada4dd84c03b67eeb649b309e10551cabced6946d4f7",
+      "tee_type": "tdx"
+    },
+    "posture": {
+      "debug_attribute": null,
+      "dev_flags": [],
+      "serving_key_is_agent_key": false,
+      "statement_key_exported_to_workload": false
+    },
+    "schema": "chutes.runtime-statement.v1",
+    "version": 1,
+    "workload": {
+      "chute_id": "c3-chute",
+      "code_sha256": "60d2c2a003490b15d552e2d86d2d299271130387c7de2ced9d129f52ce4b48ca",
+      "config_id": "c3-config",
+      "container_manifest_digest": "sha256:2df2369bfd482c32c7f6ec9ad8ae785ff827445fb5969147ddc84135c8197454",
+      "container_repository": "registry.test/c3/chute",
+      "descriptor_closure_sha256": null,
+      "instance_id": "c3-instance",
+      "job_id": null,
+      "kind": "chute",
+      "owner": "c3-owner",
+      "validator_ss58": "5C3SyntheticValidatorHotkeyTestOnly"
+    }
+  },
+  "statement_signature": "MEUCIQCFo9ykh5tloA6Xt6joEfA43Qy8JlQdvlQ24cEedDFi5AIgfnE+i0sGeT+WShvReHBOX2AfKFHjhxAA7YiwOIhSVHc=",
+  "test_only": "Synthetic evidence-v2 vector of the runtime statement. Every key (the *_key_pem fields and the receipt/L0 keys derived from fixed public labels), certificate, quote, DCAP verdict and signature is test-only; never a trust root; no product code reads this file.",
+  "verification_time": "2026-06-01T00:01:00+00:00",
+  "version": 1
+}

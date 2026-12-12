@@ -1,0 +1,13 @@
+# /etc/udev/rules.d/65-chutes-gce-disk-naming.rules: GCE persistent-disk names for NVMe disks. The
+# image carries no Google guest packages, so this is the sandbox class's own GCE naming rule: an
+# NVMe namespace of GCE's persistent-disk controller (model nvme_card-pd) gets
+# /dev/disk/by-id/google-<device name>, the name GCE reports in the namespace's Identify data (read
+# by chutes_gce_nvme_name, as Google's google_nvme_id reads it). chutes-scratch-setup takes a shared
+# member's scratch from /dev/disk/by-id/google-chutes-scratch. Whole disks only; partitions and
+# other disks are left alone.
+ACTION!="add|change", GOTO="chutes_gce_disk_naming_end"
+SUBSYSTEM!="block", GOTO="chutes_gce_disk_naming_end"
+ENV{DEVTYPE}!="disk", GOTO="chutes_gce_disk_naming_end"
+KERNEL=="nvme*n*", ATTRS{model}=="nvme_card-pd", IMPORT{program}="/usr/bin/python3 -I -B /usr/lib/udev/chutes_gce_nvme_name $devnode"
+ENV{CHUTES_GCE_DEVICE_NAME}=="?*", SYMLINK+="disk/by-id/google-$env{CHUTES_GCE_DEVICE_NAME}"
+LABEL="chutes_gce_disk_naming_end"

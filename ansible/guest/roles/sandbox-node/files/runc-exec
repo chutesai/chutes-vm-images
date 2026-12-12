@@ -1,0 +1,86 @@
+#!/bin/bash
+# The runc runtime podman runs for every runc container of the sandbox podman: containers.conf
+# registers this file as the runtime "runc" ([engine.runtimes] runc =
+# ["/usr/local/libexec/chutes-sandbox/runc-exec"]), so a runc container's .OCIRuntime still reads
+# runc. It is part of the image's measured root, as runc is.
+#
+# It does one thing. sandboxd starts each runc podman exec with podman's global
+# --runtime-flag=chutes-exec=T (T: 32 lowercase hex digits, new for each exec), which conmon passes
+# on before the subcommand as "--chutes-exec=T". For "exec ... --pid-file F ...", F being the exec
+# session's exec_pid, it writes T to F.token (a new file: an existing one refuses) and then runs
+# runc without the flag; runc writes the exec's process id to F once that process runs, and
+# sandboxd takes the exec's identity from the session whose F.token names its T
+# (chutes_sandboxd.oci_runtime.runc_exec_pid). A token on another runc subcommand is dropped. It
+# fails closed (exit 125, runc never runs) on a malformed or repeated token, a token whose
+# subcommand is not one of runc's (a global flag it cannot place would hide the subcommand), an
+# exec without a pid file named exec_pid, or an exec_pid pid file on another subcommand. Every
+# call without a token passes through to /usr/bin/runc unchanged. It reads no environment and logs
+# nothing.
+set -u
+runc=/usr/bin/runc
+token=""
+tokens=0
+subcommand=""
+value_next=0
+args=()
+for argument in "$@"; do
+  if [[ -z $subcommand ]]; then
+    if ((value_next)); then
+      value_next=0
+    else
+      case $argument in
+        --chutes-exec=*)
+          token=${argument#--chutes-exec=}
+          tokens=$((tokens + 1))
+          continue
+          ;;
+        --log | --log-format | --root | --criu | --rootless) value_next=1 ;;
+        -*) ;;
+        *) subcommand=$argument ;;
+      esac
+    fi
+  fi
+  args+=("$argument")
+done
+if ((tokens == 0)); then
+  exec "$runc" "$@"
+fi
+if ((tokens != 1)) || [[ ! $token =~ ^[0-9a-f]{32}$ ]]; then
+  printf 'runc-exec: refused: a malformed or repeated exec token\n' >&2
+  exit 125
+fi
+case $subcommand in
+  checkpoint | create | delete | events | exec | features | kill | list | pause | ps | restore | resume | run | spec | start | state | update) ;;
+  *)
+    printf 'runc-exec: refused: an exec token on an unidentified runc subcommand\n' >&2
+    exit 125
+    ;;
+esac
+pid_file=""
+count=${#args[@]}
+for ((i = 0; i < count; i++)); do
+  case ${args[i]} in
+    --pid-file=*) pid_file=${args[i]#--pid-file=} ;;
+    --pid-file)
+      if ((i + 1 < count)); then
+        pid_file=${args[i + 1]}
+      fi
+      ;;
+  esac
+done
+if [[ $subcommand != exec && ${pid_file##*/} == exec_pid ]]; then
+  printf 'runc-exec: refused: an exec session pid file on runc %s\n' "$subcommand" >&2
+  exit 125
+fi
+if [[ $subcommand == exec ]]; then
+  if [[ -z $pid_file || ${pid_file##*/} != exec_pid ]]; then
+    printf 'runc-exec: refused: an exec token without the exec_pid pid file\n' >&2
+    exit 125
+  fi
+  set -o noclobber
+  if ! printf '%s' "$token" 2> /dev/null > "$pid_file.token"; then
+    printf 'runc-exec: refused: the exec token record could not be written\n' >&2
+    exit 125
+  fi
+fi
+exec "$runc" "${args[@]}"

@@ -1,0 +1,50 @@
+---
+# A hit: copy base.qcow2 to a per-build path owned by the QEMU user (0444) and check its sha256 before
+# the overlay is created, so QEMU reads the checked bytes and never the root-only store.
+- name: Stage the checkpoint's base image for libvirt and check its sha256
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+    _build_checkpoint_staged: "{{ libvirt_image_dir }}/{{ vm_name }}-base.qcow2"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - stage
+      - --store
+      - "{{ build_checkpoint_store }}"
+      - --key
+      - "{{ build_checkpoint_key }}"
+      - --staged
+      - "{{ _build_checkpoint_staged }}"
+      - --owner
+      - "{{ qemu_user }}"
+      - --group
+      - "{{ qemu_group }}"
+  register: _build_checkpoint_stage
+  changed_when: true
+
+- name: Create the build disk as a qcow2 overlay backed by the staged checkpoint copy
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+    _build_checkpoint_staged: "{{ libvirt_image_dir }}/{{ vm_name }}-base.qcow2"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - overlay
+      - --staged
+      - "{{ _build_checkpoint_staged }}"
+      - --disk
+      - "{{ build_img_path }}"
+      - --owner
+      - "{{ qemu_user }}"
+      - --group
+      - "{{ qemu_group }}"
+  register: _build_checkpoint_overlay
+  changed_when: true
+
+- name: Report the staged checkpoint copy and the overlay
+  ansible.builtin.debug:
+    msg:
+      - "BUILD-CHECKPOINT staged {{ _build_checkpoint_stage.stdout }}"
+      - "BUILD-CHECKPOINT overlay {{ _build_checkpoint_overlay.stdout }}"

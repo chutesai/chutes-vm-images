@@ -1,0 +1,22 @@
+{
+  "schema": "chutes.gpu-workload-lease-identity.v1",
+  "version": 1,
+  "lease_id": "lease-workload-0001",
+  "lease_generation": 1,
+  "isolation_unit_ids": [
+    "13894bc502ca923ca1654d5893329f54862ab2cab85db2ccd44671fe6ef5ecfa",
+    "7fdc1a1b4c3c1fd34b0c92a677f6cf3121ed20a622d0aa93ed33edef428d8df1"
+  ],
+  "host_id": "workload-host-pcie",
+  "host_boot_id": "11111111-2222-3333-4444-555555555555",
+  "host_boot_generation": 3,
+  "server_id": "gpu-f0e1d2c3b4a5968778695a4b3c2d1e0f",
+  "process_incarnation": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+  "gpu_uuids": [
+    "GPU-00000001-aaaa-bbbb-cccc-dddddddd0001",
+    "GPU-00000002-aaaa-bbbb-cccc-dddddddd0002"
+  ],
+  "chute_id": "chute-workload-1",
+  "job_id": "job-workload-1",
+  "attestation_id": "workload-attestation-1"
+}

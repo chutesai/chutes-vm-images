@@ -1,0 +1,31 @@
+{
+  "schema": "chutes.owner-vm-stage0-production-anchors",
+  "version": 1,
+  "state": "issued",
+  "backends": {
+    "gcp": {
+      "claim_token_keys": [
+        {
+          "key_id": "fca9da33c0b4057df4559b686122f2332e86e05d1dadc2949a17cc163d76808a",
+          "sha256": "1a7928a09f10336c78dda8f727e5d1e4e70e5c6b0f180f7ec9617b20c09a24c6"
+        }
+      ],
+      "launch_public_key_id": null,
+      "launch_public_key_sha256": null,
+      "api_ca_sha256": null,
+      "managed_control_url": null
+    },
+    "bare-metal": {
+      "claim_token_keys": [
+        {
+          "key_id": "fca9da33c0b4057df4559b686122f2332e86e05d1dadc2949a17cc163d76808a",
+          "sha256": "1a7928a09f10336c78dda8f727e5d1e4e70e5c6b0f180f7ec9617b20c09a24c6"
+        }
+      ],
+      "launch_public_key_id": "fca9da33c0b4057df4559b686122f2332e86e05d1dadc2949a17cc163d76808a",
+      "launch_public_key_sha256": "1a7928a09f10336c78dda8f727e5d1e4e70e5c6b0f180f7ec9617b20c09a24c6",
+      "api_ca_sha256": "5b5db366fc4fe701dd68ab46db012712fc7187cae351901a590a869e2ddae0d7",
+      "managed_control_url": "https://34.72.151.153"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+---
+# lock-accounts: remove accounts with uid >= 1000 (except nobody) and their homes, lock root, and set
+# nologin on any system account with an interactive shell.
+
+- name: Lock root password
+  ansible.builtin.user:
+    name: root
+    password_lock: true
+    shell: /usr/sbin/nologin
+
+- name: Remove all non-system accounts (uid >= 1000)
+  ansible.builtin.shell: |
+    awk -F: '$3 >= 1000 && $1 != "nobody" {print $1}' /etc/passwd | \
+      while read -r user; do
+        userdel --remove --force "$user" 2>/dev/null || true
+      done
+  changed_when: true
+
+- name: Set nologin shell on system accounts with interactive shells
+  ansible.builtin.shell: |
+    awk -F: '$3 < 1000 && $7 != "/usr/sbin/nologin" && $7 != "/bin/false" && $7 != "/nonexistent" && $1 != "root" {print $1}' /etc/passwd | \
+      while read -r user; do
+        usermod --shell /usr/sbin/nologin "$user" 2>/dev/null || true
+      done
+  changed_when: true
+
+- name: Lock passwords for all remaining accounts
+  ansible.builtin.shell: |
+    awk -F: '$1 != "root" && $2 != "!" && $2 != "!!" && $2 != "*" {print $1}' /etc/shadow | \
+      while read -r user; do
+        passwd --lock "$user" 2>/dev/null || true
+      done
+  changed_when: true

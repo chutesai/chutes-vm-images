@@ -1,0 +1,16 @@
+{
+  "observations": [
+    {
+      "date": "2026-10-03",
+      "image_initial_state": "none",
+      "kind": "study-raw-log",
+      "log_sha256": "365e52759b91f6c5079233157230d386d35c8219e48e59a78e1e9e815e8f1a9b",
+      "observed_uefi_sha384": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+      "stock_image": "gcpred-tdx-2dc7-dbg",
+      "zone": "us-central1-a"
+    }
+  ],
+  "schema": "chutes.gcp-platform-stock-qualification.v1",
+  "subject": "tdx-c3-standard-22",
+  "subject_sha256": "c87d41323aec8dfe6ce67943a01e7cacc1d010f4bae3a160e7aeb60f103c3a75"
+}

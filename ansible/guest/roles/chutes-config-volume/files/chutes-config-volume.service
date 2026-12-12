@@ -1,0 +1,21 @@
+[Unit]
+Description=Apply reservation-bound TD config volume
+# After udev settles (so the tdx-config label exists), before the network and the agent.
+Wants=systemd-udev-settle.service network-pre.target
+Requires=systemd-udevd.service
+After=local-fs.target systemd-udevd.service systemd-udev-settle.service
+Before=network-pre.target systemd-networkd.service chutes-gpu-config-mount.service
+Before=chutes-gpu-mode-gate.service chutes-agent.service
+FailureAction=poweroff-force
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# GPU images fail closed; CPU cloud guests no-op without a config disk.
+TimeoutStartSec=50
+ExecStart=/usr/local/sbin/apply-config-volume.sh
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

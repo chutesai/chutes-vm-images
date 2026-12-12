@@ -1,0 +1,13 @@
+#!/bin/sh
+# /etc/initramfs-tools/hooks/chutes-snp-msr (SNP images only)
+# Force-load msr so PID 1 can read the SEV status MSR. Defence in depth: the primary control is
+# systemd.import_credentials=no on the measured cmdline.
+
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case $1 in prereqs) prereqs; exit 0;; esac
+
+. /usr/share/initramfs-tools/hook-functions
+
+manual_add_modules msr
+force_load msr

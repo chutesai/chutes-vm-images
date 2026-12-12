@@ -1,0 +1,16 @@
+table inet sbx_egress {
+  chain nat_out    { type nat hook output priority -100; policy accept;
+    ip daddr 127.0.0.0/8 return
+    ip6 daddr ::1 return
+    meta l4proto { tcp, udp } th dport 53 counter dnat ip to 127.0.0.53:53
+    ip daddr {{ sandbox_api_endpoint.rsplit(':', 1)[0] }} tcp dport {{ sandbox_api_endpoint.rsplit(':', 1)[1] }} counter dnat ip to 127.0.0.1:15002
+    meta l4proto tcp counter dnat ip to 127.0.0.1:15001
+  }
+  chain filter_out { type filter hook output priority 0; policy drop;
+    ct state established,related accept
+    ip daddr 127.0.0.0/8 accept
+    ip6 daddr ::1 accept
+    meta l4proto udp counter reject
+    counter drop
+  }
+}

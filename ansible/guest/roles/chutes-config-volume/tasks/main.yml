@@ -1,0 +1,44 @@
+---
+# chutes-config-volume: before the agent starts, apply the static network, hostname and allow-listed
+# launch keys from the host's tdx-config volume. A no-op on GCP images.
+
+- name: Install the config-volume apply script
+  ansible.builtin.copy:
+    src: apply-config-volume.sh
+    dest: /usr/local/sbin/apply-config-volume.sh
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the config-volume apply service
+  ansible.builtin.copy:
+    src: chutes-config-volume.service
+    dest: /etc/systemd/system/chutes-config-volume.service
+    owner: root
+    group: root
+    mode: "0644"
+
+# The agent also loads runtime.env; the leading - makes it optional (no config volume on GCP).
+- name: Ensure the chutes-agent systemd drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/system/chutes-agent.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Load the config-volume runtime env into chutes-agent
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/chutes-agent.service.d/10-config-volume-env.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Service]
+      EnvironmentFile=-/etc/chutes-agent/runtime.env
+
+- name: Enable the config-volume apply service
+  ansible.builtin.systemd:
+    name: chutes-config-volume.service
+    enabled: true
+    daemon_reload: true

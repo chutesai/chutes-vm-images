@@ -1,0 +1,27 @@
+[Unit]
+Description=Fail-closed boot hardening gate (credentials, cmdline tokens, generator masks, sshd units)
+# Runs after local-fs and systemd-sysctl and before networking and every secret-bearing unit; the
+# Requires= drop-ins keep those units from starting without it even if FailureAction were bypassed.
+DefaultDependencies=no
+After=local-fs.target systemd-modules-load.service systemd-sysctl.service
+Before=network-pre.target network.target systemd-tmpfiles-setup.service systemd-networkd.service
+Before=chutes-config-volume.service chutes-ingress-policy.service chutes-wireguard.service chutes-provision.service
+Before=chutes-agent.service attestation-service-init.service attestation-service.service
+Before=chutes-storage-node.service chutes-storage-data-setup.service
+Before=ssh.service ssh.socket chutes-vm-boot-gate.service
+Before=chutes-gpu-config-mount.service chutes-gpu-mode-gate.service
+FailureAction=poweroff-force
+OnFailure=poweroff.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# No arguments: the script's only option (--root, tests) is refused under systemd.
+ExecStart=/usr/local/sbin/chutes-boot-hardening-gate
+TimeoutStartSec=60
+ExecStopPost=/bin/sh -c 'if [ "$SERVICE_RESULT" != "success" ]; then systemctl --no-block poweroff; fi'
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=sysinit.target

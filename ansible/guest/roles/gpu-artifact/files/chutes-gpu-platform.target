@@ -1,0 +1,12 @@
+[Unit]
+Description=Platform-managed single-workload GPU mode
+Requires=chutes-gpu-prerequisites.target chutes-gpu-online-registration.service
+After=chutes-gpu-prerequisites.target chutes-gpu-online-registration.service
+Requires=chutes-agent.service
+After=chutes-agent.service
+ConditionPathExists=/run/chutes-gpu/mode-platform
+RefuseManualStart=yes
+FailureAction=poweroff-force
+
+[Install]
+WantedBy=multi-user.target

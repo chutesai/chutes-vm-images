@@ -1,0 +1,1081 @@
+---
+# The bare-metal GPU guest image, platform-only, per TEE: TDX (inventory.tdx-vms-gpu.yml) and SEV-SNP
+# (inventory.snp-vms-gpu.yml). The build asserts the miner-mode stack is absent
+# (roles/gpu-artifact/files/gpu-miner-absence.json). Pass -e vm_version=1.14.0 (VERSION is the CPU
+# label). gpu-byovm.yml (TDX only) builds the owner image through it.
+# Only the common play and the NVIDIA play read gathered facts, so only they gather.
+
+- name: Validate immutable GPU artifact build contract
+  hosts: host
+  gather_facts: false
+  become: false
+  tags: [always]
+  tasks:
+    - name: Require the exact GPU artifact gate
+      ansible.builtin.assert:
+        that:
+          - gpu_artifact | default(false) | bool
+          - no_cache == 'true'
+          - gpu_build_binding_sha256 is match('^[0-9a-f]{64}\Z')
+          - (tee_type | default('')) in ['tdx', 'sev-snp']
+        fail_msg: >-
+          GPU artifact builds require the explicit artifact flag, a fresh
+          no-cache build, a canonical binding digest, and TDX or bare-metal
+          SEV-SNP.
+
+    - name: Require the remaining GPU build and signing evidence
+      ansible.builtin.assert:
+        that:
+          - (provider | default('')) == 'bare-metal'
+          - (vm_version | string) == '1.14.0'
+          - ubuntu_major == '26'
+          - ubuntu_minor == '04'
+          - not (debug_build | default(false) | bool)
+          - force_dm_verity | default(false) | bool
+          - verity_external_scratch | default(false) | bool
+          - (tee_type | default('tdx')) != 'tdx' or (rtmr3_gpu_platform_only | default(false) | bool)
+          - (tee_type | default('tdx')) != 'sev-snp' or not (rtmr3_runtime_service | default(false) | bool)
+          - gpu_pipeline_phase in ['build', 'finalize']
+          - chutes_validator_ca_src | length > 0
+          - chutes_validator_pubkey_src | length > 0
+          - chutes_cosign_pubkey_src | length > 0
+          - gpu_pipeline_phase == 'build' or provenance_cosign_key_src | length > 0
+          - gpu_pipeline_phase == 'build' or (tee_type | default('tdx')) != 'tdx' or gpu_prediction_metadata_dir | length > 0
+          - gpu_pipeline_phase == 'build' or gpu_launch_environments_path | length > 0
+          - gpu_pipeline_phase == 'build' or gpu_hardware_evidence_dir | length > 0
+          - gpu_build_inputs_manifest_src | length > 0
+          - gpu_launch_key_epoch | int >= 1
+        fail_msg: >-
+          GPU 1.14.0 platform-only builds require vm_version 1.14.0
+          (-e vm_version=1.14.0), the explicit dm-verity inventory, measured
+          validator/cosign roots, and the committed build-input lock (and, on
+          TDX, the platform-only RTMR3; SEV-SNP has none). Finalization
+          additionally requires the launch environments, TDX profile metadata
+          and real hardware evidence. Debug and unsigned builds are refused.
+
+    # As in cpu-tee-vm.yml's first play: build_checkpoint_hit and the other derived build_checkpoint_*
+    # facts would reach run-vm's hit path without admission.
+    - name: Refuse a variable the keyed checkpoint derives (every build)
+      ansible.builtin.assert:
+        that:
+          - >-
+            query('ansible.builtin.varnames', '^build_checkpoint_', '^_build_checkpoint')
+            | difference(['build_checkpoint_store']) | length == 0
+        fail_msg: >-
+          {{ query('ansible.builtin.varnames', '^build_checkpoint_', '^_build_checkpoint')
+          | difference(['build_checkpoint_store']) | join(', ') }}: the keyed build checkpoint derives these
+          itself (only its lookup sets the hit fact, under build_checkpoint=dev and play 1's admission); no
+          extra-var, inventory or vars file may set them.
+
+    # The owner digests (*_python_archive_sha256) stay owner inputs.
+    - name: Refuse a variable the CPython archive digest checks derive (every build)
+      ansible.builtin.assert:
+        that:
+          - >-
+            query('ansible.builtin.varnames', '^(guest|nvevidence)_python_(expected_sha256|archive)$')
+            | length == 0
+        fail_msg: >-
+          {{ query('ansible.builtin.varnames', '^(guest|nvevidence)_python_(expected_sha256|archive)$')
+          | join(', ') }}: the CPython archive digest checks derive these themselves (the expected digest from
+          the class's build-input lock, or an owner build's supplied digest, and the staged archive's stat); no
+          extra-var, inventory or vars file may set them.
+
+    # An extra-var outranks set_fact and register (see cpu-tee-vm.yml's first play).
+    - name: Refuse a variable the managed-build gates derive (every build)
+      ansible.builtin.assert:
+        that:
+          - >-
+            query('ansible.builtin.varnames',
+            '^guest_kernel_(lock|locked_image|diverted_image|release_of_class|staged|divert)$', '^dmv_',
+            '^cpu_build_inputs$', '^cpu_build_identity(_[a-z_]+)?$',
+            '^gpu_(locked_base|resolved_build_inputs|source_manifest|pipeline_source_manifest_sha256)$',
+            '^(private_mount_expected_sha256|mount_binary|vtpm_go_lock_entry)$')
+            | length == 0
+        fail_msg: >-
+          {{ query('ansible.builtin.varnames',
+          '^guest_kernel_(lock|locked_image|diverted_image|release_of_class|staged|divert)$', '^dmv_',
+          '^cpu_build_inputs$', '^cpu_build_identity(_[a-z_]+)?$',
+          '^gpu_(locked_base|resolved_build_inputs|source_manifest|pipeline_source_manifest_sha256)$',
+          '^(private_mount_expected_sha256|mount_binary|vtpm_go_lock_entry)$')
+          | join(', ') }}: derived by the build; no extra-var, inventory or vars file may set them.
+
+    # repo_root must be this playbook's checkout (playbook_dir cannot be re-pointed by an extra-var):
+    # the lock byte check, the source manifest and the owner guard read their tools and files under it.
+    - name: Require this checkout's tooling (repo_root)
+      ansible.builtin.assert:
+        that:
+          - (repo_root | realpath) == ((playbook_dir ~ '/../../..') | realpath)
+        fail_msg: >-
+          repo_root must be this playbook's checkout ({{ playbook_dir }}/../../..): the build-input byte check,
+          the source manifest and the owner guard read its tools and committed locks, so an extra-var or overlay
+          may not re-point it.
+
+    # Ansible re-templates an extra-var in each task that reads it, so a Jinja value could pass these
+    # checks and resolve differently later.
+    - name: Refuse an extra-var whose name or value is a Jinja template (every build)
+      ansible.builtin.assert:
+        that:
+          - query('templated_extra_vars') | length == 0
+        fail_msg: >-
+          {{ query('templated_extra_vars') | join(', ') }}: an extra-var (-e, or a file passed with -e @) holds a
+          Jinja template, which Ansible resolves anew in each task that reads it, so this play's checks of the value
+          would not hold where later plays read it; pass every extra-var as a literal value.
+
+    # A build-time mirror is passed as apt_fetch_base_url only.
+    - name: Refuse a variable named as the derived apt URLs (every build)
+      ansible.builtin.assert:
+        that:
+          - query('ansible.builtin.varnames', '^effective_apt_(mirror|fetch)_url$', '^apt_fetch_split_') | length == 0
+        fail_msg: >-
+          {{ query('ansible.builtin.varnames', '^effective_apt_(mirror|fetch)_url$', '^apt_fetch_split_')
+          | join(', ') }}: run-vm and the common role derive the apt mirror and fetch URLs themselves from apt_mirror
+          and apt_fetch_base_url (pass a build-time mirror as apt_fetch_base_url), and the apt_fetch_split_ names are
+          the pinned InRelease check's; no extra-var, inventory or vars file may set them.
+
+    # owner_vm_stage0 selects the stage-0 class, which only playbooks/owner-vm-stage0.yml builds.
+    - name: Refuse the owner-VM stage-0 selector (playbooks/owner-vm-stage0.yml only)
+      ansible.builtin.assert:
+        that:
+          - not (owner_vm_stage0 | default(false) | bool)
+        fail_msg: >-
+          owner_vm_stage0 selects the owner-VM stage-0 class, which only playbooks/owner-vm-stage0.yml builds;
+          this playbook refuses it.
+
+    # Fail before any VM work rather than mid-build in the chutes-agent role.
+    - name: Require the declared managed-control origin of the GPU posture
+      ansible.builtin.assert:
+        that:
+          - (chutes_managed_control_url | default('')) is match('^https://[A-Za-z0-9.-]+(:[0-9]+)?$')
+        fail_msg: >-
+          chutes_managed_control_url must be the Chutes validator's HTTPS API origin (https://host[:port])
+          the image bakes: declare it in {{ inventory_file | default('the GPU inventory') | basename }}
+          for the platform posture or in the development overlay for the dev posture (an owner
+          build sets it in its owner overlay).
+
+    # Finalize signs release provenance only over a verified, builder-signed two-builder reproduction.
+    - name: Require a signed two-builder reproduction to finalize GPU provenance
+      when: gpu_pipeline_phase == 'finalize'
+      ansible.builtin.assert:
+        that:
+          - gpu_reproduction_record | default('') | length > 0
+          - gpu_reproduction_signature | default('') | length > 0
+          - gpu_reproduction_public_key | default('') | length > 0
+          - gpu_builder_keys | default('') | length > 0
+        fail_msg: >-
+          GPU finalization signs release provenance only over a verified reproduction: pass
+          gpu_reproduction_record, gpu_reproduction_signature, gpu_reproduction_public_key
+          (the key that verifies the comparison) and gpu_builder_keys (the
+          chutes.release-builder-keys.v1 registry).
+
+    # The TEE-scoped committed lock: SEV-SNP builds carry no Intel quote library.
+    - name: Verify build inputs are exactly the committed source lock
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - "{{ repo_root }}/guest-tools/scripts/gpu-resolved-build-inputs.py"
+          - --base
+          - "{{ repo_root }}/guest-tools/build-inputs/{{ 'gpu-snp-1.14.0.json' if (tee_type | default('tdx')) == 'sev-snp' else 'gpu-1.14.0.json' }}"
+          - --resolved
+          - "{{ gpu_build_inputs_manifest_src }}"
+      register: gpu_resolved_build_inputs
+      changed_when: false
+
+    # A managed build binds guest_kernel_lock_path to its class lock's kernel entry (an extra-var cannot
+    # re-point it).
+    - name: Bind the managed build's kernel lock to its class lock's entry
+      when: not (chutes_byovm | default(false) | bool)
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - -c
+          - >-
+            import json, os, re, sys;
+            root, class_lock, kernel_lock = sys.argv[1:4];
+            sys.path.insert(0, os.path.join(root, 'guest-tools', 'scripts'));
+            import reproduction_contract;
+            entries = [item for item in json.load(open(class_lock, encoding='utf-8'))['inputs']
+            if item.get('name') == 'guest-kernel-build-lock'];
+            entry = entries[0] if len(entries) == 1 else dict();
+            url = str(entry.get('url', ''));
+            named = re.fullmatch('source-built:(guest-tools/build-inputs/kernel-[^/]+[.]json)', url);
+            declared = named is not None and re.fullmatch('[0-9a-f]{64}', str(entry.get('sha256', ''))) is not None;
+            sys.exit('the class lock ' + class_lock + ' declares no guest-kernel-build-lock entry'
+            if not declared else 'guest_kernel_lock_path ' + kernel_lock + ' is not the kernel build lock its class
+            lock names in this checkout (' + named.group(1) + '); no extra-var or overlay may re-point it'
+            if os.path.realpath(kernel_lock) != os.path.realpath(os.path.join(root, named.group(1)))
+            else 'the kernel build lock ' + kernel_lock + ' is not the one its class lock entry declares'
+            if reproduction_contract.artifact_inputs_sha256(json.load(open(kernel_lock, encoding='utf-8')))
+            != entry['sha256'] else 0)
+          - "{{ playbook_dir }}/../../.."
+          - "{{ gpu_build_inputs_manifest_src if (gpu_artifact | default(false) | bool) else cpu_build_inputs_lock_path }}"
+          - "{{ guest_kernel_lock_path }}"
+      changed_when: false
+
+    - name: Require the locked nondebug owner GPU composition
+      ansible.builtin.assert:
+        that:
+          - gpu_pipeline_phase == 'build'
+          - build_env == 'gpu-byovm'
+          # Owner VM builds are TDX-only (the SEV-SNP GPU image is platform-only).
+          - (tee_type | default('tdx')) == 'tdx'
+          - not (cpu_only | bool)
+          - owner_connect | bool
+          - not (debug_logging | default(false) | bool)
+          - not (gpu_debug_console | default(false) | bool)
+          - not (gpu_guest_serial_journal | default(false) | bool)
+          - not (chutes_send_client_cert_header | default(false) | bool)
+          - chutes_vm_application_src | default('') | length > 0
+          - chutes_vm_application_sha256 | default('') is match('^[0-9a-f]{64}$')
+          - ubuntu_base_image_url == gpu_locked_base.url
+          - ubuntu_base_image_sha256 == gpu_locked_base.sha256
+          - guest_native_kernel_version == '7.0.0-30.30'
+        fail_msg: >-
+          GPU owner builds require the explicit application import, locked Resolute
+          base and kernel, owner lifecycle and nondebug confidentiality policy.
+          Measure and sign the result with the owner VM commands, not managed
+          GPU release qualification or finalization.
+      vars:
+        gpu_locked_base: >-
+          {{ (lookup('ansible.builtin.file', repo_root + '/guest-tools/build-inputs/gpu-1.14.0.json')
+              | from_json).inputs | selectattr('name', 'equalto', 'ubuntu-cloud-image') | first }}
+      when: chutes_byovm | default(false) | bool
+
+    # The owner kernel lockdown switch is for CPU owner images only; a GPU owner build refuses it.
+    - name: Refuse the owner kernel lockdown switch on a GPU owner build
+      ansible.builtin.assert:
+        that:
+          - not (chutes_owner_kernel_lockdown | default(false) | bool)
+        fail_msg: >-
+          chutes_owner_kernel_lockdown is for CPU owner images only. A GPU owner
+          image loads the DKMS-built NVIDIA kernel modules, which are unsigned or
+          signed only by the build's MOK that sealing deletes, so no key the TD
+          kernel trusts has signed them: lockdown=integrity module.sig_enforce=1
+          would refuse them. Build the GPU owner image without the switch.
+      when: chutes_byovm | default(false) | bool
+
+    - name: Generate canonical source and build-input manifest inside this pipeline
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - "{{ repo_root }}/guest-tools/scripts/gpu-source-manifest.py"
+          - --root
+          - "{{ repo_root }}"
+          - --build-inputs
+          - "{{ gpu_build_inputs_manifest_src }}"
+          - --generated-artifact
+          - "generated/gpu-build-inputs.json={{ gpu_build_inputs_manifest_src }}"
+          - --launch-public-key
+          - "{{ chutes_validator_pubkey_src }}"
+          - --launch-key-epoch
+          - "{{ gpu_launch_key_epoch | string }}"
+          - --output
+          - "{{ final_img_path | splitext | first }}.source-manifest.json"
+      register: gpu_source_manifest
+      changed_when: true
+
+    - name: Record pipeline-derived source manifest identity
+      ansible.builtin.set_fact:
+        gpu_pipeline_source_manifest_sha256: "{{ gpu_source_manifest.stdout | trim }}"
+
+    # The binding preimage is a build artifact: its digest must be gpu_build_binding_sha256, and the
+    # gpu-artifact role installs it at /etc/chutes-gpu/build-binding.json.
+    - name: Require the preimage of the bound GPU build binding digest
+      when: gpu_pipeline_phase == 'build'
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - -c
+          - >-
+            import hashlib, pathlib, sys;
+            path = pathlib.Path(sys.argv[1]);
+            regular = path.is_file() and not path.is_symlink();
+            sys.exit(0 if regular and hashlib.sha256(path.read_bytes()).hexdigest() == sys.argv[2]
+            else 'gpu_build_binding_src must be the canonical preimage of gpu_build_binding_sha256')
+          - "{{ gpu_build_binding_src | default('') }}"
+          - "{{ gpu_build_binding_sha256 }}"
+      changed_when: false
+
+    # The build's composition must be the one the verified preimage records (an owner build its
+    # application, a managed build none): extra-vars could otherwise turn one into the other.
+    - name: Require the build's composition to be the one its binding records
+      when: gpu_pipeline_phase == 'build'
+      ansible.builtin.assert:
+        that:
+          - >-
+            ('owner_application' in (lookup('ansible.builtin.file', gpu_build_binding_src) | from_json))
+            == (chutes_byovm | default(false) | bool)
+          - >-
+            not (chutes_byovm | default(false) | bool)
+            or (lookup('ansible.builtin.file', gpu_build_binding_src) | from_json).owner_application
+            == {'sha256': chutes_vm_application_sha256 | default(''),
+            'entrypoint': chutes_vm_application_entrypoint | default('')}
+        fail_msg: >-
+          The build's composition (chutes_byovm={{ chutes_byovm | default(false) | bool }}) is not the one its
+          binding gpu_build_binding_src records: an owner build is selected by gpu-artifact-workflow.py build
+          --owner-vm, which records its application in the binding; no extra-var or overlay may select or change it.
+
+    # Development only: -e build_checkpoint=dev (gpu-artifact-workflow.py --dev-build-checkpoint),
+    # admitted only for a TDX platform development build; the first task refuses an extra-var of the
+    # admission fact.
+    - name: Refuse an extra-var of the identity or admission (build_checkpoint dev)
+      when: (build_checkpoint | default('')) | length > 0
+      ansible.builtin.include_role:
+        name: build-checkpoint
+        tasks_from: gate-extra-vars.yml
+
+    - name: Require a development TDX platform build (build_checkpoint dev)
+      when: (build_checkpoint | default('')) | length > 0
+      ansible.builtin.assert:
+        that:
+          - build_checkpoint == 'dev'
+          - not (chutes_byovm | default(false) | bool)
+          - (tee_type | default('')) == 'tdx'
+          - gpu_pipeline_phase == 'build'
+          - no_cache == 'true'
+          - provenance_cosign_key_src is defined
+          - provenance_cosign_key_src | length > 0
+          - (apt_mirror | default('')) | length > 0
+          - >-
+            'owner_application' not in (lookup('ansible.builtin.file', gpu_build_binding_src) | from_json)
+          - >-
+            ((lookup('ansible.builtin.file', gpu_build_binding_src) | from_json).extra_vars_sha256 | default([]))
+            | length > 0
+        fail_msg: >-
+          build_checkpoint=dev is development-only: it needs a TDX platform build in the dev posture (a build
+          binding that names at least one overlay and no owner application), the build phase, NO_CACHE=true,
+          provenance_cosign_key_src and a set apt_mirror. Owner, SEV-SNP GPU and every non-dev build are refused.
+
+    - name: Admit the keyed build checkpoint for this build
+      when: (build_checkpoint | default('')) | length > 0
+      ansible.builtin.set_fact:
+        build_checkpoint_admitted: true
+
+    - name: Keep the GPU build binding preimage beside the image
+      when: gpu_pipeline_phase == 'build'
+      ansible.builtin.copy:
+        src: "{{ gpu_build_binding_src }}"
+        dest: "{{ final_img_path | splitext | first }}.build-binding.json"
+        mode: "0644"
+
+    - name: Confirm intended source-only artifact build
+      ansible.builtin.pause:
+        prompt: >-
+          Build the {{ 'owner VM' if (chutes_byovm | default(false) | bool) else 'platform-only' }} GPU artifact at {{ final_img_path }}?
+          Press Enter to continue or Ctrl+C to abort.
+      when: not (auto_approve | default(false) | bool)
+
+- name: Launch plain build VM
+  hosts: host
+  gather_facts: false
+  become: true
+  tags: [run-vm, always]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - ansible.builtin.include_role:
+        name: run-vm
+
+- name: Install common guest base
+  hosts: vm
+  gather_facts: true
+  become: true
+  tags: [common]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    # Development only: resolve the keyed checkpoint's inputs in the build guest before any change, then
+    # on a miss record the units enabled at the scratch boot for the cut to compare.
+    - name: Resolve the keyed checkpoint's inputs for the build guest (build_checkpoint dev)
+      when: hostvars[groups['host'] | first]['build_checkpoint_admitted'] | default(false) | bool
+      ansible.builtin.include_role:
+        name: build-checkpoint
+        tasks_from: guest-scope.yml
+
+    - name: Read the units enabled at the build guest's scratch boot (a GPU checkpoint miss)
+      when:
+        - hostvars[groups['host'] | first]['build_checkpoint_admitted'] | default(false) | bool
+        - not (hostvars[groups['host'] | first]['build_checkpoint_hit'] | default(false) | bool)
+      ansible.builtin.include_role:
+        name: build-checkpoint
+        tasks_from: enabled-units-start.yml
+
+    # As in cpu-tee-vm.yml: keep needrestart's pending-kernel note out of debconf.
+    - name: Keep needrestart's pending-kernel note out of the GPU image
+      when: not (hostvars[groups['host'] | first]['build_checkpoint_hit'] | default(false) | bool)
+      ansible.builtin.copy:
+        dest: /etc/needrestart/conf.d/zz-chutes-build-kernelhints.conf
+        content: |
+          # Build only, removed before the seal: print the kernel hint to stderr, not through debconf.
+          $nrconf{kernelhints} = -1;
+        owner: root
+        group: root
+        mode: "0644"
+
+    # A checkpoint hit skips the common role (the checkpoint holds its result).
+    - ansible.builtin.include_role:
+        name: common
+      when: not (hostvars[groups['host'] | first]['build_checkpoint_hit'] | default(false) | bool)
+
+- name: Install pinned NVIDIA driver, fabric, evidence, and CDI inputs
+  hosts: vm
+  gather_facts: true
+  become: true
+  tags: [gpu]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    # A checkpoint hit skips the gpu role (the checkpoint holds its result); the DKMS signing check
+    # also runs after the cut.
+    - ansible.builtin.include_role:
+        name: gpu
+      when: not (hostvars[groups['host'] | first]['build_checkpoint_hit'] | default(false) | bool)
+
+# The pinned runtime, right after the gpu play; the role files skip their in-place copies once
+# cpu_pinned_runtime_installed is set.
+- name: Install the pinned runtime after the NVIDIA closure
+  hosts: vm
+  gather_facts: false
+  become: true
+  # Its own tag: a run that skips this play installs everything in place.
+  tags: [pinned-runtime]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - name: Install the guest Python runtime and its locked dependencies
+      when: not (hostvars[groups['host'] | first]['build_checkpoint_hit'] | default(false) | bool)
+      ansible.builtin.include_role:
+        name: guest-services
+        tasks_from: install-guest-pinned-runtime.yml
+
+    - name: Install the NVIDIA evidence Python runtime and its locked dependencies
+      when: not (hostvars[groups['host'] | first]['build_checkpoint_hit'] | default(false) | bool)
+      ansible.builtin.include_role:
+        name: guest-services
+        tasks_from: install-nvevidence-pinned-runtime.yml
+
+    - name: Install the pinned chute image signature verifier
+      when: not (hostvars[groups['host'] | first]['build_checkpoint_hit'] | default(false) | bool)
+      ansible.builtin.include_role:
+        name: cosign
+        tasks_from: install-cosign.yml
+
+    - name: Install WireGuard userspace and tools for the owner connect tunnel
+      when: not (hostvars[groups['host'] | first]['build_checkpoint_hit'] | default(false) | bool)
+      ansible.builtin.include_role:
+        name: chutes-provision
+        tasks_from: wireguard.yml
+
+    - name: Install the chutes-agent firewall dependency
+      when: not (hostvars[groups['host'] | first]['build_checkpoint_hit'] | default(false) | bool)
+      ansible.builtin.include_role:
+        name: chutes-agent
+        tasks_from: firewall-dependency.yml
+
+    - name: Install the exact chute container runtime and retire Docker
+      when: not (hostvars[groups['host'] | first]['build_checkpoint_hit'] | default(false) | bool)
+      ansible.builtin.include_role:
+        name: chutes-agent
+        tasks_from: container-runtime.yml
+
+    - name: Record that the pinned runtime is installed
+      ansible.builtin.set_fact:
+        cpu_pinned_runtime_installed: true
+
+# Development only: the checkpoint cut, as in cpu-tee-vm.yml (a miss commits only over the key's
+# NVIDIA index); the masked or disabled units are restored with their enablement, none started.
+- name: Cut the keyed build checkpoint and resume over it (build_checkpoint dev)
+  hosts: host
+  gather_facts: false
+  become: true
+  tags: [common]
+  tasks:
+    - name: Commit the checkpoint and resume over its staged copy (a miss)
+      when:
+        - (build_checkpoint | default('')) | length > 0
+        - not (build_checkpoint_hit | bool)
+      ansible.builtin.include_role:
+        name: build-checkpoint
+        tasks_from: cut.yml
+
+    - name: Require the resumed build guest to run from the staged checkpoint copy
+      when: (build_checkpoint | default('')) | length > 0
+      ansible.builtin.include_role:
+        name: build-checkpoint
+        tasks_from: boot-report.yml
+
+    - name: Unmask the writer units the resume boot ran without (build_checkpoint dev)
+      when: (build_checkpoint | default('')) | length > 0
+      ansible.builtin.include_role:
+        name: build-checkpoint
+        tasks_from: unmask.yml
+
+- name: Install the locked guest services and NVIDIA evidence source
+  hosts: vm
+  gather_facts: false
+  become: true
+  tags: [guest-services]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - ansible.builtin.include_role:
+        name: guest-services
+
+- name: Install shared attestation service
+  hosts: vm
+  gather_facts: false
+  become: true
+  tags: [attestation-service]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - ansible.builtin.include_role:
+        name: attestation-service
+      vars:
+        attestation_owner_access: true
+
+- name: Install the measured cosign verifier for the platform agent
+  hosts: vm
+  gather_facts: false
+  become: true
+  tags: [cosign]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    # In place only when the pinned-runtime play above did not install it.
+    - ansible.builtin.include_role:
+        name: cosign
+        tasks_from: install-cosign
+      when: not (cpu_pinned_runtime_installed | default(false) | bool)
+
+- name: Install the measured GPU owner ingress policy before listeners
+  hosts: vm
+  gather_facts: false
+  become: true
+  tags: [chutes-ingress-policy]
+  tasks:
+    - ansible.builtin.include_role:
+        name: chutes-ingress-policy
+      vars:
+        chutes_provision_workload_only: true
+
+- name: Install workload-only GPU owner access
+  hosts: vm
+  gather_facts: false
+  become: true
+  tags: [chutes-provision]
+  tasks:
+    - ansible.builtin.include_role:
+        name: chutes-provision
+      vars:
+        chutes_provision_workload_only: true
+
+- name: Install platform Podman agent
+  hosts: vm
+  gather_facts: false
+  become: true
+  tags: [chutes-agent]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - ansible.builtin.include_role:
+        name: chutes-agent
+
+- name: Install reservation config disk bootstrap
+  hosts: vm
+  gather_facts: false
+  become: true
+  tags: [chutes-config-volume]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - ansible.builtin.include_role:
+        name: chutes-config-volume
+
+- name: Strip build-time attestation state before sealing
+  hosts: vm
+  gather_facts: false
+  become: true
+  tags: [cleanup-attestation]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - ansible.builtin.include_role:
+        name: cleanup-orchestration
+        tasks_from: cleanup-attestation-service
+
+- name: Install immutable mode, device, CDI, and service gates
+  hosts: vm
+  gather_facts: false
+  become: true
+  tags: [gpu-artifact]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - ansible.builtin.include_role:
+        name: gpu-artifact
+
+- name: Apply guest security hardening
+  hosts: vm
+  gather_facts: false
+  become: true
+  tags: [security]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - ansible.builtin.include_role:
+        name: security
+
+- name: Lock accounts and console
+  hosts: vm
+  gather_facts: false
+  become: true
+  tags: [guest-lockdown]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - ansible.builtin.include_role:
+        name: lock-accounts
+    - ansible.builtin.include_role:
+        name: disable-console
+
+- name: Install immutable GPU owner integration after account lockdown
+  hosts: vm
+  gather_facts: false
+  become: true
+  tags: [chutes-vm-guest]
+  tasks:
+    - name: Install the pinned private filesystem client for owner mounts
+      ansible.builtin.include_role:
+        name: private-mounts
+      when:
+        - chutes_byovm | default(false) | bool
+        - private_mounts | default(false) | bool
+    - name: Install measured owner lifecycle and application sandbox
+      ansible.builtin.include_role:
+        name: chutes-vm-guest
+      when: chutes_byovm | default(false) | bool
+
+- name: Install deterministic platform-only runtime RTMR3
+  hosts: vm
+  gather_facts: false
+  become: true
+  tags: [rtmr3-measure]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    # TDX only: SEV-SNP has no RTMR.
+    - ansible.builtin.include_role:
+        name: rtmr3-measure
+      vars:
+        rtmr3_runtime_service: true
+        rtmr3_gpu_platform_only: true
+      when: (tee_type | default('tdx')) == 'tdx'
+
+- name: Remove transient build state and SSH
+  hosts: vm
+  gather_facts: false
+  become: true
+  any_errors_fatal: false
+  tags: [cleanup-build-vm]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    # The InRelease files (snapshot and NVIDIA) must still be the ones recorded at the checkpoint cut.
+    - name: Require the apt snapshot of the checkpoint's cut (build_checkpoint dev)
+      when: (build_checkpoint | default('')) | length > 0
+      ansible.builtin.include_role:
+        name: build-checkpoint
+        tasks_from: inrelease.yml
+
+    # Re-run the gpu role's DKMS signing check in every build, so a build that skipped the gpu play
+    # still fails closed on a signing key or a signed module.
+    - name: Re-verify that DKMS made no signing key and signed no module
+      when:
+        - manage_nvidia_drivers | default(true) | bool
+        - not skip_cuda | bool
+      ansible.builtin.script:
+        cmd: >-
+          {{ playbook_dir }}/../../../guest-tools/scripts/verify-dkms-unsigned.py
+          --kernel {{ guest_native_kernel_release }}
+      changed_when: false
+
+    - name: Clean transient build state
+      ansible.builtin.include_role:
+        name: cleanup-build-vm
+    - name: Re-verify the measured NVIDIA package closure after cleanup
+      ansible.builtin.include_role:
+        name: gpu
+        tasks_from: verify-package-matrix
+    - name: Remove transient SSH access
+      ansible.builtin.include_role:
+        name: remove-ssh
+      when: not (chutes_byovm | default(false) | bool)
+    - name: Strip builder SSH authorization while retaining measured owner SSH
+      ansible.builtin.file:
+        path: /root/.ssh
+        state: absent
+      when: chutes_byovm | default(false) | bool
+
+    # Rebuild the linker cache after the last package change: the attestation debs (plain dpkg -i)
+    # fire no ldconfig trigger, so an owner build would otherwise seal a cache without their entry.
+    - name: Rebuild the dynamic linker cache after the build guest's last package change
+      ansible.builtin.command:
+        argv:
+          - /usr/sbin/ldconfig
+      changed_when: true
+
+    # Last, after every apt-driven dpkg run (the cleanup role's purge included): needrestart runs on
+    # the next apt-driven dpkg run while its unpack marker stands, and none follows this task.
+    - name: Remove the build's needrestart kernel-hint drop-in
+      ansible.builtin.file:
+        path: /etc/needrestart/conf.d/zz-chutes-build-kernelhints.conf
+        state: absent
+
+- name: Finalize the shared artifact image
+  hosts: host
+  gather_facts: false
+  become: true
+  tags: [finalize-vm-image]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - ansible.builtin.include_role:
+        name: finalize-vm-image
+
+- name: Seal read-only root and export direct-boot sidecars
+  hosts: host
+  gather_facts: false
+  become: true
+  tags: [dm-verity]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - ansible.builtin.include_role:
+        name: dm-verity
+      vars:
+        verity_external_scratch: true
+
+- name: Predict, evidence-gate, and sign the exact GPU matrix
+  hosts: host
+  gather_facts: false
+  become: true
+  tags: [gpu-provenance]
+  handlers:
+    - name: Global handlers
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../handlers/main.yml"
+  tasks:
+    - name: Mark the sealed owner artifact as ineligible for managed GPU publication
+      ansible.builtin.copy:
+        content: "owner-vm\n"
+        dest: "{{ final_img_path }}.build-mode"
+        mode: '0644'
+      when: chutes_byovm | default(false) | bool
+
+    - name: Build pinned offline TDX measurement tool
+      when:
+        - gpu_pipeline_phase == 'finalize'
+        - (tee_type | default('tdx')) == 'tdx'
+      ansible.builtin.command:
+        argv:
+          - bash
+          - "{{ repo_root }}/guest-tools/scripts/build-tdx-measure.sh"
+          - "{{ repo_root }}/guest-tools/tdx-measure/target/chutes/tdx-measure"
+      changed_when: true
+
+    - name: Predict complete platform profile by shape matrix
+      when:
+        - gpu_pipeline_phase == 'finalize'
+        - (tee_type | default('tdx')) == 'tdx'
+      ansible.builtin.command:
+        argv:
+          - python3
+          - "{{ repo_root }}/guest-tools/scripts/tdx-predict-measurements.py"
+          - --role
+          - gpu
+          - --version
+          - "{{ vm_version }}"
+          - --image
+          - "{{ final_img_path }}"
+          - --kernel
+          - "{{ final_img_path | splitext | first }}.vmlinuz"
+          - --initrd
+          - "{{ final_img_path | splitext | first }}.initrd"
+          - --verity-roothash
+          - "{{ final_img_path }}.roothash"
+          - --gpu-rtmr3-platform
+          - "{{ final_img_path | splitext | first }}.rtmr3.platform"
+          - --tdx-measure-binary
+          - "{{ repo_root }}/guest-tools/tdx-measure/target/chutes/tdx-measure"
+          - --gpu-metadata-dir
+          - "{{ gpu_prediction_metadata_dir }}"
+          - --gpu-launch-environments
+          - "{{ gpu_launch_environments_path }}"
+          - --output
+          - "{{ final_img_path | splitext | first }}.tdx-measurements.json"
+      changed_when: true
+
+    - name: Generate signed GPU provenance from real quote CCEL and DCAP evidence
+      when:
+        - gpu_pipeline_phase == 'finalize'
+        - (tee_type | default('tdx')) == 'tdx'
+      ansible.builtin.command:
+        argv:
+          - python3
+          - "{{ repo_root }}/guest-tools/scripts/guest-image-provenance.py"
+          - --image
+          - "{{ final_img_path }}"
+          - --predicted-gpu-measurements
+          - "{{ final_img_path | splitext | first }}.tdx-measurements.json"
+          - --gpu-hardware-evidence-dir
+          - "{{ gpu_hardware_evidence_dir }}"
+          - --role
+          - gpu
+          - --provider
+          - bare-metal
+          - --tee-type
+          - tdx
+          - --version
+          - "{{ vm_version }}"
+          - --debug-build
+          - "false"
+          - --debug-logging
+          - "false"
+          - --source-manifest-sha256
+          - "{{ gpu_pipeline_source_manifest_sha256 }}"
+          - --source-manifest
+          - "{{ final_img_path | splitext | first }}.source-manifest.json"
+          - --output
+          - "{{ final_img_path | splitext | first }}.provenance.json"
+          - --signature-output
+          - "{{ final_img_path | splitext | first }}.provenance.json.sig"
+          # The provenance is signed only after the reproduction verifies.
+          - --reproduction
+          - "{{ gpu_reproduction_record }}"
+          - --reproduction-signature
+          - "{{ gpu_reproduction_signature }}"
+          - --reproduction-public-key
+          - "{{ gpu_reproduction_public_key }}"
+          - --reproduction-builder-keys
+          - "{{ gpu_builder_keys }}"
+          - --signing-key
+          - "{{ provenance_cosign_key_src }}"
+      changed_when: true
+
+    - name: Write artifact and exact sidecar checksums
+      when:
+        - gpu_pipeline_phase == 'finalize'
+        - (tee_type | default('tdx')) == 'tdx'
+      ansible.builtin.shell: |
+        set -eu
+        base="{{ final_img_path | splitext | first }}"
+        test -f "${base}.tdx-cmdline.platform"
+        test ! -e "${base}.tdx-cmdline.miner"
+        test ! -e "${base}.rtmr3.miner"
+        test ! -e "${base}.tdx-cmdline"
+        test ! -e "${base}.snp-cmdline"
+        for path in \
+          "{{ final_img_path }}" \
+          "${base}.vmlinuz" \
+          "${base}.initrd" \
+          "${base}.tdx-cmdline.platform" \
+          "${base}.provenance.json" \
+          "${base}.provenance.json.sig"; do
+          sha256sum "$path" | awk '{print $1}' > "${path}.sha256"
+        done
+      args:
+        executable: /bin/bash
+      changed_when: true
+
+    # --- SEV-SNP: offline prediction per active shape, the GPU SNP launch contract and provenance v5.
+    - name: Verify the SEV-SNP GPU firmware digest against its committed pin
+      when:
+        - gpu_pipeline_phase == 'finalize'
+        - (tee_type | default('tdx')) == 'sev-snp'
+      ansible.builtin.shell: |
+        set -euo pipefail
+        expected={{ lookup('file', repo_root ~ '/firmware/OVMF.amdsev.1g.fd.sha256') | trim | quote }}
+        actual=$(sha256sum {{ snp_ovmf_path | quote }} | awk '{print $1}')
+        [[ "$actual" == "$expected" ]] || { echo "SEV-SNP GPU firmware digest differs" >&2; exit 1; }
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Record the exact SEV-SNP GPU launch inputs (GPU-role firmware pin)
+      when:
+        - gpu_pipeline_phase == 'finalize'
+        - (tee_type | default('tdx')) == 'sev-snp'
+      ansible.builtin.command:
+        argv:
+          - python3
+          - "{{ repo_root }}/guest-tools/scripts/snp-launch-contract.py"
+          - --role
+          - gpu
+          - --ovmf
+          - "{{ snp_ovmf_path }}"
+          - --kernel
+          - "{{ final_img_path | splitext | first }}.vmlinuz"
+          - --initrd
+          - "{{ final_img_path | splitext | first }}.initrd"
+          - --cmdline
+          - "{{ final_img_path | splitext | first }}.snp-cmdline.platform"
+          - --tool-lock
+          - "{{ snp_measure_tool_lock | default(repo_root ~ '/guest-tools/requirements/sev-snp-measure.lock.json') }}"
+          - --vcpu-type
+          - "{{ snp_vcpu_type | default('EPYC-v4') }}"
+          - --vmm-type
+          - QEMU
+          # 0x30000: the SEV-SNP GPU guest's signed launch policy (the host launcher's PLATFORM_SNP_POLICY).
+          - --policy
+          - "196608"
+          - --output
+          - "{{ final_img_path | splitext | first }}.snp-launch-contract.json"
+          # A managed build: the contract binds the declared gpu platform tables and the sidecar's token.
+          - --platform-tables
+          - "{{ snp_platform_tables_path | default(repo_root ~ '/guest-tools/snp-platform-tables.26.04.json') }}"
+          # The builder registry verifies the platform tables' two builder records.
+          - --builder-keys
+          - "{{ gpu_builder_keys }}"
+      changed_when: true
+
+    - name: Predict the SEV-SNP launch digest of every active SNP GPU shape
+      when:
+        - gpu_pipeline_phase == 'finalize'
+        - (tee_type | default('tdx')) == 'sev-snp'
+      ansible.builtin.command:
+        argv:
+          - "{{ snp_measure_python | default('python3') }}"
+          - "{{ repo_root }}/guest-tools/scripts/gpu-artifact-workflow.py"
+          - snp-predict
+          - --image
+          - "{{ final_img_path }}"
+          - --kernel
+          - "{{ final_img_path | splitext | first }}.vmlinuz"
+          - --initrd
+          - "{{ final_img_path | splitext | first }}.initrd"
+          - --cmdline
+          - "{{ final_img_path | splitext | first }}.snp-cmdline.platform"
+          - --roothash
+          - "{{ final_img_path }}.roothash"
+          - --ovmf
+          - "{{ snp_ovmf_path }}"
+          - --snp-launch-contract
+          - "{{ final_img_path | splitext | first }}.snp-launch-contract.json"
+          - --processor-model
+          - "{{ snp_processor_model | default('Genoa') }}"
+          - --snp-measure-tool
+          - "{{ snp_measure_tool | default('sev-snp-measure') }}"
+          - --snp-measure-tool-lock
+          - "{{ snp_measure_tool_lock | default(repo_root ~ '/guest-tools/requirements/sev-snp-measure.lock.json') }}"
+          - --launch-environments
+          - "{{ gpu_launch_environments_path }}"
+          - --output
+          - "{{ final_img_path | splitext | first }}.snp-measurements.json"
+      changed_when: true
+
+    - name: Generate signed SEV-SNP GPU provenance v5 from real SNP report evidence
+      when:
+        - gpu_pipeline_phase == 'finalize'
+        - (tee_type | default('tdx')) == 'sev-snp'
+      ansible.builtin.command:
+        argv:
+          - python3
+          - "{{ repo_root }}/guest-tools/scripts/guest-image-provenance.py"
+          - --image
+          - "{{ final_img_path }}"
+          - --predicted-gpu-measurements
+          - "{{ final_img_path | splitext | first }}.snp-measurements.json"
+          - --snp-launch-contract
+          - "{{ final_img_path | splitext | first }}.snp-launch-contract.json"
+          - --gpu-hardware-evidence-dir
+          - "{{ gpu_hardware_evidence_dir }}"
+          - --role
+          - gpu
+          - --provider
+          - bare-metal
+          - --tee-type
+          - sev-snp
+          - --version
+          - "{{ vm_version }}"
+          - --debug-build
+          - "false"
+          - --debug-logging
+          - "false"
+          - --source-manifest-sha256
+          - "{{ gpu_pipeline_source_manifest_sha256 }}"
+          - --source-manifest
+          - "{{ final_img_path | splitext | first }}.source-manifest.json"
+          - --output
+          - "{{ final_img_path | splitext | first }}.provenance.json"
+          - --signature-output
+          - "{{ final_img_path | splitext | first }}.provenance.json.sig"
+          # The provenance is signed only after the reproduction verifies.
+          - --reproduction
+          - "{{ gpu_reproduction_record }}"
+          - --reproduction-signature
+          - "{{ gpu_reproduction_signature }}"
+          - --reproduction-public-key
+          - "{{ gpu_reproduction_public_key }}"
+          - --reproduction-builder-keys
+          - "{{ gpu_builder_keys }}"
+          - --signing-key
+          - "{{ provenance_cosign_key_src }}"
+      changed_when: true
+
+    - name: Write the SEV-SNP GPU artifact and exact sidecar checksums
+      when:
+        - gpu_pipeline_phase == 'finalize'
+        - (tee_type | default('tdx')) == 'sev-snp'
+      ansible.builtin.shell: |
+        set -eu
+        base="{{ final_img_path | splitext | first }}"
+        test -f "${base}.snp-cmdline.platform"
+        test ! -e "${base}.snp-cmdline"
+        test ! -e "${base}.tdx-cmdline"
+        test ! -e "${base}.tdx-cmdline.platform"
+        test ! -e "${base}.tdx-cmdline.miner"
+        test ! -e "${base}.rtmr3.platform"
+        test ! -e "${base}.rtmr3.miner"
+        for path in \
+          "{{ final_img_path }}" \
+          "${base}.vmlinuz" \
+          "${base}.initrd" \
+          "${base}.snp-cmdline.platform" \
+          "${base}.provenance.json" \
+          "${base}.provenance.json.sig"; do
+          sha256sum "$path" | awk '{print $1}' > "${path}.sha256"
+        done
+      args:
+        executable: /bin/bash
+      changed_when: true
+
+# Development only: a checkpoint hit writes and signs its dev build record after the seal.
+- name: Record a checkpoint-resumed development build (build_checkpoint dev)
+  hosts: host
+  gather_facts: false
+  become: true
+  tags: [gpu-provenance]
+  tasks:
+    - name: Write and sign the dev build record of a checkpoint hit
+      when:
+        - (build_checkpoint | default('')) | length > 0
+        - build_checkpoint_hit | bool
+      ansible.builtin.include_role:
+        name: build-checkpoint
+        tasks_from: record-gpu.yml

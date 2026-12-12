@@ -1,0 +1,16 @@
+[Unit]
+Description=Mount the reservation config disk read-only
+Wants=systemd-udev-settle.service
+After=local-fs.target systemd-udevd.service systemd-udev-settle.service chutes-config-volume.service
+Requires=systemd-udevd.service chutes-config-volume.service
+Before=chutes-gpu-mode-gate.service
+FailureAction=poweroff-force
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/chutes-gpu-mount-config
+ExecStop=/bin/umount /run/chutes-gpu/config
+TimeoutStartSec=45
+StandardOutput=journal
+StandardError=journal

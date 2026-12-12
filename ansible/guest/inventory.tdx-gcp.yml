@@ -1,0 +1,30 @@
+---
+# inventory.tdx-gcp.yml: Intel TDX CPU-only guest image for Google Cloud.
+# Use with: ansible-playbook -i inventory.tdx-gcp.yml playbooks/cpu-tee-vm.yml
+#
+# GRUB disk-booted (Google owns the firmware and launch shape); the image's registers are predicted
+# from the sealed disk.
+all:
+  children:
+    vm:
+      hosts:
+    host:
+      hosts:
+        localhost:
+          ansible_connection: local
+
+  vars:
+    ansible_user: "{{ lookup('env', 'USER') }}"
+    cpu_only: true
+    apt_mirror: "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z"
+    tee_type: "tdx"
+    provider: "gcp"
+    attestation_standalone: true
+    build_env: "cpu-gcp-tdx"
+    debug_build: false
+    guest_ssh_keys: []
+    # The measured validator identity (build inputs, never host-supplied).
+    validator_socket_url: "wss://ws.chutes.ai"
+    validator_registry: "registry.chutes.ai"
+    validator: "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+    prime_wait_timeout: 300

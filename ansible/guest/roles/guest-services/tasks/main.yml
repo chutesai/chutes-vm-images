@@ -1,0 +1,9 @@
+- name: Install the guest services
+  ansible.builtin.include_tasks: install-guest-services.yml
+  tags:
+    - guest-services
+
+- name: Install chutes-nvevidence CLI
+  ansible.builtin.include_tasks: install-nvevidence-cli.yml
+  tags:
+    - chutes-nvevidence-cli

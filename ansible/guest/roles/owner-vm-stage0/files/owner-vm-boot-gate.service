@@ -1,0 +1,17 @@
+[Unit]
+Description=Owner VM stage 0: verify the launch claims before networking (bare metal)
+DefaultDependencies=no
+Requires=run-chutes\x2dvm.mount
+After=local-fs.target run-chutes\x2dvm.mount rtmr3-extend.service
+Before=network-pre.target systemd-networkd.service owner-vm-stage0.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=PYTHONPATH=/opt/chutes-owner-vm-stage0:/opt/chutes-vm-guest:/opt/chutes-agent:/opt/chutes-guest-common
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_owner_vm_stage0.service boot-gate
+FailureAction=reboot-force
+
+[Install]
+WantedBy=network-pre.target

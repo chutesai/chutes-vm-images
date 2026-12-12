@@ -1,0 +1,23 @@
+[Unit]
+Description=Reset the GCE vTPM dictionary-attack lockout once per boot
+# Google's vTPM counts every non-orderly reset as an authorization failure (lockout at 3) and the GCE AK
+# has no noDA, so reset the lockout once per boot before any quote. No quote resets it. Ordering only:
+# a failed reset blocks nothing.
+After=tpm2.target
+Before=attestation-service.service chutes-agent.service chutes-vm-guest.service
+# An image without the vTPM device (no GCE vTPM) has nothing to reset: skipped, not failed.
+ConditionPathExists=/dev/tpmrm0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/chutes-vtpm-quote --reset-lockout
+# One TPM command; a hung device is killed and the units after this one start anyway.
+TimeoutStartSec=30
+NoNewPrivileges=yes
+PrivateNetwork=yes
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=chutes-vtpm-lockout-reset
+
+[Install]
+WantedBy=multi-user.target

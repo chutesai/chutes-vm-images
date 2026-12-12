@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "dependentRequired": {
+    "boot0002": [
+      "topology"
+    ],
+    "boot0003": [
+      "topology",
+      "boot0002"
+    ],
+    "boot0004": [
+      "topology",
+      "boot0002"
+    ],
+    "topology": [
+      "boot0002"
+    ]
+  },
+  "description": "The measured content of one machine type's platform events (TD HOB, ACPI, Boot0001, Boot0000), for a disk layout each data disk's firmware option under its own number (pd1 and pd1-detached: Boot0002; pd2: Boot0002 and Boot0003; pd2-attached: Boot0002 and Boot0004), and for an ACPI host variant its variant id; profile_sha256 is the sha256 of its canonical JSON. No qualification or observation key.",
+  "properties": {
+    "acpi_digests": {
+      "items": {
+        "pattern": "^[0-9a-f]{96}$",
+        "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "type": "array"
+    },
+    "acpi_variant": {
+      "description": "an ACPI host variant: a host generation that serves other ACPI tables than the base profile's; the profile is the base profile with other acpi_digests (acpi<n>)",
+      "pattern": "^acpi[0-9]{1,3}$",
+      "type": "string"
+    },
+    "boot0000": {
+      "description": "EFI_LOAD_OPTION bytes",
+      "pattern": "^(?:[0-9a-f]{2})+$",
+      "type": "string"
+    },
+    "boot0001": {
+      "description": "EFI_LOAD_OPTION bytes",
+      "pattern": "^(?:[0-9a-f]{2})+$",
+      "type": "string"
+    },
+    "boot0002": {
+      "description": "EFI_LOAD_OPTION bytes of the data disk's firmware option (Boot0001's device path on NVMe namespace 2)",
+      "pattern": "^(?:[0-9a-f]{2})+$",
+      "type": "string"
+    },
+    "boot0003": {
+      "description": "EFI_LOAD_OPTION bytes of the second data disk's firmware option under Boot0003 (Boot0001's device path on NVMe namespace 3; pd2)",
+      "pattern": "^(?:[0-9a-f]{2})+$",
+      "type": "string"
+    },
+    "boot0004": {
+      "description": "EFI_LOAD_OPTION bytes of the second data disk's firmware option under Boot0004 (Boot0001's device path on NVMe namespace 3; pd2-attached)",
+      "pattern": "^(?:[0-9a-f]{2})+$",
+      "type": "string"
+    },
+    "boot_device_path_prefix": {
+      "description": "Boot0001's device path without its End node",
+      "pattern": "^(?:[0-9a-f]{2})+$",
+      "type": "string"
+    },
+    "boot_disk_interface": {
+      "const": "NVME"
+    },
+    "machine_type": {
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "type": "string"
+    },
+    "profile_id": {
+      "description": "tdx-<machine_type>, then -<acpi_variant> for an ACPI host variant, then -<topology> with a topology",
+      "pattern": "^tdx-[a-z0-9][a-z0-9-]{0,62}$",
+      "type": "string"
+    },
+    "schema": {
+      "const": "chutes.gcp-platform-profile.v1"
+    },
+    "td_hob_digest": {
+      "pattern": "^[0-9a-f]{96}$",
+      "type": "string"
+    },
+    "tee_type": {
+      "const": "tdx"
+    },
+    "topology": {
+      "description": "the disk layout: pdN = the boot disk plus N persistent NVMe data disks attached at create (pd1: one; pd2: an owner VM's owner-os plus one data volume); the boot-order variants pd2-attached (created pd1, the volume attached later) and pd1-detached (created pd2, the volume detached); absent = the boot disk alone",
+      "enum": [
+        "pd1",
+        "pd2",
+        "pd2-attached",
+        "pd1-detached"
+      ]
+    },
+    "uefi_defaults_era": {
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "acpi_digests",
+    "boot0000",
+    "boot0001",
+    "boot_device_path_prefix",
+    "boot_disk_interface",
+    "machine_type",
+    "profile_id",
+    "schema",
+    "td_hob_digest",
+    "tee_type",
+    "uefi_defaults_era"
+  ],
+  "title": "GCP TDX platform profile",
+  "type": "object"
+}

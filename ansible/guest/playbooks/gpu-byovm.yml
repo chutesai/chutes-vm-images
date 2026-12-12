@@ -1,0 +1,19 @@
+---
+# The GPU owner VM: gpu-tee-vm.yml with the owner composition (chutes_byovm), on the locked GPU
+# base and the same sealing pipeline; gpu-artifact-workflow.py build --owner-vm runs it. The owner
+# measures and signs the image with the Chutes CLI; the managed GPU release stages refuse it.
+- name: Build an immutable GPU owner VM through the GPU pipeline
+  ansible.builtin.import_playbook: gpu-tee-vm.yml
+  vars:
+    chutes_byovm: true
+    build_env: gpu-byovm
+    owner_connect: true
+    chutes_provision_workload_only: true
+    gpu_artifact: true
+    cpu_only: false
+    storage_node: false
+    debug_build: false
+    debug_logging: false
+    gpu_debug_console: false
+    gpu_guest_serial_journal: false
+    force_dm_verity: true

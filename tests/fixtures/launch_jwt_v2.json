@@ -1,0 +1,1134 @@
+{
+  "constants": {
+    "DISPATCH_CLAIM_NAMES": [
+      "validator_ss58",
+      "registry",
+      "registry_insecure",
+      "container_repository",
+      "container_manifest_digest",
+      "ref_str",
+      "ports",
+      "job_ports"
+    ],
+    "LAUNCH_JWT_AUD": "chutes-launch",
+    "LAUNCH_JWT_PURPOSE": "launch",
+    "LAUNCH_JWT_TYP": "chutes-launch+jwt",
+    "REF_STR_PATTERN": "^[a-z][a-z0-9_]*:[a-z][a-z0-9_]*$"
+  },
+  "inputs": {
+    "exp": 2000000000,
+    "hs256_default_key": "launch-secret",
+    "iat": 1790000000,
+    "managed_control_base_url": "https://control.chutes.ai",
+    "private_key_pem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgCzR/ovtDhuEsuPul\nLzDtWo5FxnUp8yvQqFYk6kcBDdmhRANCAAR+hpMEI6Q4S05j5jI+V9Va2VACa2VR\nhcIh0RW1ujs+C2PfGWflTuS/fV+MNvXr1Nrce2IU3eRx062/RcxbjI11\n-----END PRIVATE KEY-----\n",
+    "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEfoaTBCOkOEtOY+YyPlfVWtlQAmtl\nUYXCIdEVtbo7Pgtj3xln5U7kv31fjDb169Ta3HtiFN3kcdOtv0XMW4yNdQ==\n-----END PUBLIC KEY-----\n",
+    "registry": "registry.chutes.ai",
+    "registry_insecure": false,
+    "validator_ss58": "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+  },
+  "isolation_vectors": {
+    "cpu_cord_isolated": {
+      "claims": {
+        "aud": "chutes-launch",
+        "chute_id": "chute-fixture-0001",
+        "code_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "compute_type": "cpu",
+        "container_manifest_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "container_repository": "user/chute-image",
+        "custody_context": {
+          "generation": 1
+        },
+        "default_volume_id": "volume-fixture-0001",
+        "disk_gb": 10,
+        "egress": false,
+        "egress_policy": {
+          "allow_external_egress": false,
+          "version": "native-egress-v2",
+          "workload_class": "cord"
+        },
+        "enrollment_generation": 1,
+        "env_key": "0123456789abcdef0123456789abcdef",
+        "env_type": "tee",
+        "exp": 2000000000,
+        "iat": 1790000000,
+        "instance_id": null,
+        "isolated_netuid": 120,
+        "iss": "chutes",
+        "job_ports": [],
+        "lock_modules": false,
+        "management_mode": "platform",
+        "member_volume": null,
+        "mount_declarations": [],
+        "owner_ssh_public_key": null,
+        "permissions": [
+          "storage_session:exchange"
+        ],
+        "placement_generation": 1,
+        "ports": {
+          "attestation": 8002,
+          "logging": 8001,
+          "primary": 8000
+        },
+        "purpose": "launch",
+        "ref_str": "app:chute",
+        "registry": "registry.chutes.ai",
+        "registry_insecure": false,
+        "runtime_policy": {
+          "application": {
+            "cpu_millis": 4000,
+            "memory_bytes": 17179869184,
+            "writable_bytes": 107374182400
+          },
+          "guest": {
+            "control_vcpus": 1,
+            "memory_bytes": 25769803776,
+            "vcpus": 8
+          },
+          "logs": {
+            "raw_capture_bytes": 209715200,
+            "retained_segments": 5,
+            "segment_bytes": 209715200
+          },
+          "runtime": {
+            "ipc_lock": false,
+            "pids_limit": 4096,
+            "shm_bytes": 17179869184,
+            "swap_bytes": 0
+          },
+          "scratch": {
+            "cache_bytes": 21474836480,
+            "capacity_bytes": 1099511627776,
+            "control_reserve_bytes": 1073741824,
+            "control_reserve_inodes": 4096,
+            "image_store_bytes": 1073741824,
+            "inode_allocation": "proportional-v1",
+            "logs_bytes": 1258291200,
+            "workload_bytes": 107374182400
+          },
+          "version": "native-runtime-v1"
+        },
+        "runtime_policy_sha256": "8e5db4388e13bfda5ad935a7e082eeb5182a0f12a3de7b0c283bdc9c2adeb73c",
+        "server_id": "cpu-server-fixture-0001",
+        "ssh_enabled": false,
+        "storage_mode": "chutefs_default",
+        "storage_session_exchange_allowed": true,
+        "sub": "config-cpu-cord-isolated-0001",
+        "url": "https://control.chutes.ai/instances/launch_config/config-cpu-cord-isolated-0001",
+        "user_id": "user-fixture-0001",
+        "validator_ss58": "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+      },
+      "config": {
+        "chute_id": "chute-fixture-0001",
+        "code_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "compute_type": "cpu",
+        "config_id": "config-cpu-cord-isolated-0001",
+        "container_manifest_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "container_repository": "user/chute-image",
+        "custody_context": {
+          "generation": 1
+        },
+        "default_volume_id": "volume-fixture-0001",
+        "egress_policy": {
+          "allow_external_egress": false,
+          "version": "native-egress-v2",
+          "workload_class": "cord"
+        },
+        "enrollment_generation": 1,
+        "env_key": "0123456789abcdef0123456789abcdef",
+        "env_type": "tee",
+        "gpu_management_mode": null,
+        "gpu_workload_lease_id": null,
+        "isolated_netuid": 120,
+        "job_id": null,
+        "member_volume_id": null,
+        "mount_declarations": [],
+        "owner_ssh_public_key": null,
+        "placement_generation": 1,
+        "runtime_policy": {
+          "application": {
+            "cpu_millis": 4000,
+            "memory_bytes": 17179869184,
+            "writable_bytes": 107374182400
+          },
+          "guest": {
+            "control_vcpus": 1,
+            "memory_bytes": 25769803776,
+            "vcpus": 8
+          },
+          "logs": {
+            "raw_capture_bytes": 209715200,
+            "retained_segments": 5,
+            "segment_bytes": 209715200
+          },
+          "runtime": {
+            "ipc_lock": false,
+            "pids_limit": 4096,
+            "shm_bytes": 17179869184,
+            "swap_bytes": 0
+          },
+          "scratch": {
+            "cache_bytes": 21474836480,
+            "capacity_bytes": 1099511627776,
+            "control_reserve_bytes": 1073741824,
+            "control_reserve_inodes": 4096,
+            "image_store_bytes": 1073741824,
+            "inode_allocation": "proportional-v1",
+            "logs_bytes": 1258291200,
+            "workload_bytes": 107374182400
+          },
+          "version": "native-runtime-v1"
+        },
+        "runtime_policy_sha256": "8e5db4388e13bfda5ad935a7e082eeb5182a0f12a3de7b0c283bdc9c2adeb73c",
+        "server_id": "cpu-server-fixture-0001",
+        "ssh_enabled": false,
+        "storage_mode": "chutefs_default",
+        "storage_session_exchange_allowed": true,
+        "user_id": "user-fixture-0001"
+      },
+      "deploy_body": {
+        "chute_id": "chute-fixture-0001",
+        "chutes_version": "0.6.10",
+        "compute_type": "cpu",
+        "config_id": "config-cpu-cord-isolated-0001",
+        "disk_gb": 10,
+        "image": "user/chute-image:1.0.0",
+        "image_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "job_ports": [],
+        "ports": {
+          "attestation": 8002,
+          "logging": 8001,
+          "primary": 8000
+        },
+        "ref_str": "app:chute",
+        "registry": "registry.chutes.ai",
+        "registry_insecure": false,
+        "tee": true,
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImNodXRlcy1sYXVuY2grand0In0.eyJzdWIiOiJjb25maWctY3B1LWNvcmQtaXNvbGF0ZWQtMDAwMSIsImNodXRlX2lkIjoiY2h1dGUtZml4dHVyZS0wMDAxIiwidXJsIjoiaHR0cHM6Ly9jb250cm9sLmNodXRlcy5haS9pbnN0YW5jZXMvbGF1bmNoX2NvbmZpZy9jb25maWctY3B1LWNvcmQtaXNvbGF0ZWQtMDAwMSIsImVudl9rZXkiOiIwMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsImlzcyI6ImNodXRlcyIsInB1cnBvc2UiOiJsYXVuY2giLCJhdWQiOiJjaHV0ZXMtbGF1bmNoIiwiZWdyZXNzIjpmYWxzZSwibG9ja19tb2R1bGVzIjpmYWxzZSwiZW52X3R5cGUiOiJ0ZWUiLCJ1c2VyX2lkIjoidXNlci1maXh0dXJlLTAwMDEiLCJjb21wdXRlX3R5cGUiOiJjcHUiLCJtYW5hZ2VtZW50X21vZGUiOiJwbGF0Zm9ybSIsInNlcnZlcl9pZCI6ImNwdS1zZXJ2ZXItZml4dHVyZS0wMDAxIiwiaW5zdGFuY2VfaWQiOm51bGwsImRlZmF1bHRfdm9sdW1lX2lkIjoidm9sdW1lLWZpeHR1cmUtMDAwMSIsInN0b3JhZ2VfbW9kZSI6ImNodXRlZnNfZGVmYXVsdCIsIm1lbWJlcl92b2x1bWUiOm51bGwsInN0b3JhZ2Vfc2Vzc2lvbl9leGNoYW5nZV9hbGxvd2VkIjp0cnVlLCJwZXJtaXNzaW9ucyI6WyJzdG9yYWdlX3Nlc3Npb246ZXhjaGFuZ2UiXSwiZW5yb2xsbWVudF9nZW5lcmF0aW9uIjoxLCJwbGFjZW1lbnRfZ2VuZXJhdGlvbiI6MSwiZWdyZXNzX3BvbGljeSI6eyJ2ZXJzaW9uIjoibmF0aXZlLWVncmVzcy12MiIsImFsbG93X2V4dGVybmFsX2VncmVzcyI6ZmFsc2UsIndvcmtsb2FkX2NsYXNzIjoiY29yZCJ9LCJjdXN0b2R5X2NvbnRleHQiOnsiZ2VuZXJhdGlvbiI6MX0sImNvZGVfc2hhMjU2IjoiY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjYyIsIm1vdW50X2RlY2xhcmF0aW9ucyI6W10sImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInJ1bnRpbWVfcG9saWN5Ijp7InZlcnNpb24iOiJuYXRpdmUtcnVudGltZS12MSIsImFwcGxpY2F0aW9uIjp7ImNwdV9taWxsaXMiOjQwMDAsIm1lbW9yeV9ieXRlcyI6MTcxNzk4NjkxODQsIndyaXRhYmxlX2J5dGVzIjoxMDczNzQxODI0MDB9LCJndWVzdCI6eyJ2Y3B1cyI6OCwibWVtb3J5X2J5dGVzIjoyNTc2OTgwMzc3NiwiY29udHJvbF92Y3B1cyI6MX0sInNjcmF0Y2giOnsiY2FwYWNpdHlfYnl0ZXMiOjEwOTk1MTE2Mjc3NzYsIndvcmtsb2FkX2J5dGVzIjoxMDczNzQxODI0MDAsImNhY2hlX2J5dGVzIjoyMTQ3NDgzNjQ4MCwiaW1hZ2Vfc3RvcmVfYnl0ZXMiOjEwNzM3NDE4MjQsImxvZ3NfYnl0ZXMiOjEyNTgyOTEyMDAsImNvbnRyb2xfcmVzZXJ2ZV9ieXRlcyI6MTA3Mzc0MTgyNCwiY29udHJvbF9yZXNlcnZlX2lub2RlcyI6NDA5NiwiaW5vZGVfYWxsb2NhdGlvbiI6InByb3BvcnRpb25hbC12MSJ9LCJydW50aW1lIjp7InNobV9ieXRlcyI6MTcxNzk4NjkxODQsInBpZHNfbGltaXQiOjQwOTYsInN3YXBfYnl0ZXMiOjAsImlwY19sb2NrIjpmYWxzZX0sImxvZ3MiOnsic2VnbWVudF9ieXRlcyI6MjA5NzE1MjAwLCJyZXRhaW5lZF9zZWdtZW50cyI6NSwicmF3X2NhcHR1cmVfYnl0ZXMiOjIwOTcxNTIwMH19LCJydW50aW1lX3BvbGljeV9zaGEyNTYiOiI4ZTVkYjQzODhlMTNiZmRhNWFkOTM1YTdlMDgyZWViNTE4MmEwZjEyYTNkZTdiMGMyODNiZGM5YzJhZGViNzNjIiwic3NoX2VuYWJsZWQiOmZhbHNlLCJvd25lcl9zc2hfcHVibGljX2tleSI6bnVsbCwidmFsaWRhdG9yX3NzNTgiOiI1RHQ3SFo3WnB3NERwcFB4Rk03S2UzQ203c0RBV2hzWlhtTTVaQW1FN2RTVkpiY1EiLCJyZWdpc3RyeSI6InJlZ2lzdHJ5LmNodXRlcy5haSIsInJlZ2lzdHJ5X2luc2VjdXJlIjpmYWxzZSwiY29udGFpbmVyX3JlcG9zaXRvcnkiOiJ1c2VyL2NodXRlLWltYWdlIiwicmVmX3N0ciI6ImFwcDpjaHV0ZSIsInBvcnRzIjp7InByaW1hcnkiOjgwMDAsImxvZ2dpbmciOjgwMDEsImF0dGVzdGF0aW9uIjo4MDAyfSwiam9iX3BvcnRzIjpbXSwiaXNvbGF0ZWRfbmV0dWlkIjoxMjAsImRpc2tfZ2IiOjEwLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MjAwMDAwMDAwMH0.ZNbzgJw7_iSRZ8SsvnlzVoXdz1G7fOvPDp0FAh48YPOauHyQ_sh3HmHeZ-hzKkpjspqfnLWlBxEi9zPHToK5DQ",
+        "validator": "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+      },
+      "dispatch": {
+        "container_manifest_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "container_repository": "user/chute-image",
+        "job_ports": [],
+        "ports": {
+          "attestation": 8002,
+          "logging": 8001,
+          "primary": 8000
+        },
+        "ref_str": "app:chute",
+        "registry": "registry.chutes.ai",
+        "registry_insecure": false,
+        "validator_ss58": "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+      },
+      "header": {
+        "alg": "ES256",
+        "typ": "chutes-launch+jwt"
+      },
+      "policy": {
+        "disk_gb": 10,
+        "egress": false,
+        "lock_modules": false
+      },
+      "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImNodXRlcy1sYXVuY2grand0In0.eyJzdWIiOiJjb25maWctY3B1LWNvcmQtaXNvbGF0ZWQtMDAwMSIsImNodXRlX2lkIjoiY2h1dGUtZml4dHVyZS0wMDAxIiwidXJsIjoiaHR0cHM6Ly9jb250cm9sLmNodXRlcy5haS9pbnN0YW5jZXMvbGF1bmNoX2NvbmZpZy9jb25maWctY3B1LWNvcmQtaXNvbGF0ZWQtMDAwMSIsImVudl9rZXkiOiIwMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsImlzcyI6ImNodXRlcyIsInB1cnBvc2UiOiJsYXVuY2giLCJhdWQiOiJjaHV0ZXMtbGF1bmNoIiwiZWdyZXNzIjpmYWxzZSwibG9ja19tb2R1bGVzIjpmYWxzZSwiZW52X3R5cGUiOiJ0ZWUiLCJ1c2VyX2lkIjoidXNlci1maXh0dXJlLTAwMDEiLCJjb21wdXRlX3R5cGUiOiJjcHUiLCJtYW5hZ2VtZW50X21vZGUiOiJwbGF0Zm9ybSIsInNlcnZlcl9pZCI6ImNwdS1zZXJ2ZXItZml4dHVyZS0wMDAxIiwiaW5zdGFuY2VfaWQiOm51bGwsImRlZmF1bHRfdm9sdW1lX2lkIjoidm9sdW1lLWZpeHR1cmUtMDAwMSIsInN0b3JhZ2VfbW9kZSI6ImNodXRlZnNfZGVmYXVsdCIsIm1lbWJlcl92b2x1bWUiOm51bGwsInN0b3JhZ2Vfc2Vzc2lvbl9leGNoYW5nZV9hbGxvd2VkIjp0cnVlLCJwZXJtaXNzaW9ucyI6WyJzdG9yYWdlX3Nlc3Npb246ZXhjaGFuZ2UiXSwiZW5yb2xsbWVudF9nZW5lcmF0aW9uIjoxLCJwbGFjZW1lbnRfZ2VuZXJhdGlvbiI6MSwiZWdyZXNzX3BvbGljeSI6eyJ2ZXJzaW9uIjoibmF0aXZlLWVncmVzcy12MiIsImFsbG93X2V4dGVybmFsX2VncmVzcyI6ZmFsc2UsIndvcmtsb2FkX2NsYXNzIjoiY29yZCJ9LCJjdXN0b2R5X2NvbnRleHQiOnsiZ2VuZXJhdGlvbiI6MX0sImNvZGVfc2hhMjU2IjoiY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjYyIsIm1vdW50X2RlY2xhcmF0aW9ucyI6W10sImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInJ1bnRpbWVfcG9saWN5Ijp7InZlcnNpb24iOiJuYXRpdmUtcnVudGltZS12MSIsImFwcGxpY2F0aW9uIjp7ImNwdV9taWxsaXMiOjQwMDAsIm1lbW9yeV9ieXRlcyI6MTcxNzk4NjkxODQsIndyaXRhYmxlX2J5dGVzIjoxMDczNzQxODI0MDB9LCJndWVzdCI6eyJ2Y3B1cyI6OCwibWVtb3J5X2J5dGVzIjoyNTc2OTgwMzc3NiwiY29udHJvbF92Y3B1cyI6MX0sInNjcmF0Y2giOnsiY2FwYWNpdHlfYnl0ZXMiOjEwOTk1MTE2Mjc3NzYsIndvcmtsb2FkX2J5dGVzIjoxMDczNzQxODI0MDAsImNhY2hlX2J5dGVzIjoyMTQ3NDgzNjQ4MCwiaW1hZ2Vfc3RvcmVfYnl0ZXMiOjEwNzM3NDE4MjQsImxvZ3NfYnl0ZXMiOjEyNTgyOTEyMDAsImNvbnRyb2xfcmVzZXJ2ZV9ieXRlcyI6MTA3Mzc0MTgyNCwiY29udHJvbF9yZXNlcnZlX2lub2RlcyI6NDA5NiwiaW5vZGVfYWxsb2NhdGlvbiI6InByb3BvcnRpb25hbC12MSJ9LCJydW50aW1lIjp7InNobV9ieXRlcyI6MTcxNzk4NjkxODQsInBpZHNfbGltaXQiOjQwOTYsInN3YXBfYnl0ZXMiOjAsImlwY19sb2NrIjpmYWxzZX0sImxvZ3MiOnsic2VnbWVudF9ieXRlcyI6MjA5NzE1MjAwLCJyZXRhaW5lZF9zZWdtZW50cyI6NSwicmF3X2NhcHR1cmVfYnl0ZXMiOjIwOTcxNTIwMH19LCJydW50aW1lX3BvbGljeV9zaGEyNTYiOiI4ZTVkYjQzODhlMTNiZmRhNWFkOTM1YTdlMDgyZWViNTE4MmEwZjEyYTNkZTdiMGMyODNiZGM5YzJhZGViNzNjIiwic3NoX2VuYWJsZWQiOmZhbHNlLCJvd25lcl9zc2hfcHVibGljX2tleSI6bnVsbCwidmFsaWRhdG9yX3NzNTgiOiI1RHQ3SFo3WnB3NERwcFB4Rk03S2UzQ203c0RBV2hzWlhtTTVaQW1FN2RTVkpiY1EiLCJyZWdpc3RyeSI6InJlZ2lzdHJ5LmNodXRlcy5haSIsInJlZ2lzdHJ5X2luc2VjdXJlIjpmYWxzZSwiY29udGFpbmVyX3JlcG9zaXRvcnkiOiJ1c2VyL2NodXRlLWltYWdlIiwicmVmX3N0ciI6ImFwcDpjaHV0ZSIsInBvcnRzIjp7InByaW1hcnkiOjgwMDAsImxvZ2dpbmciOjgwMDEsImF0dGVzdGF0aW9uIjo4MDAyfSwiam9iX3BvcnRzIjpbXSwiaXNvbGF0ZWRfbmV0dWlkIjoxMjAsImRpc2tfZ2IiOjEwLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MjAwMDAwMDAwMH0.ZNbzgJw7_iSRZ8SsvnlzVoXdz1G7fOvPDp0FAh48YPOauHyQ_sh3HmHeZ-hzKkpjspqfnLWlBxEi9zPHToK5DQ"
+    }
+  },
+  "member_volume_vectors": {
+    "cpu_job_member": {
+      "claims": {
+        "aud": "chutes-launch",
+        "chute_id": "chute-fixture-0001",
+        "code_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "compute_type": "cpu",
+        "container_manifest_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "container_repository": "user/chute-image",
+        "custody_context": {
+          "generation": 1
+        },
+        "default_volume_id": null,
+        "disk_gb": 10,
+        "egress": true,
+        "egress_policy": {
+          "allow_external_egress": true,
+          "version": "native-egress-v2",
+          "workload_class": "job"
+        },
+        "enrollment_generation": 1,
+        "env_key": "0123456789abcdef0123456789abcdef",
+        "env_type": "tee",
+        "exp": 2000000000,
+        "iat": 1790000000,
+        "instance_id": null,
+        "iss": "chutes",
+        "job_id": "job-fixture-0001",
+        "job_ports": [
+          {
+            "port": 8888,
+            "proto": "tcp"
+          },
+          {
+            "port": 9999,
+            "proto": "udp"
+          }
+        ],
+        "lock_modules": false,
+        "management_mode": "platform",
+        "member_volume": {
+          "profile_id": "gcp-member-pd-v1",
+          "storage_uuid": "5b0b6c47-0d0c-4e0a-9d6a-3a2b2e4c1f00"
+        },
+        "mount_declarations": [],
+        "owner_ssh_public_key": null,
+        "permissions": [],
+        "placement_generation": 1,
+        "ports": {
+          "attestation": 8002,
+          "logging": 8001,
+          "primary": 8000
+        },
+        "purpose": "launch",
+        "ref_str": "app:chute",
+        "registry": "registry.chutes.ai",
+        "registry_insecure": false,
+        "runtime_policy": {
+          "application": {
+            "cpu_millis": 4000,
+            "memory_bytes": 17179869184,
+            "writable_bytes": 107374182400
+          },
+          "guest": {
+            "control_vcpus": 1,
+            "memory_bytes": 25769803776,
+            "vcpus": 8
+          },
+          "logs": {
+            "raw_capture_bytes": 209715200,
+            "retained_segments": 5,
+            "segment_bytes": 209715200
+          },
+          "runtime": {
+            "ipc_lock": false,
+            "pids_limit": 4096,
+            "shm_bytes": 17179869184,
+            "swap_bytes": 0
+          },
+          "scratch": {
+            "cache_bytes": 21474836480,
+            "capacity_bytes": 1099511627776,
+            "control_reserve_bytes": 1073741824,
+            "control_reserve_inodes": 4096,
+            "image_store_bytes": 1073741824,
+            "inode_allocation": "proportional-v1",
+            "logs_bytes": 1258291200,
+            "workload_bytes": 107374182400
+          },
+          "version": "native-runtime-v1"
+        },
+        "runtime_policy_sha256": "8e5db4388e13bfda5ad935a7e082eeb5182a0f12a3de7b0c283bdc9c2adeb73c",
+        "server_id": "cpu-server-fixture-0001",
+        "ssh_enabled": false,
+        "storage_mode": "member_volume",
+        "storage_session_exchange_allowed": false,
+        "sub": "config-cpu-job-member-0001",
+        "url": "https://control.chutes.ai/instances/launch_config/config-cpu-job-member-0001",
+        "user_id": "user-fixture-0001",
+        "validator_ss58": "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+      },
+      "config": {
+        "chute_id": "chute-fixture-0001",
+        "code_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "compute_type": "cpu",
+        "config_id": "config-cpu-job-member-0001",
+        "container_manifest_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "container_repository": "user/chute-image",
+        "custody_context": {
+          "generation": 1
+        },
+        "default_volume_id": null,
+        "egress_policy": {
+          "allow_external_egress": true,
+          "version": "native-egress-v2",
+          "workload_class": "job"
+        },
+        "enrollment_generation": 1,
+        "env_key": "0123456789abcdef0123456789abcdef",
+        "env_type": "tee",
+        "gpu_management_mode": null,
+        "gpu_workload_lease_id": null,
+        "job_id": "job-fixture-0001",
+        "member_volume_id": "5b0b6c47-0d0c-4e0a-9d6a-3a2b2e4c1f00",
+        "mount_declarations": [],
+        "owner_ssh_public_key": null,
+        "placement_generation": 1,
+        "runtime_policy": {
+          "application": {
+            "cpu_millis": 4000,
+            "memory_bytes": 17179869184,
+            "writable_bytes": 107374182400
+          },
+          "guest": {
+            "control_vcpus": 1,
+            "memory_bytes": 25769803776,
+            "vcpus": 8
+          },
+          "logs": {
+            "raw_capture_bytes": 209715200,
+            "retained_segments": 5,
+            "segment_bytes": 209715200
+          },
+          "runtime": {
+            "ipc_lock": false,
+            "pids_limit": 4096,
+            "shm_bytes": 17179869184,
+            "swap_bytes": 0
+          },
+          "scratch": {
+            "cache_bytes": 21474836480,
+            "capacity_bytes": 1099511627776,
+            "control_reserve_bytes": 1073741824,
+            "control_reserve_inodes": 4096,
+            "image_store_bytes": 1073741824,
+            "inode_allocation": "proportional-v1",
+            "logs_bytes": 1258291200,
+            "workload_bytes": 107374182400
+          },
+          "version": "native-runtime-v1"
+        },
+        "runtime_policy_sha256": "8e5db4388e13bfda5ad935a7e082eeb5182a0f12a3de7b0c283bdc9c2adeb73c",
+        "server_id": "cpu-server-fixture-0001",
+        "ssh_enabled": false,
+        "storage_mode": "member_volume",
+        "storage_session_exchange_allowed": false,
+        "user_id": "user-fixture-0001"
+      },
+      "deploy_body": {
+        "chute_id": "chute-fixture-0001",
+        "chutes_version": "0.6.10",
+        "compute_type": "cpu",
+        "config_id": "config-cpu-job-member-0001",
+        "disk_gb": 10,
+        "image": "user/chute-image:1.0.0",
+        "image_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "job_ports": [
+          {
+            "port": 8888,
+            "proto": "tcp"
+          },
+          {
+            "port": 9999,
+            "proto": "udp"
+          }
+        ],
+        "ports": {
+          "attestation": 8002,
+          "logging": 8001,
+          "primary": 8000
+        },
+        "ref_str": "app:chute",
+        "registry": "registry.chutes.ai",
+        "registry_insecure": false,
+        "tee": true,
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImNodXRlcy1sYXVuY2grand0In0.eyJzdWIiOiJjb25maWctY3B1LWpvYi1tZW1iZXItMDAwMSIsImNodXRlX2lkIjoiY2h1dGUtZml4dHVyZS0wMDAxIiwidXJsIjoiaHR0cHM6Ly9jb250cm9sLmNodXRlcy5haS9pbnN0YW5jZXMvbGF1bmNoX2NvbmZpZy9jb25maWctY3B1LWpvYi1tZW1iZXItMDAwMSIsImVudl9rZXkiOiIwMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsImlzcyI6ImNodXRlcyIsInB1cnBvc2UiOiJsYXVuY2giLCJhdWQiOiJjaHV0ZXMtbGF1bmNoIiwiZWdyZXNzIjp0cnVlLCJsb2NrX21vZHVsZXMiOmZhbHNlLCJlbnZfdHlwZSI6InRlZSIsInVzZXJfaWQiOiJ1c2VyLWZpeHR1cmUtMDAwMSIsImNvbXB1dGVfdHlwZSI6ImNwdSIsIm1hbmFnZW1lbnRfbW9kZSI6InBsYXRmb3JtIiwic2VydmVyX2lkIjoiY3B1LXNlcnZlci1maXh0dXJlLTAwMDEiLCJpbnN0YW5jZV9pZCI6bnVsbCwiZGVmYXVsdF92b2x1bWVfaWQiOm51bGwsInN0b3JhZ2VfbW9kZSI6Im1lbWJlcl92b2x1bWUiLCJtZW1iZXJfdm9sdW1lIjp7InN0b3JhZ2VfdXVpZCI6IjViMGI2YzQ3LTBkMGMtNGUwYS05ZDZhLTNhMmIyZTRjMWYwMCIsInByb2ZpbGVfaWQiOiJnY3AtbWVtYmVyLXBkLXYxIn0sInN0b3JhZ2Vfc2Vzc2lvbl9leGNoYW5nZV9hbGxvd2VkIjpmYWxzZSwicGVybWlzc2lvbnMiOltdLCJlbnJvbGxtZW50X2dlbmVyYXRpb24iOjEsInBsYWNlbWVudF9nZW5lcmF0aW9uIjoxLCJlZ3Jlc3NfcG9saWN5Ijp7InZlcnNpb24iOiJuYXRpdmUtZWdyZXNzLXYyIiwiYWxsb3dfZXh0ZXJuYWxfZWdyZXNzIjp0cnVlLCJ3b3JrbG9hZF9jbGFzcyI6ImpvYiJ9LCJjdXN0b2R5X2NvbnRleHQiOnsiZ2VuZXJhdGlvbiI6MX0sImNvZGVfc2hhMjU2IjoiY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjYyIsIm1vdW50X2RlY2xhcmF0aW9ucyI6W10sImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInJ1bnRpbWVfcG9saWN5Ijp7InZlcnNpb24iOiJuYXRpdmUtcnVudGltZS12MSIsImFwcGxpY2F0aW9uIjp7ImNwdV9taWxsaXMiOjQwMDAsIm1lbW9yeV9ieXRlcyI6MTcxNzk4NjkxODQsIndyaXRhYmxlX2J5dGVzIjoxMDczNzQxODI0MDB9LCJndWVzdCI6eyJ2Y3B1cyI6OCwibWVtb3J5X2J5dGVzIjoyNTc2OTgwMzc3NiwiY29udHJvbF92Y3B1cyI6MX0sInNjcmF0Y2giOnsiY2FwYWNpdHlfYnl0ZXMiOjEwOTk1MTE2Mjc3NzYsIndvcmtsb2FkX2J5dGVzIjoxMDczNzQxODI0MDAsImNhY2hlX2J5dGVzIjoyMTQ3NDgzNjQ4MCwiaW1hZ2Vfc3RvcmVfYnl0ZXMiOjEwNzM3NDE4MjQsImxvZ3NfYnl0ZXMiOjEyNTgyOTEyMDAsImNvbnRyb2xfcmVzZXJ2ZV9ieXRlcyI6MTA3Mzc0MTgyNCwiY29udHJvbF9yZXNlcnZlX2lub2RlcyI6NDA5NiwiaW5vZGVfYWxsb2NhdGlvbiI6InByb3BvcnRpb25hbC12MSJ9LCJydW50aW1lIjp7InNobV9ieXRlcyI6MTcxNzk4NjkxODQsInBpZHNfbGltaXQiOjQwOTYsInN3YXBfYnl0ZXMiOjAsImlwY19sb2NrIjpmYWxzZX0sImxvZ3MiOnsic2VnbWVudF9ieXRlcyI6MjA5NzE1MjAwLCJyZXRhaW5lZF9zZWdtZW50cyI6NSwicmF3X2NhcHR1cmVfYnl0ZXMiOjIwOTcxNTIwMH19LCJydW50aW1lX3BvbGljeV9zaGEyNTYiOiI4ZTVkYjQzODhlMTNiZmRhNWFkOTM1YTdlMDgyZWViNTE4MmEwZjEyYTNkZTdiMGMyODNiZGM5YzJhZGViNzNjIiwic3NoX2VuYWJsZWQiOmZhbHNlLCJvd25lcl9zc2hfcHVibGljX2tleSI6bnVsbCwidmFsaWRhdG9yX3NzNTgiOiI1RHQ3SFo3WnB3NERwcFB4Rk03S2UzQ203c0RBV2hzWlhtTTVaQW1FN2RTVkpiY1EiLCJyZWdpc3RyeSI6InJlZ2lzdHJ5LmNodXRlcy5haSIsInJlZ2lzdHJ5X2luc2VjdXJlIjpmYWxzZSwiY29udGFpbmVyX3JlcG9zaXRvcnkiOiJ1c2VyL2NodXRlLWltYWdlIiwicmVmX3N0ciI6ImFwcDpjaHV0ZSIsInBvcnRzIjp7InByaW1hcnkiOjgwMDAsImxvZ2dpbmciOjgwMDEsImF0dGVzdGF0aW9uIjo4MDAyfSwiam9iX3BvcnRzIjpbeyJwb3J0Ijo4ODg4LCJwcm90byI6InRjcCJ9LHsicG9ydCI6OTk5OSwicHJvdG8iOiJ1ZHAifV0sImpvYl9pZCI6ImpvYi1maXh0dXJlLTAwMDEiLCJkaXNrX2diIjoxMCwiaWF0IjoxNzkwMDAwMDAwLCJleHAiOjIwMDAwMDAwMDB9.O94CCS7ANHUQRCLeiZXtO8geH2gmR31o7aBAhw4s7czcLzZd9Q_lRSznV4JQGIn-8r9oX0Lb76kwzU7uZm6c_g",
+        "validator": "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+      },
+      "dispatch": {
+        "container_manifest_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "container_repository": "user/chute-image",
+        "job_ports": [
+          {
+            "port": 8888,
+            "proto": "tcp"
+          },
+          {
+            "port": 9999,
+            "proto": "udp"
+          }
+        ],
+        "ports": {
+          "attestation": 8002,
+          "logging": 8001,
+          "primary": 8000
+        },
+        "ref_str": "app:chute",
+        "registry": "registry.chutes.ai",
+        "registry_insecure": false,
+        "validator_ss58": "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+      },
+      "header": {
+        "alg": "ES256",
+        "typ": "chutes-launch+jwt"
+      },
+      "policy": {
+        "disk_gb": 10,
+        "egress": true,
+        "lock_modules": false
+      },
+      "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImNodXRlcy1sYXVuY2grand0In0.eyJzdWIiOiJjb25maWctY3B1LWpvYi1tZW1iZXItMDAwMSIsImNodXRlX2lkIjoiY2h1dGUtZml4dHVyZS0wMDAxIiwidXJsIjoiaHR0cHM6Ly9jb250cm9sLmNodXRlcy5haS9pbnN0YW5jZXMvbGF1bmNoX2NvbmZpZy9jb25maWctY3B1LWpvYi1tZW1iZXItMDAwMSIsImVudl9rZXkiOiIwMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsImlzcyI6ImNodXRlcyIsInB1cnBvc2UiOiJsYXVuY2giLCJhdWQiOiJjaHV0ZXMtbGF1bmNoIiwiZWdyZXNzIjp0cnVlLCJsb2NrX21vZHVsZXMiOmZhbHNlLCJlbnZfdHlwZSI6InRlZSIsInVzZXJfaWQiOiJ1c2VyLWZpeHR1cmUtMDAwMSIsImNvbXB1dGVfdHlwZSI6ImNwdSIsIm1hbmFnZW1lbnRfbW9kZSI6InBsYXRmb3JtIiwic2VydmVyX2lkIjoiY3B1LXNlcnZlci1maXh0dXJlLTAwMDEiLCJpbnN0YW5jZV9pZCI6bnVsbCwiZGVmYXVsdF92b2x1bWVfaWQiOm51bGwsInN0b3JhZ2VfbW9kZSI6Im1lbWJlcl92b2x1bWUiLCJtZW1iZXJfdm9sdW1lIjp7InN0b3JhZ2VfdXVpZCI6IjViMGI2YzQ3LTBkMGMtNGUwYS05ZDZhLTNhMmIyZTRjMWYwMCIsInByb2ZpbGVfaWQiOiJnY3AtbWVtYmVyLXBkLXYxIn0sInN0b3JhZ2Vfc2Vzc2lvbl9leGNoYW5nZV9hbGxvd2VkIjpmYWxzZSwicGVybWlzc2lvbnMiOltdLCJlbnJvbGxtZW50X2dlbmVyYXRpb24iOjEsInBsYWNlbWVudF9nZW5lcmF0aW9uIjoxLCJlZ3Jlc3NfcG9saWN5Ijp7InZlcnNpb24iOiJuYXRpdmUtZWdyZXNzLXYyIiwiYWxsb3dfZXh0ZXJuYWxfZWdyZXNzIjp0cnVlLCJ3b3JrbG9hZF9jbGFzcyI6ImpvYiJ9LCJjdXN0b2R5X2NvbnRleHQiOnsiZ2VuZXJhdGlvbiI6MX0sImNvZGVfc2hhMjU2IjoiY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjYyIsIm1vdW50X2RlY2xhcmF0aW9ucyI6W10sImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInJ1bnRpbWVfcG9saWN5Ijp7InZlcnNpb24iOiJuYXRpdmUtcnVudGltZS12MSIsImFwcGxpY2F0aW9uIjp7ImNwdV9taWxsaXMiOjQwMDAsIm1lbW9yeV9ieXRlcyI6MTcxNzk4NjkxODQsIndyaXRhYmxlX2J5dGVzIjoxMDczNzQxODI0MDB9LCJndWVzdCI6eyJ2Y3B1cyI6OCwibWVtb3J5X2J5dGVzIjoyNTc2OTgwMzc3NiwiY29udHJvbF92Y3B1cyI6MX0sInNjcmF0Y2giOnsiY2FwYWNpdHlfYnl0ZXMiOjEwOTk1MTE2Mjc3NzYsIndvcmtsb2FkX2J5dGVzIjoxMDczNzQxODI0MDAsImNhY2hlX2J5dGVzIjoyMTQ3NDgzNjQ4MCwiaW1hZ2Vfc3RvcmVfYnl0ZXMiOjEwNzM3NDE4MjQsImxvZ3NfYnl0ZXMiOjEyNTgyOTEyMDAsImNvbnRyb2xfcmVzZXJ2ZV9ieXRlcyI6MTA3Mzc0MTgyNCwiY29udHJvbF9yZXNlcnZlX2lub2RlcyI6NDA5NiwiaW5vZGVfYWxsb2NhdGlvbiI6InByb3BvcnRpb25hbC12MSJ9LCJydW50aW1lIjp7InNobV9ieXRlcyI6MTcxNzk4NjkxODQsInBpZHNfbGltaXQiOjQwOTYsInN3YXBfYnl0ZXMiOjAsImlwY19sb2NrIjpmYWxzZX0sImxvZ3MiOnsic2VnbWVudF9ieXRlcyI6MjA5NzE1MjAwLCJyZXRhaW5lZF9zZWdtZW50cyI6NSwicmF3X2NhcHR1cmVfYnl0ZXMiOjIwOTcxNTIwMH19LCJydW50aW1lX3BvbGljeV9zaGEyNTYiOiI4ZTVkYjQzODhlMTNiZmRhNWFkOTM1YTdlMDgyZWViNTE4MmEwZjEyYTNkZTdiMGMyODNiZGM5YzJhZGViNzNjIiwic3NoX2VuYWJsZWQiOmZhbHNlLCJvd25lcl9zc2hfcHVibGljX2tleSI6bnVsbCwidmFsaWRhdG9yX3NzNTgiOiI1RHQ3SFo3WnB3NERwcFB4Rk03S2UzQ203c0RBV2hzWlhtTTVaQW1FN2RTVkpiY1EiLCJyZWdpc3RyeSI6InJlZ2lzdHJ5LmNodXRlcy5haSIsInJlZ2lzdHJ5X2luc2VjdXJlIjpmYWxzZSwiY29udGFpbmVyX3JlcG9zaXRvcnkiOiJ1c2VyL2NodXRlLWltYWdlIiwicmVmX3N0ciI6ImFwcDpjaHV0ZSIsInBvcnRzIjp7InByaW1hcnkiOjgwMDAsImxvZ2dpbmciOjgwMDEsImF0dGVzdGF0aW9uIjo4MDAyfSwiam9iX3BvcnRzIjpbeyJwb3J0Ijo4ODg4LCJwcm90byI6InRjcCJ9LHsicG9ydCI6OTk5OSwicHJvdG8iOiJ1ZHAifV0sImpvYl9pZCI6ImpvYi1maXh0dXJlLTAwMDEiLCJkaXNrX2diIjoxMCwiaWF0IjoxNzkwMDAwMDAwLCJleHAiOjIwMDAwMDAwMDB9.O94CCS7ANHUQRCLeiZXtO8geH2gmR31o7aBAhw4s7czcLzZd9Q_lRSznV4JQGIn-8r9oX0Lb76kwzU7uZm6c_g"
+    }
+  },
+  "negatives": {
+    "hs256_launch_shaped": {
+      "reason": "launch-shaped claims signed HS256 with the public default LAUNCH_CONFIG_KEY",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6ImNodXRlcy1sYXVuY2grand0In0.eyJzdWIiOiJjb25maWctY3B1LWNvcmQtMDAwMSIsImNodXRlX2lkIjoiY2h1dGUtZml4dHVyZS0wMDAxIiwidXJsIjoiaHR0cHM6Ly9jb250cm9sLmNodXRlcy5haS9pbnN0YW5jZXMvbGF1bmNoX2NvbmZpZy9jb25maWctY3B1LWNvcmQtMDAwMSIsImVudl9rZXkiOiIwMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsImlzcyI6ImNodXRlcyIsInB1cnBvc2UiOiJsYXVuY2giLCJhdWQiOiJjaHV0ZXMtbGF1bmNoIiwiZWdyZXNzIjpmYWxzZSwibG9ja19tb2R1bGVzIjpmYWxzZSwiZW52X3R5cGUiOiJ0ZWUiLCJ1c2VyX2lkIjoidXNlci1maXh0dXJlLTAwMDEiLCJjb21wdXRlX3R5cGUiOiJjcHUiLCJtYW5hZ2VtZW50X21vZGUiOiJwbGF0Zm9ybSIsInNlcnZlcl9pZCI6ImNwdS1zZXJ2ZXItZml4dHVyZS0wMDAxIiwiaW5zdGFuY2VfaWQiOm51bGwsImRlZmF1bHRfdm9sdW1lX2lkIjoidm9sdW1lLWZpeHR1cmUtMDAwMSIsInN0b3JhZ2VfbW9kZSI6ImNodXRlZnNfZGVmYXVsdCIsIm1lbWJlcl92b2x1bWUiOm51bGwsInN0b3JhZ2Vfc2Vzc2lvbl9leGNoYW5nZV9hbGxvd2VkIjp0cnVlLCJwZXJtaXNzaW9ucyI6WyJzdG9yYWdlX3Nlc3Npb246ZXhjaGFuZ2UiXSwiZW5yb2xsbWVudF9nZW5lcmF0aW9uIjoxLCJwbGFjZW1lbnRfZ2VuZXJhdGlvbiI6MSwiZWdyZXNzX3BvbGljeSI6eyJ2ZXJzaW9uIjoibmF0aXZlLWVncmVzcy12MiIsImFsbG93X2V4dGVybmFsX2VncmVzcyI6ZmFsc2UsIndvcmtsb2FkX2NsYXNzIjoiY29yZCJ9LCJjdXN0b2R5X2NvbnRleHQiOnsiZ2VuZXJhdGlvbiI6MX0sImNvZGVfc2hhMjU2IjoiY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjYyIsIm1vdW50X2RlY2xhcmF0aW9ucyI6W10sImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInJ1bnRpbWVfcG9saWN5Ijp7InZlcnNpb24iOiJuYXRpdmUtcnVudGltZS12MSIsImFwcGxpY2F0aW9uIjp7ImNwdV9taWxsaXMiOjQwMDAsIm1lbW9yeV9ieXRlcyI6MTcxNzk4NjkxODQsIndyaXRhYmxlX2J5dGVzIjoxMDczNzQxODI0MDB9LCJndWVzdCI6eyJ2Y3B1cyI6OCwibWVtb3J5X2J5dGVzIjoyNTc2OTgwMzc3NiwiY29udHJvbF92Y3B1cyI6MX0sInNjcmF0Y2giOnsiY2FwYWNpdHlfYnl0ZXMiOjEwOTk1MTE2Mjc3NzYsIndvcmtsb2FkX2J5dGVzIjoxMDczNzQxODI0MDAsImNhY2hlX2J5dGVzIjoyMTQ3NDgzNjQ4MCwiaW1hZ2Vfc3RvcmVfYnl0ZXMiOjEwNzM3NDE4MjQsImxvZ3NfYnl0ZXMiOjEyNTgyOTEyMDAsImNvbnRyb2xfcmVzZXJ2ZV9ieXRlcyI6MTA3Mzc0MTgyNCwiY29udHJvbF9yZXNlcnZlX2lub2RlcyI6NDA5NiwiaW5vZGVfYWxsb2NhdGlvbiI6InByb3BvcnRpb25hbC12MSJ9LCJydW50aW1lIjp7InNobV9ieXRlcyI6MTcxNzk4NjkxODQsInBpZHNfbGltaXQiOjQwOTYsInN3YXBfYnl0ZXMiOjAsImlwY19sb2NrIjpmYWxzZX0sImxvZ3MiOnsic2VnbWVudF9ieXRlcyI6MjA5NzE1MjAwLCJyZXRhaW5lZF9zZWdtZW50cyI6NSwicmF3X2NhcHR1cmVfYnl0ZXMiOjIwOTcxNTIwMH19LCJydW50aW1lX3BvbGljeV9zaGEyNTYiOiI4ZTVkYjQzODhlMTNiZmRhNWFkOTM1YTdlMDgyZWViNTE4MmEwZjEyYTNkZTdiMGMyODNiZGM5YzJhZGViNzNjIiwic3NoX2VuYWJsZWQiOmZhbHNlLCJvd25lcl9zc2hfcHVibGljX2tleSI6bnVsbCwidmFsaWRhdG9yX3NzNTgiOiI1RHQ3SFo3WnB3NERwcFB4Rk03S2UzQ203c0RBV2hzWlhtTTVaQW1FN2RTVkpiY1EiLCJyZWdpc3RyeSI6InJlZ2lzdHJ5LmNodXRlcy5haSIsInJlZ2lzdHJ5X2luc2VjdXJlIjpmYWxzZSwiY29udGFpbmVyX3JlcG9zaXRvcnkiOiJ1c2VyL2NodXRlLWltYWdlIiwicmVmX3N0ciI6ImFwcDpjaHV0ZSIsInBvcnRzIjp7InByaW1hcnkiOjgwMDAsImxvZ2dpbmciOjgwMDEsImF0dGVzdGF0aW9uIjo4MDAyfSwiam9iX3BvcnRzIjpbXSwiZGlza19nYiI6MTAsImlhdCI6MTc5MDAwMDAwMCwiZXhwIjoyMDAwMDAwMDAwfQ.mIeVk4b1jx__EoIpVY3CA6xv-3OKG9I2hXKfAzAg5aQ"
+    },
+    "job_token": {
+      "reason": "a job token (HS256, no exp/purpose/typ) as create_job_jwt mints it",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqb2ItZml4dHVyZS0wMDAxIiwiaWF0IjoxNzkwMDAwMDAwLCJpc3MiOiJjaHV0ZXMifQ.fli36yUhQ914xdzAAtNc7K_PgzC_qWQSVnqTFfaPShs"
+    },
+    "missing_purpose": {
+      "reason": "purpose claim absent",
+      "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImNodXRlcy1sYXVuY2grand0In0.eyJzdWIiOiJjb25maWctY3B1LWNvcmQtMDAwMSIsImNodXRlX2lkIjoiY2h1dGUtZml4dHVyZS0wMDAxIiwidXJsIjoiaHR0cHM6Ly9jb250cm9sLmNodXRlcy5haS9pbnN0YW5jZXMvbGF1bmNoX2NvbmZpZy9jb25maWctY3B1LWNvcmQtMDAwMSIsImVudl9rZXkiOiIwMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsImlzcyI6ImNodXRlcyIsImF1ZCI6ImNodXRlcy1sYXVuY2giLCJlZ3Jlc3MiOmZhbHNlLCJsb2NrX21vZHVsZXMiOmZhbHNlLCJlbnZfdHlwZSI6InRlZSIsInVzZXJfaWQiOiJ1c2VyLWZpeHR1cmUtMDAwMSIsImNvbXB1dGVfdHlwZSI6ImNwdSIsIm1hbmFnZW1lbnRfbW9kZSI6InBsYXRmb3JtIiwic2VydmVyX2lkIjoiY3B1LXNlcnZlci1maXh0dXJlLTAwMDEiLCJpbnN0YW5jZV9pZCI6bnVsbCwiZGVmYXVsdF92b2x1bWVfaWQiOiJ2b2x1bWUtZml4dHVyZS0wMDAxIiwic3RvcmFnZV9tb2RlIjoiY2h1dGVmc19kZWZhdWx0IiwibWVtYmVyX3ZvbHVtZSI6bnVsbCwic3RvcmFnZV9zZXNzaW9uX2V4Y2hhbmdlX2FsbG93ZWQiOnRydWUsInBlcm1pc3Npb25zIjpbInN0b3JhZ2Vfc2Vzc2lvbjpleGNoYW5nZSJdLCJlbnJvbGxtZW50X2dlbmVyYXRpb24iOjEsInBsYWNlbWVudF9nZW5lcmF0aW9uIjoxLCJlZ3Jlc3NfcG9saWN5Ijp7InZlcnNpb24iOiJuYXRpdmUtZWdyZXNzLXYyIiwiYWxsb3dfZXh0ZXJuYWxfZWdyZXNzIjpmYWxzZSwid29ya2xvYWRfY2xhc3MiOiJjb3JkIn0sImN1c3RvZHlfY29udGV4dCI6eyJnZW5lcmF0aW9uIjoxfSwiY29kZV9zaGEyNTYiOiJjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjIiwibW91bnRfZGVjbGFyYXRpb25zIjpbXSwiY29udGFpbmVyX21hbmlmZXN0X2RpZ2VzdCI6InNoYTI1NjphYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwicnVudGltZV9wb2xpY3kiOnsidmVyc2lvbiI6Im5hdGl2ZS1ydW50aW1lLXYxIiwiYXBwbGljYXRpb24iOnsiY3B1X21pbGxpcyI6NDAwMCwibWVtb3J5X2J5dGVzIjoxNzE3OTg2OTE4NCwid3JpdGFibGVfYnl0ZXMiOjEwNzM3NDE4MjQwMH0sImd1ZXN0Ijp7InZjcHVzIjo4LCJtZW1vcnlfYnl0ZXMiOjI1NzY5ODAzNzc2LCJjb250cm9sX3ZjcHVzIjoxfSwic2NyYXRjaCI6eyJjYXBhY2l0eV9ieXRlcyI6MTA5OTUxMTYyNzc3Niwid29ya2xvYWRfYnl0ZXMiOjEwNzM3NDE4MjQwMCwiY2FjaGVfYnl0ZXMiOjIxNDc0ODM2NDgwLCJpbWFnZV9zdG9yZV9ieXRlcyI6MTA3Mzc0MTgyNCwibG9nc19ieXRlcyI6MTI1ODI5MTIwMCwiY29udHJvbF9yZXNlcnZlX2J5dGVzIjoxMDczNzQxODI0LCJjb250cm9sX3Jlc2VydmVfaW5vZGVzIjo0MDk2LCJpbm9kZV9hbGxvY2F0aW9uIjoicHJvcG9ydGlvbmFsLXYxIn0sInJ1bnRpbWUiOnsic2htX2J5dGVzIjoxNzE3OTg2OTE4NCwicGlkc19saW1pdCI6NDA5Niwic3dhcF9ieXRlcyI6MCwiaXBjX2xvY2siOmZhbHNlfSwibG9ncyI6eyJzZWdtZW50X2J5dGVzIjoyMDk3MTUyMDAsInJldGFpbmVkX3NlZ21lbnRzIjo1LCJyYXdfY2FwdHVyZV9ieXRlcyI6MjA5NzE1MjAwfX0sInJ1bnRpbWVfcG9saWN5X3NoYTI1NiI6IjhlNWRiNDM4OGUxM2JmZGE1YWQ5MzVhN2UwODJlZWI1MTgyYTBmMTJhM2RlN2IwYzI4M2JkYzljMmFkZWI3M2MiLCJzc2hfZW5hYmxlZCI6ZmFsc2UsIm93bmVyX3NzaF9wdWJsaWNfa2V5IjpudWxsLCJ2YWxpZGF0b3Jfc3M1OCI6IjVEdDdIWjdacHc0RHBwUHhGTTdLZTNDbTdzREFXaHNaWG1NNVpBbUU3ZFNWSmJjUSIsInJlZ2lzdHJ5IjoicmVnaXN0cnkuY2h1dGVzLmFpIiwicmVnaXN0cnlfaW5zZWN1cmUiOmZhbHNlLCJjb250YWluZXJfcmVwb3NpdG9yeSI6InVzZXIvY2h1dGUtaW1hZ2UiLCJyZWZfc3RyIjoiYXBwOmNodXRlIiwicG9ydHMiOnsicHJpbWFyeSI6ODAwMCwibG9nZ2luZyI6ODAwMSwiYXR0ZXN0YXRpb24iOjgwMDJ9LCJqb2JfcG9ydHMiOltdLCJkaXNrX2diIjoxMCwiaWF0IjoxNzkwMDAwMDAwLCJleHAiOjIwMDAwMDAwMDB9.ICvbeVq922ukh_sFzYLEC2xKnfwcNG4noywysdV1qzrU15YxepvM5jLzEWlCp3yLVsCUzY6RKxqw-mVGZcaWxw"
+    },
+    "provision_token": {
+      "reason": "a provision token (purpose provision, no launch typ) on the same ES256 key",
+      "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjcHUtc2VydmVyLWZpeHR1cmUtMDAwMSIsImlzcyI6ImNodXRlcyIsInB1cnBvc2UiOiJwcm92aXNpb24iLCJzY29wZSI6Im93bmVyLXNlY3JldHMiLCJqdGkiOiJqdGktZml4dHVyZS0wMDAxIiwiaWF0IjoxNzkwMDAwMDAwLCJleHAiOjIwMDAwMDAwMDB9.6Wz__sBVFMbTlnN8D9pee3tzTdofNvBvTVAfu9_PAy53MTvdl4tImd4nZ6elIhtgjKfnVe6Sahrwu5dU3bfAJg"
+    },
+    "tampered_payload": {
+      "reason": "payload segment rewritten after signing (validator_ss58 changed)",
+      "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImNodXRlcy1sYXVuY2grand0In0.eyJhdWQiOiJjaHV0ZXMtbGF1bmNoIiwiY2h1dGVfaWQiOiJjaHV0ZS1maXh0dXJlLTAwMDEiLCJjb2RlX3NoYTI1NiI6ImNjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2MiLCJjb21wdXRlX3R5cGUiOiJjcHUiLCJjb250YWluZXJfbWFuaWZlc3RfZGlnZXN0Ijoic2hhMjU2OmFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEiLCJjb250YWluZXJfcmVwb3NpdG9yeSI6InVzZXIvY2h1dGUtaW1hZ2UiLCJjdXN0b2R5X2NvbnRleHQiOnsiZ2VuZXJhdGlvbiI6MX0sImRlZmF1bHRfdm9sdW1lX2lkIjoidm9sdW1lLWZpeHR1cmUtMDAwMSIsImRpc2tfZ2IiOjEwLCJlZ3Jlc3MiOmZhbHNlLCJlZ3Jlc3NfcG9saWN5Ijp7ImFsbG93X2V4dGVybmFsX2VncmVzcyI6ZmFsc2UsInZlcnNpb24iOiJuYXRpdmUtZWdyZXNzLXYyIiwid29ya2xvYWRfY2xhc3MiOiJjb3JkIn0sImVucm9sbG1lbnRfZ2VuZXJhdGlvbiI6MSwiZW52X2tleSI6IjAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwiZW52X3R5cGUiOiJ0ZWUiLCJleHAiOjIwMDAwMDAwMDAsImlhdCI6MTc5MDAwMDAwMCwiaW5zdGFuY2VfaWQiOm51bGwsImlzcyI6ImNodXRlcyIsImpvYl9wb3J0cyI6W10sImxvY2tfbW9kdWxlcyI6ZmFsc2UsIm1hbmFnZW1lbnRfbW9kZSI6InBsYXRmb3JtIiwibWVtYmVyX3ZvbHVtZSI6bnVsbCwibW91bnRfZGVjbGFyYXRpb25zIjpbXSwib3duZXJfc3NoX3B1YmxpY19rZXkiOm51bGwsInBlcm1pc3Npb25zIjpbInN0b3JhZ2Vfc2Vzc2lvbjpleGNoYW5nZSJdLCJwbGFjZW1lbnRfZ2VuZXJhdGlvbiI6MSwicG9ydHMiOnsiYXR0ZXN0YXRpb24iOjgwMDIsImxvZ2dpbmciOjgwMDEsInByaW1hcnkiOjgwMDB9LCJwdXJwb3NlIjoibGF1bmNoIiwicmVmX3N0ciI6ImFwcDpjaHV0ZSIsInJlZ2lzdHJ5IjoicmVnaXN0cnkuY2h1dGVzLmFpIiwicmVnaXN0cnlfaW5zZWN1cmUiOmZhbHNlLCJydW50aW1lX3BvbGljeSI6eyJhcHBsaWNhdGlvbiI6eyJjcHVfbWlsbGlzIjo0MDAwLCJtZW1vcnlfYnl0ZXMiOjE3MTc5ODY5MTg0LCJ3cml0YWJsZV9ieXRlcyI6MTA3Mzc0MTgyNDAwfSwiZ3Vlc3QiOnsiY29udHJvbF92Y3B1cyI6MSwibWVtb3J5X2J5dGVzIjoyNTc2OTgwMzc3NiwidmNwdXMiOjh9LCJsb2dzIjp7InJhd19jYXB0dXJlX2J5dGVzIjoyMDk3MTUyMDAsInJldGFpbmVkX3NlZ21lbnRzIjo1LCJzZWdtZW50X2J5dGVzIjoyMDk3MTUyMDB9LCJydW50aW1lIjp7ImlwY19sb2NrIjpmYWxzZSwicGlkc19saW1pdCI6NDA5Niwic2htX2J5dGVzIjoxNzE3OTg2OTE4NCwic3dhcF9ieXRlcyI6MH0sInNjcmF0Y2giOnsiY2FjaGVfYnl0ZXMiOjIxNDc0ODM2NDgwLCJjYXBhY2l0eV9ieXRlcyI6MTA5OTUxMTYyNzc3NiwiY29udHJvbF9yZXNlcnZlX2J5dGVzIjoxMDczNzQxODI0LCJjb250cm9sX3Jlc2VydmVfaW5vZGVzIjo0MDk2LCJpbWFnZV9zdG9yZV9ieXRlcyI6MTA3Mzc0MTgyNCwiaW5vZGVfYWxsb2NhdGlvbiI6InByb3BvcnRpb25hbC12MSIsImxvZ3NfYnl0ZXMiOjEyNTgyOTEyMDAsIndvcmtsb2FkX2J5dGVzIjoxMDczNzQxODI0MDB9LCJ2ZXJzaW9uIjoibmF0aXZlLXJ1bnRpbWUtdjEifSwicnVudGltZV9wb2xpY3lfc2hhMjU2IjoiOGU1ZGI0Mzg4ZTEzYmZkYTVhZDkzNWE3ZTA4MmVlYjUxODJhMGYxMmEzZGU3YjBjMjgzYmRjOWMyYWRlYjczYyIsInNlcnZlcl9pZCI6ImNwdS1zZXJ2ZXItZml4dHVyZS0wMDAxIiwic3NoX2VuYWJsZWQiOmZhbHNlLCJzdG9yYWdlX21vZGUiOiJjaHV0ZWZzX2RlZmF1bHQiLCJzdG9yYWdlX3Nlc3Npb25fZXhjaGFuZ2VfYWxsb3dlZCI6dHJ1ZSwic3ViIjoiY29uZmlnLWNwdS1jb3JkLTAwMDEiLCJ1cmwiOiJodHRwczovL2NvbnRyb2wuY2h1dGVzLmFpL2luc3RhbmNlcy9sYXVuY2hfY29uZmlnL2NvbmZpZy1jcHUtY29yZC0wMDAxIiwidXNlcl9pZCI6InVzZXItZml4dHVyZS0wMDAxIiwidmFsaWRhdG9yX3NzNTgiOiI1RVZJTGV2aWxFVklMZXZpbEVWSUxldmlsRVZJTGV2aWxFVklMZXZpbEVWSUxldmkifQ.HnBuuoSKjkio0ak-l0YgbxKK4S-xn10rRj4xgNpCAuOW4uHVdAjG-rM3RHd5O1wAkHD4ysGibhLsfTuzjFa3LQ"
+    },
+    "wrong_aud": {
+      "reason": "aud is not chutes-launch",
+      "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImNodXRlcy1sYXVuY2grand0In0.eyJzdWIiOiJjb25maWctY3B1LWNvcmQtMDAwMSIsImNodXRlX2lkIjoiY2h1dGUtZml4dHVyZS0wMDAxIiwidXJsIjoiaHR0cHM6Ly9jb250cm9sLmNodXRlcy5haS9pbnN0YW5jZXMvbGF1bmNoX2NvbmZpZy9jb25maWctY3B1LWNvcmQtMDAwMSIsImVudl9rZXkiOiIwMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsImlzcyI6ImNodXRlcyIsInB1cnBvc2UiOiJsYXVuY2giLCJhdWQiOiJjaHV0ZXMtcHJvdmlzaW9uIiwiZWdyZXNzIjpmYWxzZSwibG9ja19tb2R1bGVzIjpmYWxzZSwiZW52X3R5cGUiOiJ0ZWUiLCJ1c2VyX2lkIjoidXNlci1maXh0dXJlLTAwMDEiLCJjb21wdXRlX3R5cGUiOiJjcHUiLCJtYW5hZ2VtZW50X21vZGUiOiJwbGF0Zm9ybSIsInNlcnZlcl9pZCI6ImNwdS1zZXJ2ZXItZml4dHVyZS0wMDAxIiwiaW5zdGFuY2VfaWQiOm51bGwsImRlZmF1bHRfdm9sdW1lX2lkIjoidm9sdW1lLWZpeHR1cmUtMDAwMSIsInN0b3JhZ2VfbW9kZSI6ImNodXRlZnNfZGVmYXVsdCIsIm1lbWJlcl92b2x1bWUiOm51bGwsInN0b3JhZ2Vfc2Vzc2lvbl9leGNoYW5nZV9hbGxvd2VkIjp0cnVlLCJwZXJtaXNzaW9ucyI6WyJzdG9yYWdlX3Nlc3Npb246ZXhjaGFuZ2UiXSwiZW5yb2xsbWVudF9nZW5lcmF0aW9uIjoxLCJwbGFjZW1lbnRfZ2VuZXJhdGlvbiI6MSwiZWdyZXNzX3BvbGljeSI6eyJ2ZXJzaW9uIjoibmF0aXZlLWVncmVzcy12MiIsImFsbG93X2V4dGVybmFsX2VncmVzcyI6ZmFsc2UsIndvcmtsb2FkX2NsYXNzIjoiY29yZCJ9LCJjdXN0b2R5X2NvbnRleHQiOnsiZ2VuZXJhdGlvbiI6MX0sImNvZGVfc2hhMjU2IjoiY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjYyIsIm1vdW50X2RlY2xhcmF0aW9ucyI6W10sImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInJ1bnRpbWVfcG9saWN5Ijp7InZlcnNpb24iOiJuYXRpdmUtcnVudGltZS12MSIsImFwcGxpY2F0aW9uIjp7ImNwdV9taWxsaXMiOjQwMDAsIm1lbW9yeV9ieXRlcyI6MTcxNzk4NjkxODQsIndyaXRhYmxlX2J5dGVzIjoxMDczNzQxODI0MDB9LCJndWVzdCI6eyJ2Y3B1cyI6OCwibWVtb3J5X2J5dGVzIjoyNTc2OTgwMzc3NiwiY29udHJvbF92Y3B1cyI6MX0sInNjcmF0Y2giOnsiY2FwYWNpdHlfYnl0ZXMiOjEwOTk1MTE2Mjc3NzYsIndvcmtsb2FkX2J5dGVzIjoxMDczNzQxODI0MDAsImNhY2hlX2J5dGVzIjoyMTQ3NDgzNjQ4MCwiaW1hZ2Vfc3RvcmVfYnl0ZXMiOjEwNzM3NDE4MjQsImxvZ3NfYnl0ZXMiOjEyNTgyOTEyMDAsImNvbnRyb2xfcmVzZXJ2ZV9ieXRlcyI6MTA3Mzc0MTgyNCwiY29udHJvbF9yZXNlcnZlX2lub2RlcyI6NDA5NiwiaW5vZGVfYWxsb2NhdGlvbiI6InByb3BvcnRpb25hbC12MSJ9LCJydW50aW1lIjp7InNobV9ieXRlcyI6MTcxNzk4NjkxODQsInBpZHNfbGltaXQiOjQwOTYsInN3YXBfYnl0ZXMiOjAsImlwY19sb2NrIjpmYWxzZX0sImxvZ3MiOnsic2VnbWVudF9ieXRlcyI6MjA5NzE1MjAwLCJyZXRhaW5lZF9zZWdtZW50cyI6NSwicmF3X2NhcHR1cmVfYnl0ZXMiOjIwOTcxNTIwMH19LCJydW50aW1lX3BvbGljeV9zaGEyNTYiOiI4ZTVkYjQzODhlMTNiZmRhNWFkOTM1YTdlMDgyZWViNTE4MmEwZjEyYTNkZTdiMGMyODNiZGM5YzJhZGViNzNjIiwic3NoX2VuYWJsZWQiOmZhbHNlLCJvd25lcl9zc2hfcHVibGljX2tleSI6bnVsbCwidmFsaWRhdG9yX3NzNTgiOiI1RHQ3SFo3WnB3NERwcFB4Rk03S2UzQ203c0RBV2hzWlhtTTVaQW1FN2RTVkpiY1EiLCJyZWdpc3RyeSI6InJlZ2lzdHJ5LmNodXRlcy5haSIsInJlZ2lzdHJ5X2luc2VjdXJlIjpmYWxzZSwiY29udGFpbmVyX3JlcG9zaXRvcnkiOiJ1c2VyL2NodXRlLWltYWdlIiwicmVmX3N0ciI6ImFwcDpjaHV0ZSIsInBvcnRzIjp7InByaW1hcnkiOjgwMDAsImxvZ2dpbmciOjgwMDEsImF0dGVzdGF0aW9uIjo4MDAyfSwiam9iX3BvcnRzIjpbXSwiZGlza19nYiI6MTAsImlhdCI6MTc5MDAwMDAwMCwiZXhwIjoyMDAwMDAwMDAwfQ.gKPY4G7aM5pEFIy3dIoRbp1iO2aep147iPrgHVg1lflqobi4iLzUQEJxXMlALoM5jRLuQpG1luFX688ay5COXw"
+    },
+    "wrong_typ": {
+      "reason": "header typ is not chutes-launch+jwt",
+      "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjb25maWctY3B1LWNvcmQtMDAwMSIsImNodXRlX2lkIjoiY2h1dGUtZml4dHVyZS0wMDAxIiwidXJsIjoiaHR0cHM6Ly9jb250cm9sLmNodXRlcy5haS9pbnN0YW5jZXMvbGF1bmNoX2NvbmZpZy9jb25maWctY3B1LWNvcmQtMDAwMSIsImVudl9rZXkiOiIwMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsImlzcyI6ImNodXRlcyIsInB1cnBvc2UiOiJsYXVuY2giLCJhdWQiOiJjaHV0ZXMtbGF1bmNoIiwiZWdyZXNzIjpmYWxzZSwibG9ja19tb2R1bGVzIjpmYWxzZSwiZW52X3R5cGUiOiJ0ZWUiLCJ1c2VyX2lkIjoidXNlci1maXh0dXJlLTAwMDEiLCJjb21wdXRlX3R5cGUiOiJjcHUiLCJtYW5hZ2VtZW50X21vZGUiOiJwbGF0Zm9ybSIsInNlcnZlcl9pZCI6ImNwdS1zZXJ2ZXItZml4dHVyZS0wMDAxIiwiaW5zdGFuY2VfaWQiOm51bGwsImRlZmF1bHRfdm9sdW1lX2lkIjoidm9sdW1lLWZpeHR1cmUtMDAwMSIsInN0b3JhZ2VfbW9kZSI6ImNodXRlZnNfZGVmYXVsdCIsIm1lbWJlcl92b2x1bWUiOm51bGwsInN0b3JhZ2Vfc2Vzc2lvbl9leGNoYW5nZV9hbGxvd2VkIjp0cnVlLCJwZXJtaXNzaW9ucyI6WyJzdG9yYWdlX3Nlc3Npb246ZXhjaGFuZ2UiXSwiZW5yb2xsbWVudF9nZW5lcmF0aW9uIjoxLCJwbGFjZW1lbnRfZ2VuZXJhdGlvbiI6MSwiZWdyZXNzX3BvbGljeSI6eyJ2ZXJzaW9uIjoibmF0aXZlLWVncmVzcy12MiIsImFsbG93X2V4dGVybmFsX2VncmVzcyI6ZmFsc2UsIndvcmtsb2FkX2NsYXNzIjoiY29yZCJ9LCJjdXN0b2R5X2NvbnRleHQiOnsiZ2VuZXJhdGlvbiI6MX0sImNvZGVfc2hhMjU2IjoiY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjYyIsIm1vdW50X2RlY2xhcmF0aW9ucyI6W10sImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInJ1bnRpbWVfcG9saWN5Ijp7InZlcnNpb24iOiJuYXRpdmUtcnVudGltZS12MSIsImFwcGxpY2F0aW9uIjp7ImNwdV9taWxsaXMiOjQwMDAsIm1lbW9yeV9ieXRlcyI6MTcxNzk4NjkxODQsIndyaXRhYmxlX2J5dGVzIjoxMDczNzQxODI0MDB9LCJndWVzdCI6eyJ2Y3B1cyI6OCwibWVtb3J5X2J5dGVzIjoyNTc2OTgwMzc3NiwiY29udHJvbF92Y3B1cyI6MX0sInNjcmF0Y2giOnsiY2FwYWNpdHlfYnl0ZXMiOjEwOTk1MTE2Mjc3NzYsIndvcmtsb2FkX2J5dGVzIjoxMDczNzQxODI0MDAsImNhY2hlX2J5dGVzIjoyMTQ3NDgzNjQ4MCwiaW1hZ2Vfc3RvcmVfYnl0ZXMiOjEwNzM3NDE4MjQsImxvZ3NfYnl0ZXMiOjEyNTgyOTEyMDAsImNvbnRyb2xfcmVzZXJ2ZV9ieXRlcyI6MTA3Mzc0MTgyNCwiY29udHJvbF9yZXNlcnZlX2lub2RlcyI6NDA5NiwiaW5vZGVfYWxsb2NhdGlvbiI6InByb3BvcnRpb25hbC12MSJ9LCJydW50aW1lIjp7InNobV9ieXRlcyI6MTcxNzk4NjkxODQsInBpZHNfbGltaXQiOjQwOTYsInN3YXBfYnl0ZXMiOjAsImlwY19sb2NrIjpmYWxzZX0sImxvZ3MiOnsic2VnbWVudF9ieXRlcyI6MjA5NzE1MjAwLCJyZXRhaW5lZF9zZWdtZW50cyI6NSwicmF3X2NhcHR1cmVfYnl0ZXMiOjIwOTcxNTIwMH19LCJydW50aW1lX3BvbGljeV9zaGEyNTYiOiI4ZTVkYjQzODhlMTNiZmRhNWFkOTM1YTdlMDgyZWViNTE4MmEwZjEyYTNkZTdiMGMyODNiZGM5YzJhZGViNzNjIiwic3NoX2VuYWJsZWQiOmZhbHNlLCJvd25lcl9zc2hfcHVibGljX2tleSI6bnVsbCwidmFsaWRhdG9yX3NzNTgiOiI1RHQ3SFo3WnB3NERwcFB4Rk03S2UzQ203c0RBV2hzWlhtTTVaQW1FN2RTVkpiY1EiLCJyZWdpc3RyeSI6InJlZ2lzdHJ5LmNodXRlcy5haSIsInJlZ2lzdHJ5X2luc2VjdXJlIjpmYWxzZSwiY29udGFpbmVyX3JlcG9zaXRvcnkiOiJ1c2VyL2NodXRlLWltYWdlIiwicmVmX3N0ciI6ImFwcDpjaHV0ZSIsInBvcnRzIjp7InByaW1hcnkiOjgwMDAsImxvZ2dpbmciOjgwMDEsImF0dGVzdGF0aW9uIjo4MDAyfSwiam9iX3BvcnRzIjpbXSwiZGlza19nYiI6MTAsImlhdCI6MTc5MDAwMDAwMCwiZXhwIjoyMDAwMDAwMDAwfQ.99uSx8W6kg6w3BAoWgYrwrWrvallsoidvtBHPu9f8jJ3u9vTEWqoGUbRm1v7PuzSepsLuIZmhWLa18tb7azLAA"
+    }
+  },
+  "notes": "TEST-ONLY key, never reuse. Contract C1 (T04): header typ chutes-launch+jwt, payload purpose=launch and aud=chutes-launch, the eight dispatch claims inside the managed block; ES256 over the launch-config key (raw r||s as PyJWT emits). Signatures are randomised: verify tokens against public_key_pem instead of byte-comparing them.",
+  "schema": "chutes.launch-jwt-vectors",
+  "vectors": {
+    "cpu_cord": {
+      "claims": {
+        "aud": "chutes-launch",
+        "chute_id": "chute-fixture-0001",
+        "code_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "compute_type": "cpu",
+        "container_manifest_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "container_repository": "user/chute-image",
+        "custody_context": {
+          "generation": 1
+        },
+        "default_volume_id": "volume-fixture-0001",
+        "disk_gb": 10,
+        "egress": false,
+        "egress_policy": {
+          "allow_external_egress": false,
+          "version": "native-egress-v2",
+          "workload_class": "cord"
+        },
+        "enrollment_generation": 1,
+        "env_key": "0123456789abcdef0123456789abcdef",
+        "env_type": "tee",
+        "exp": 2000000000,
+        "iat": 1790000000,
+        "instance_id": null,
+        "iss": "chutes",
+        "job_ports": [],
+        "lock_modules": false,
+        "management_mode": "platform",
+        "member_volume": null,
+        "mount_declarations": [],
+        "owner_ssh_public_key": null,
+        "permissions": [
+          "storage_session:exchange"
+        ],
+        "placement_generation": 1,
+        "ports": {
+          "attestation": 8002,
+          "logging": 8001,
+          "primary": 8000
+        },
+        "purpose": "launch",
+        "ref_str": "app:chute",
+        "registry": "registry.chutes.ai",
+        "registry_insecure": false,
+        "runtime_policy": {
+          "application": {
+            "cpu_millis": 4000,
+            "memory_bytes": 17179869184,
+            "writable_bytes": 107374182400
+          },
+          "guest": {
+            "control_vcpus": 1,
+            "memory_bytes": 25769803776,
+            "vcpus": 8
+          },
+          "logs": {
+            "raw_capture_bytes": 209715200,
+            "retained_segments": 5,
+            "segment_bytes": 209715200
+          },
+          "runtime": {
+            "ipc_lock": false,
+            "pids_limit": 4096,
+            "shm_bytes": 17179869184,
+            "swap_bytes": 0
+          },
+          "scratch": {
+            "cache_bytes": 21474836480,
+            "capacity_bytes": 1099511627776,
+            "control_reserve_bytes": 1073741824,
+            "control_reserve_inodes": 4096,
+            "image_store_bytes": 1073741824,
+            "inode_allocation": "proportional-v1",
+            "logs_bytes": 1258291200,
+            "workload_bytes": 107374182400
+          },
+          "version": "native-runtime-v1"
+        },
+        "runtime_policy_sha256": "8e5db4388e13bfda5ad935a7e082eeb5182a0f12a3de7b0c283bdc9c2adeb73c",
+        "server_id": "cpu-server-fixture-0001",
+        "ssh_enabled": false,
+        "storage_mode": "chutefs_default",
+        "storage_session_exchange_allowed": true,
+        "sub": "config-cpu-cord-0001",
+        "url": "https://control.chutes.ai/instances/launch_config/config-cpu-cord-0001",
+        "user_id": "user-fixture-0001",
+        "validator_ss58": "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+      },
+      "config": {
+        "chute_id": "chute-fixture-0001",
+        "code_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "compute_type": "cpu",
+        "config_id": "config-cpu-cord-0001",
+        "container_manifest_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "container_repository": "user/chute-image",
+        "custody_context": {
+          "generation": 1
+        },
+        "default_volume_id": "volume-fixture-0001",
+        "egress_policy": {
+          "allow_external_egress": false,
+          "version": "native-egress-v2",
+          "workload_class": "cord"
+        },
+        "enrollment_generation": 1,
+        "env_key": "0123456789abcdef0123456789abcdef",
+        "env_type": "tee",
+        "gpu_management_mode": null,
+        "gpu_workload_lease_id": null,
+        "job_id": null,
+        "member_volume_id": null,
+        "mount_declarations": [],
+        "owner_ssh_public_key": null,
+        "placement_generation": 1,
+        "runtime_policy": {
+          "application": {
+            "cpu_millis": 4000,
+            "memory_bytes": 17179869184,
+            "writable_bytes": 107374182400
+          },
+          "guest": {
+            "control_vcpus": 1,
+            "memory_bytes": 25769803776,
+            "vcpus": 8
+          },
+          "logs": {
+            "raw_capture_bytes": 209715200,
+            "retained_segments": 5,
+            "segment_bytes": 209715200
+          },
+          "runtime": {
+            "ipc_lock": false,
+            "pids_limit": 4096,
+            "shm_bytes": 17179869184,
+            "swap_bytes": 0
+          },
+          "scratch": {
+            "cache_bytes": 21474836480,
+            "capacity_bytes": 1099511627776,
+            "control_reserve_bytes": 1073741824,
+            "control_reserve_inodes": 4096,
+            "image_store_bytes": 1073741824,
+            "inode_allocation": "proportional-v1",
+            "logs_bytes": 1258291200,
+            "workload_bytes": 107374182400
+          },
+          "version": "native-runtime-v1"
+        },
+        "runtime_policy_sha256": "8e5db4388e13bfda5ad935a7e082eeb5182a0f12a3de7b0c283bdc9c2adeb73c",
+        "server_id": "cpu-server-fixture-0001",
+        "ssh_enabled": false,
+        "storage_mode": "chutefs_default",
+        "storage_session_exchange_allowed": true,
+        "user_id": "user-fixture-0001"
+      },
+      "deploy_body": {
+        "chute_id": "chute-fixture-0001",
+        "chutes_version": "0.6.10",
+        "compute_type": "cpu",
+        "config_id": "config-cpu-cord-0001",
+        "disk_gb": 10,
+        "image": "user/chute-image:1.0.0",
+        "image_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "job_ports": [],
+        "ports": {
+          "attestation": 8002,
+          "logging": 8001,
+          "primary": 8000
+        },
+        "ref_str": "app:chute",
+        "registry": "registry.chutes.ai",
+        "registry_insecure": false,
+        "tee": true,
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImNodXRlcy1sYXVuY2grand0In0.eyJzdWIiOiJjb25maWctY3B1LWNvcmQtMDAwMSIsImNodXRlX2lkIjoiY2h1dGUtZml4dHVyZS0wMDAxIiwidXJsIjoiaHR0cHM6Ly9jb250cm9sLmNodXRlcy5haS9pbnN0YW5jZXMvbGF1bmNoX2NvbmZpZy9jb25maWctY3B1LWNvcmQtMDAwMSIsImVudl9rZXkiOiIwMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsImlzcyI6ImNodXRlcyIsInB1cnBvc2UiOiJsYXVuY2giLCJhdWQiOiJjaHV0ZXMtbGF1bmNoIiwiZWdyZXNzIjpmYWxzZSwibG9ja19tb2R1bGVzIjpmYWxzZSwiZW52X3R5cGUiOiJ0ZWUiLCJ1c2VyX2lkIjoidXNlci1maXh0dXJlLTAwMDEiLCJjb21wdXRlX3R5cGUiOiJjcHUiLCJtYW5hZ2VtZW50X21vZGUiOiJwbGF0Zm9ybSIsInNlcnZlcl9pZCI6ImNwdS1zZXJ2ZXItZml4dHVyZS0wMDAxIiwiaW5zdGFuY2VfaWQiOm51bGwsImRlZmF1bHRfdm9sdW1lX2lkIjoidm9sdW1lLWZpeHR1cmUtMDAwMSIsInN0b3JhZ2VfbW9kZSI6ImNodXRlZnNfZGVmYXVsdCIsIm1lbWJlcl92b2x1bWUiOm51bGwsInN0b3JhZ2Vfc2Vzc2lvbl9leGNoYW5nZV9hbGxvd2VkIjp0cnVlLCJwZXJtaXNzaW9ucyI6WyJzdG9yYWdlX3Nlc3Npb246ZXhjaGFuZ2UiXSwiZW5yb2xsbWVudF9nZW5lcmF0aW9uIjoxLCJwbGFjZW1lbnRfZ2VuZXJhdGlvbiI6MSwiZWdyZXNzX3BvbGljeSI6eyJ2ZXJzaW9uIjoibmF0aXZlLWVncmVzcy12MiIsImFsbG93X2V4dGVybmFsX2VncmVzcyI6ZmFsc2UsIndvcmtsb2FkX2NsYXNzIjoiY29yZCJ9LCJjdXN0b2R5X2NvbnRleHQiOnsiZ2VuZXJhdGlvbiI6MX0sImNvZGVfc2hhMjU2IjoiY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjYyIsIm1vdW50X2RlY2xhcmF0aW9ucyI6W10sImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInJ1bnRpbWVfcG9saWN5Ijp7InZlcnNpb24iOiJuYXRpdmUtcnVudGltZS12MSIsImFwcGxpY2F0aW9uIjp7ImNwdV9taWxsaXMiOjQwMDAsIm1lbW9yeV9ieXRlcyI6MTcxNzk4NjkxODQsIndyaXRhYmxlX2J5dGVzIjoxMDczNzQxODI0MDB9LCJndWVzdCI6eyJ2Y3B1cyI6OCwibWVtb3J5X2J5dGVzIjoyNTc2OTgwMzc3NiwiY29udHJvbF92Y3B1cyI6MX0sInNjcmF0Y2giOnsiY2FwYWNpdHlfYnl0ZXMiOjEwOTk1MTE2Mjc3NzYsIndvcmtsb2FkX2J5dGVzIjoxMDczNzQxODI0MDAsImNhY2hlX2J5dGVzIjoyMTQ3NDgzNjQ4MCwiaW1hZ2Vfc3RvcmVfYnl0ZXMiOjEwNzM3NDE4MjQsImxvZ3NfYnl0ZXMiOjEyNTgyOTEyMDAsImNvbnRyb2xfcmVzZXJ2ZV9ieXRlcyI6MTA3Mzc0MTgyNCwiY29udHJvbF9yZXNlcnZlX2lub2RlcyI6NDA5NiwiaW5vZGVfYWxsb2NhdGlvbiI6InByb3BvcnRpb25hbC12MSJ9LCJydW50aW1lIjp7InNobV9ieXRlcyI6MTcxNzk4NjkxODQsInBpZHNfbGltaXQiOjQwOTYsInN3YXBfYnl0ZXMiOjAsImlwY19sb2NrIjpmYWxzZX0sImxvZ3MiOnsic2VnbWVudF9ieXRlcyI6MjA5NzE1MjAwLCJyZXRhaW5lZF9zZWdtZW50cyI6NSwicmF3X2NhcHR1cmVfYnl0ZXMiOjIwOTcxNTIwMH19LCJydW50aW1lX3BvbGljeV9zaGEyNTYiOiI4ZTVkYjQzODhlMTNiZmRhNWFkOTM1YTdlMDgyZWViNTE4MmEwZjEyYTNkZTdiMGMyODNiZGM5YzJhZGViNzNjIiwic3NoX2VuYWJsZWQiOmZhbHNlLCJvd25lcl9zc2hfcHVibGljX2tleSI6bnVsbCwidmFsaWRhdG9yX3NzNTgiOiI1RHQ3SFo3WnB3NERwcFB4Rk03S2UzQ203c0RBV2hzWlhtTTVaQW1FN2RTVkpiY1EiLCJyZWdpc3RyeSI6InJlZ2lzdHJ5LmNodXRlcy5haSIsInJlZ2lzdHJ5X2luc2VjdXJlIjpmYWxzZSwiY29udGFpbmVyX3JlcG9zaXRvcnkiOiJ1c2VyL2NodXRlLWltYWdlIiwicmVmX3N0ciI6ImFwcDpjaHV0ZSIsInBvcnRzIjp7InByaW1hcnkiOjgwMDAsImxvZ2dpbmciOjgwMDEsImF0dGVzdGF0aW9uIjo4MDAyfSwiam9iX3BvcnRzIjpbXSwiZGlza19nYiI6MTAsImlhdCI6MTc5MDAwMDAwMCwiZXhwIjoyMDAwMDAwMDAwfQ.HnBuuoSKjkio0ak-l0YgbxKK4S-xn10rRj4xgNpCAuOW4uHVdAjG-rM3RHd5O1wAkHD4ysGibhLsfTuzjFa3LQ",
+        "validator": "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+      },
+      "dispatch": {
+        "container_manifest_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "container_repository": "user/chute-image",
+        "job_ports": [],
+        "ports": {
+          "attestation": 8002,
+          "logging": 8001,
+          "primary": 8000
+        },
+        "ref_str": "app:chute",
+        "registry": "registry.chutes.ai",
+        "registry_insecure": false,
+        "validator_ss58": "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+      },
+      "header": {
+        "alg": "ES256",
+        "typ": "chutes-launch+jwt"
+      },
+      "policy": {
+        "disk_gb": 10,
+        "egress": false,
+        "lock_modules": false
+      },
+      "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImNodXRlcy1sYXVuY2grand0In0.eyJzdWIiOiJjb25maWctY3B1LWNvcmQtMDAwMSIsImNodXRlX2lkIjoiY2h1dGUtZml4dHVyZS0wMDAxIiwidXJsIjoiaHR0cHM6Ly9jb250cm9sLmNodXRlcy5haS9pbnN0YW5jZXMvbGF1bmNoX2NvbmZpZy9jb25maWctY3B1LWNvcmQtMDAwMSIsImVudl9rZXkiOiIwMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsImlzcyI6ImNodXRlcyIsInB1cnBvc2UiOiJsYXVuY2giLCJhdWQiOiJjaHV0ZXMtbGF1bmNoIiwiZWdyZXNzIjpmYWxzZSwibG9ja19tb2R1bGVzIjpmYWxzZSwiZW52X3R5cGUiOiJ0ZWUiLCJ1c2VyX2lkIjoidXNlci1maXh0dXJlLTAwMDEiLCJjb21wdXRlX3R5cGUiOiJjcHUiLCJtYW5hZ2VtZW50X21vZGUiOiJwbGF0Zm9ybSIsInNlcnZlcl9pZCI6ImNwdS1zZXJ2ZXItZml4dHVyZS0wMDAxIiwiaW5zdGFuY2VfaWQiOm51bGwsImRlZmF1bHRfdm9sdW1lX2lkIjoidm9sdW1lLWZpeHR1cmUtMDAwMSIsInN0b3JhZ2VfbW9kZSI6ImNodXRlZnNfZGVmYXVsdCIsIm1lbWJlcl92b2x1bWUiOm51bGwsInN0b3JhZ2Vfc2Vzc2lvbl9leGNoYW5nZV9hbGxvd2VkIjp0cnVlLCJwZXJtaXNzaW9ucyI6WyJzdG9yYWdlX3Nlc3Npb246ZXhjaGFuZ2UiXSwiZW5yb2xsbWVudF9nZW5lcmF0aW9uIjoxLCJwbGFjZW1lbnRfZ2VuZXJhdGlvbiI6MSwiZWdyZXNzX3BvbGljeSI6eyJ2ZXJzaW9uIjoibmF0aXZlLWVncmVzcy12MiIsImFsbG93X2V4dGVybmFsX2VncmVzcyI6ZmFsc2UsIndvcmtsb2FkX2NsYXNzIjoiY29yZCJ9LCJjdXN0b2R5X2NvbnRleHQiOnsiZ2VuZXJhdGlvbiI6MX0sImNvZGVfc2hhMjU2IjoiY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjYyIsIm1vdW50X2RlY2xhcmF0aW9ucyI6W10sImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInJ1bnRpbWVfcG9saWN5Ijp7InZlcnNpb24iOiJuYXRpdmUtcnVudGltZS12MSIsImFwcGxpY2F0aW9uIjp7ImNwdV9taWxsaXMiOjQwMDAsIm1lbW9yeV9ieXRlcyI6MTcxNzk4NjkxODQsIndyaXRhYmxlX2J5dGVzIjoxMDczNzQxODI0MDB9LCJndWVzdCI6eyJ2Y3B1cyI6OCwibWVtb3J5X2J5dGVzIjoyNTc2OTgwMzc3NiwiY29udHJvbF92Y3B1cyI6MX0sInNjcmF0Y2giOnsiY2FwYWNpdHlfYnl0ZXMiOjEwOTk1MTE2Mjc3NzYsIndvcmtsb2FkX2J5dGVzIjoxMDczNzQxODI0MDAsImNhY2hlX2J5dGVzIjoyMTQ3NDgzNjQ4MCwiaW1hZ2Vfc3RvcmVfYnl0ZXMiOjEwNzM3NDE4MjQsImxvZ3NfYnl0ZXMiOjEyNTgyOTEyMDAsImNvbnRyb2xfcmVzZXJ2ZV9ieXRlcyI6MTA3Mzc0MTgyNCwiY29udHJvbF9yZXNlcnZlX2lub2RlcyI6NDA5NiwiaW5vZGVfYWxsb2NhdGlvbiI6InByb3BvcnRpb25hbC12MSJ9LCJydW50aW1lIjp7InNobV9ieXRlcyI6MTcxNzk4NjkxODQsInBpZHNfbGltaXQiOjQwOTYsInN3YXBfYnl0ZXMiOjAsImlwY19sb2NrIjpmYWxzZX0sImxvZ3MiOnsic2VnbWVudF9ieXRlcyI6MjA5NzE1MjAwLCJyZXRhaW5lZF9zZWdtZW50cyI6NSwicmF3X2NhcHR1cmVfYnl0ZXMiOjIwOTcxNTIwMH19LCJydW50aW1lX3BvbGljeV9zaGEyNTYiOiI4ZTVkYjQzODhlMTNiZmRhNWFkOTM1YTdlMDgyZWViNTE4MmEwZjEyYTNkZTdiMGMyODNiZGM5YzJhZGViNzNjIiwic3NoX2VuYWJsZWQiOmZhbHNlLCJvd25lcl9zc2hfcHVibGljX2tleSI6bnVsbCwidmFsaWRhdG9yX3NzNTgiOiI1RHQ3SFo3WnB3NERwcFB4Rk03S2UzQ203c0RBV2hzWlhtTTVaQW1FN2RTVkpiY1EiLCJyZWdpc3RyeSI6InJlZ2lzdHJ5LmNodXRlcy5haSIsInJlZ2lzdHJ5X2luc2VjdXJlIjpmYWxzZSwiY29udGFpbmVyX3JlcG9zaXRvcnkiOiJ1c2VyL2NodXRlLWltYWdlIiwicmVmX3N0ciI6ImFwcDpjaHV0ZSIsInBvcnRzIjp7InByaW1hcnkiOjgwMDAsImxvZ2dpbmciOjgwMDEsImF0dGVzdGF0aW9uIjo4MDAyfSwiam9iX3BvcnRzIjpbXSwiZGlza19nYiI6MTAsImlhdCI6MTc5MDAwMDAwMCwiZXhwIjoyMDAwMDAwMDAwfQ.HnBuuoSKjkio0ak-l0YgbxKK4S-xn10rRj4xgNpCAuOW4uHVdAjG-rM3RHd5O1wAkHD4ysGibhLsfTuzjFa3LQ"
+    },
+    "cpu_job": {
+      "claims": {
+        "aud": "chutes-launch",
+        "chute_id": "chute-fixture-0001",
+        "code_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "compute_type": "cpu",
+        "container_manifest_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "container_repository": "user/chute-image",
+        "custody_context": {
+          "generation": 1
+        },
+        "default_volume_id": "volume-fixture-0001",
+        "disk_gb": 10,
+        "egress": false,
+        "egress_policy": {
+          "allow_external_egress": false,
+          "version": "native-egress-v2",
+          "workload_class": "job"
+        },
+        "enrollment_generation": 1,
+        "env_key": "0123456789abcdef0123456789abcdef",
+        "env_type": "tee",
+        "exp": 2000000000,
+        "iat": 1790000000,
+        "instance_id": null,
+        "iss": "chutes",
+        "job_id": "job-fixture-0001",
+        "job_ports": [
+          {
+            "port": 8888,
+            "proto": "tcp"
+          },
+          {
+            "port": 9999,
+            "proto": "udp"
+          }
+        ],
+        "lock_modules": false,
+        "management_mode": "platform",
+        "member_volume": null,
+        "mount_declarations": [],
+        "owner_ssh_public_key": null,
+        "permissions": [
+          "storage_session:exchange"
+        ],
+        "placement_generation": 1,
+        "ports": {
+          "attestation": 8002,
+          "logging": 8001,
+          "primary": 8000
+        },
+        "purpose": "launch",
+        "ref_str": "app:chute",
+        "registry": "registry.chutes.ai",
+        "registry_insecure": false,
+        "runtime_policy": {
+          "application": {
+            "cpu_millis": 4000,
+            "memory_bytes": 17179869184,
+            "writable_bytes": 107374182400
+          },
+          "guest": {
+            "control_vcpus": 1,
+            "memory_bytes": 25769803776,
+            "vcpus": 8
+          },
+          "logs": {
+            "raw_capture_bytes": 209715200,
+            "retained_segments": 5,
+            "segment_bytes": 209715200
+          },
+          "runtime": {
+            "ipc_lock": false,
+            "pids_limit": 4096,
+            "shm_bytes": 17179869184,
+            "swap_bytes": 0
+          },
+          "scratch": {
+            "cache_bytes": 21474836480,
+            "capacity_bytes": 1099511627776,
+            "control_reserve_bytes": 1073741824,
+            "control_reserve_inodes": 4096,
+            "image_store_bytes": 1073741824,
+            "inode_allocation": "proportional-v1",
+            "logs_bytes": 1258291200,
+            "workload_bytes": 107374182400
+          },
+          "version": "native-runtime-v1"
+        },
+        "runtime_policy_sha256": "8e5db4388e13bfda5ad935a7e082eeb5182a0f12a3de7b0c283bdc9c2adeb73c",
+        "server_id": "cpu-server-fixture-0001",
+        "ssh_enabled": false,
+        "storage_mode": "chutefs_default",
+        "storage_session_exchange_allowed": true,
+        "sub": "config-cpu-job-0001",
+        "url": "https://control.chutes.ai/instances/launch_config/config-cpu-job-0001",
+        "user_id": "user-fixture-0001",
+        "validator_ss58": "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+      },
+      "config": {
+        "chute_id": "chute-fixture-0001",
+        "code_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "compute_type": "cpu",
+        "config_id": "config-cpu-job-0001",
+        "container_manifest_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "container_repository": "user/chute-image",
+        "custody_context": {
+          "generation": 1
+        },
+        "default_volume_id": "volume-fixture-0001",
+        "egress_policy": {
+          "allow_external_egress": false,
+          "version": "native-egress-v2",
+          "workload_class": "job"
+        },
+        "enrollment_generation": 1,
+        "env_key": "0123456789abcdef0123456789abcdef",
+        "env_type": "tee",
+        "gpu_management_mode": null,
+        "gpu_workload_lease_id": null,
+        "job_id": "job-fixture-0001",
+        "member_volume_id": null,
+        "mount_declarations": [],
+        "owner_ssh_public_key": null,
+        "placement_generation": 1,
+        "runtime_policy": {
+          "application": {
+            "cpu_millis": 4000,
+            "memory_bytes": 17179869184,
+            "writable_bytes": 107374182400
+          },
+          "guest": {
+            "control_vcpus": 1,
+            "memory_bytes": 25769803776,
+            "vcpus": 8
+          },
+          "logs": {
+            "raw_capture_bytes": 209715200,
+            "retained_segments": 5,
+            "segment_bytes": 209715200
+          },
+          "runtime": {
+            "ipc_lock": false,
+            "pids_limit": 4096,
+            "shm_bytes": 17179869184,
+            "swap_bytes": 0
+          },
+          "scratch": {
+            "cache_bytes": 21474836480,
+            "capacity_bytes": 1099511627776,
+            "control_reserve_bytes": 1073741824,
+            "control_reserve_inodes": 4096,
+            "image_store_bytes": 1073741824,
+            "inode_allocation": "proportional-v1",
+            "logs_bytes": 1258291200,
+            "workload_bytes": 107374182400
+          },
+          "version": "native-runtime-v1"
+        },
+        "runtime_policy_sha256": "8e5db4388e13bfda5ad935a7e082eeb5182a0f12a3de7b0c283bdc9c2adeb73c",
+        "server_id": "cpu-server-fixture-0001",
+        "ssh_enabled": false,
+        "storage_mode": "chutefs_default",
+        "storage_session_exchange_allowed": true,
+        "user_id": "user-fixture-0001"
+      },
+      "deploy_body": {
+        "chute_id": "chute-fixture-0001",
+        "chutes_version": "0.6.10",
+        "compute_type": "cpu",
+        "config_id": "config-cpu-job-0001",
+        "disk_gb": 10,
+        "image": "user/chute-image:1.0.0",
+        "image_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "job_ports": [
+          {
+            "port": 8888,
+            "proto": "tcp"
+          },
+          {
+            "port": 9999,
+            "proto": "udp"
+          }
+        ],
+        "ports": {
+          "attestation": 8002,
+          "logging": 8001,
+          "primary": 8000
+        },
+        "ref_str": "app:chute",
+        "registry": "registry.chutes.ai",
+        "registry_insecure": false,
+        "tee": true,
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImNodXRlcy1sYXVuY2grand0In0.eyJzdWIiOiJjb25maWctY3B1LWpvYi0wMDAxIiwiY2h1dGVfaWQiOiJjaHV0ZS1maXh0dXJlLTAwMDEiLCJ1cmwiOiJodHRwczovL2NvbnRyb2wuY2h1dGVzLmFpL2luc3RhbmNlcy9sYXVuY2hfY29uZmlnL2NvbmZpZy1jcHUtam9iLTAwMDEiLCJlbnZfa2V5IjoiMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJpc3MiOiJjaHV0ZXMiLCJwdXJwb3NlIjoibGF1bmNoIiwiYXVkIjoiY2h1dGVzLWxhdW5jaCIsImVncmVzcyI6ZmFsc2UsImxvY2tfbW9kdWxlcyI6ZmFsc2UsImVudl90eXBlIjoidGVlIiwidXNlcl9pZCI6InVzZXItZml4dHVyZS0wMDAxIiwiY29tcHV0ZV90eXBlIjoiY3B1IiwibWFuYWdlbWVudF9tb2RlIjoicGxhdGZvcm0iLCJzZXJ2ZXJfaWQiOiJjcHUtc2VydmVyLWZpeHR1cmUtMDAwMSIsImluc3RhbmNlX2lkIjpudWxsLCJkZWZhdWx0X3ZvbHVtZV9pZCI6InZvbHVtZS1maXh0dXJlLTAwMDEiLCJzdG9yYWdlX21vZGUiOiJjaHV0ZWZzX2RlZmF1bHQiLCJtZW1iZXJfdm9sdW1lIjpudWxsLCJzdG9yYWdlX3Nlc3Npb25fZXhjaGFuZ2VfYWxsb3dlZCI6dHJ1ZSwicGVybWlzc2lvbnMiOlsic3RvcmFnZV9zZXNzaW9uOmV4Y2hhbmdlIl0sImVucm9sbG1lbnRfZ2VuZXJhdGlvbiI6MSwicGxhY2VtZW50X2dlbmVyYXRpb24iOjEsImVncmVzc19wb2xpY3kiOnsidmVyc2lvbiI6Im5hdGl2ZS1lZ3Jlc3MtdjIiLCJhbGxvd19leHRlcm5hbF9lZ3Jlc3MiOmZhbHNlLCJ3b3JrbG9hZF9jbGFzcyI6ImpvYiJ9LCJjdXN0b2R5X2NvbnRleHQiOnsiZ2VuZXJhdGlvbiI6MX0sImNvZGVfc2hhMjU2IjoiY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjYyIsIm1vdW50X2RlY2xhcmF0aW9ucyI6W10sImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInJ1bnRpbWVfcG9saWN5Ijp7InZlcnNpb24iOiJuYXRpdmUtcnVudGltZS12MSIsImFwcGxpY2F0aW9uIjp7ImNwdV9taWxsaXMiOjQwMDAsIm1lbW9yeV9ieXRlcyI6MTcxNzk4NjkxODQsIndyaXRhYmxlX2J5dGVzIjoxMDczNzQxODI0MDB9LCJndWVzdCI6eyJ2Y3B1cyI6OCwibWVtb3J5X2J5dGVzIjoyNTc2OTgwMzc3NiwiY29udHJvbF92Y3B1cyI6MX0sInNjcmF0Y2giOnsiY2FwYWNpdHlfYnl0ZXMiOjEwOTk1MTE2Mjc3NzYsIndvcmtsb2FkX2J5dGVzIjoxMDczNzQxODI0MDAsImNhY2hlX2J5dGVzIjoyMTQ3NDgzNjQ4MCwiaW1hZ2Vfc3RvcmVfYnl0ZXMiOjEwNzM3NDE4MjQsImxvZ3NfYnl0ZXMiOjEyNTgyOTEyMDAsImNvbnRyb2xfcmVzZXJ2ZV9ieXRlcyI6MTA3Mzc0MTgyNCwiY29udHJvbF9yZXNlcnZlX2lub2RlcyI6NDA5NiwiaW5vZGVfYWxsb2NhdGlvbiI6InByb3BvcnRpb25hbC12MSJ9LCJydW50aW1lIjp7InNobV9ieXRlcyI6MTcxNzk4NjkxODQsInBpZHNfbGltaXQiOjQwOTYsInN3YXBfYnl0ZXMiOjAsImlwY19sb2NrIjpmYWxzZX0sImxvZ3MiOnsic2VnbWVudF9ieXRlcyI6MjA5NzE1MjAwLCJyZXRhaW5lZF9zZWdtZW50cyI6NSwicmF3X2NhcHR1cmVfYnl0ZXMiOjIwOTcxNTIwMH19LCJydW50aW1lX3BvbGljeV9zaGEyNTYiOiI4ZTVkYjQzODhlMTNiZmRhNWFkOTM1YTdlMDgyZWViNTE4MmEwZjEyYTNkZTdiMGMyODNiZGM5YzJhZGViNzNjIiwic3NoX2VuYWJsZWQiOmZhbHNlLCJvd25lcl9zc2hfcHVibGljX2tleSI6bnVsbCwidmFsaWRhdG9yX3NzNTgiOiI1RHQ3SFo3WnB3NERwcFB4Rk03S2UzQ203c0RBV2hzWlhtTTVaQW1FN2RTVkpiY1EiLCJyZWdpc3RyeSI6InJlZ2lzdHJ5LmNodXRlcy5haSIsInJlZ2lzdHJ5X2luc2VjdXJlIjpmYWxzZSwiY29udGFpbmVyX3JlcG9zaXRvcnkiOiJ1c2VyL2NodXRlLWltYWdlIiwicmVmX3N0ciI6ImFwcDpjaHV0ZSIsInBvcnRzIjp7InByaW1hcnkiOjgwMDAsImxvZ2dpbmciOjgwMDEsImF0dGVzdGF0aW9uIjo4MDAyfSwiam9iX3BvcnRzIjpbeyJwb3J0Ijo4ODg4LCJwcm90byI6InRjcCJ9LHsicG9ydCI6OTk5OSwicHJvdG8iOiJ1ZHAifV0sImpvYl9pZCI6ImpvYi1maXh0dXJlLTAwMDEiLCJkaXNrX2diIjoxMCwiaWF0IjoxNzkwMDAwMDAwLCJleHAiOjIwMDAwMDAwMDB9.jSealm26_v28zANHQVgji0n2tuFdnclNybnE8E0arSAWtutVJFa-c-11EZyPUFK_wLpUkC6rcbEQC-SGDBITvQ",
+        "validator": "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+      },
+      "dispatch": {
+        "container_manifest_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "container_repository": "user/chute-image",
+        "job_ports": [
+          {
+            "port": 8888,
+            "proto": "tcp"
+          },
+          {
+            "port": 9999,
+            "proto": "udp"
+          }
+        ],
+        "ports": {
+          "attestation": 8002,
+          "logging": 8001,
+          "primary": 8000
+        },
+        "ref_str": "app:chute",
+        "registry": "registry.chutes.ai",
+        "registry_insecure": false,
+        "validator_ss58": "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+      },
+      "header": {
+        "alg": "ES256",
+        "typ": "chutes-launch+jwt"
+      },
+      "policy": {
+        "disk_gb": 10,
+        "egress": false,
+        "lock_modules": false
+      },
+      "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImNodXRlcy1sYXVuY2grand0In0.eyJzdWIiOiJjb25maWctY3B1LWpvYi0wMDAxIiwiY2h1dGVfaWQiOiJjaHV0ZS1maXh0dXJlLTAwMDEiLCJ1cmwiOiJodHRwczovL2NvbnRyb2wuY2h1dGVzLmFpL2luc3RhbmNlcy9sYXVuY2hfY29uZmlnL2NvbmZpZy1jcHUtam9iLTAwMDEiLCJlbnZfa2V5IjoiMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJpc3MiOiJjaHV0ZXMiLCJwdXJwb3NlIjoibGF1bmNoIiwiYXVkIjoiY2h1dGVzLWxhdW5jaCIsImVncmVzcyI6ZmFsc2UsImxvY2tfbW9kdWxlcyI6ZmFsc2UsImVudl90eXBlIjoidGVlIiwidXNlcl9pZCI6InVzZXItZml4dHVyZS0wMDAxIiwiY29tcHV0ZV90eXBlIjoiY3B1IiwibWFuYWdlbWVudF9tb2RlIjoicGxhdGZvcm0iLCJzZXJ2ZXJfaWQiOiJjcHUtc2VydmVyLWZpeHR1cmUtMDAwMSIsImluc3RhbmNlX2lkIjpudWxsLCJkZWZhdWx0X3ZvbHVtZV9pZCI6InZvbHVtZS1maXh0dXJlLTAwMDEiLCJzdG9yYWdlX21vZGUiOiJjaHV0ZWZzX2RlZmF1bHQiLCJtZW1iZXJfdm9sdW1lIjpudWxsLCJzdG9yYWdlX3Nlc3Npb25fZXhjaGFuZ2VfYWxsb3dlZCI6dHJ1ZSwicGVybWlzc2lvbnMiOlsic3RvcmFnZV9zZXNzaW9uOmV4Y2hhbmdlIl0sImVucm9sbG1lbnRfZ2VuZXJhdGlvbiI6MSwicGxhY2VtZW50X2dlbmVyYXRpb24iOjEsImVncmVzc19wb2xpY3kiOnsidmVyc2lvbiI6Im5hdGl2ZS1lZ3Jlc3MtdjIiLCJhbGxvd19leHRlcm5hbF9lZ3Jlc3MiOmZhbHNlLCJ3b3JrbG9hZF9jbGFzcyI6ImpvYiJ9LCJjdXN0b2R5X2NvbnRleHQiOnsiZ2VuZXJhdGlvbiI6MX0sImNvZGVfc2hhMjU2IjoiY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjYyIsIm1vdW50X2RlY2xhcmF0aW9ucyI6W10sImNvbnRhaW5lcl9tYW5pZmVzdF9kaWdlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInJ1bnRpbWVfcG9saWN5Ijp7InZlcnNpb24iOiJuYXRpdmUtcnVudGltZS12MSIsImFwcGxpY2F0aW9uIjp7ImNwdV9taWxsaXMiOjQwMDAsIm1lbW9yeV9ieXRlcyI6MTcxNzk4NjkxODQsIndyaXRhYmxlX2J5dGVzIjoxMDczNzQxODI0MDB9LCJndWVzdCI6eyJ2Y3B1cyI6OCwibWVtb3J5X2J5dGVzIjoyNTc2OTgwMzc3NiwiY29udHJvbF92Y3B1cyI6MX0sInNjcmF0Y2giOnsiY2FwYWNpdHlfYnl0ZXMiOjEwOTk1MTE2Mjc3NzYsIndvcmtsb2FkX2J5dGVzIjoxMDczNzQxODI0MDAsImNhY2hlX2J5dGVzIjoyMTQ3NDgzNjQ4MCwiaW1hZ2Vfc3RvcmVfYnl0ZXMiOjEwNzM3NDE4MjQsImxvZ3NfYnl0ZXMiOjEyNTgyOTEyMDAsImNvbnRyb2xfcmVzZXJ2ZV9ieXRlcyI6MTA3Mzc0MTgyNCwiY29udHJvbF9yZXNlcnZlX2lub2RlcyI6NDA5NiwiaW5vZGVfYWxsb2NhdGlvbiI6InByb3BvcnRpb25hbC12MSJ9LCJydW50aW1lIjp7InNobV9ieXRlcyI6MTcxNzk4NjkxODQsInBpZHNfbGltaXQiOjQwOTYsInN3YXBfYnl0ZXMiOjAsImlwY19sb2NrIjpmYWxzZX0sImxvZ3MiOnsic2VnbWVudF9ieXRlcyI6MjA5NzE1MjAwLCJyZXRhaW5lZF9zZWdtZW50cyI6NSwicmF3X2NhcHR1cmVfYnl0ZXMiOjIwOTcxNTIwMH19LCJydW50aW1lX3BvbGljeV9zaGEyNTYiOiI4ZTVkYjQzODhlMTNiZmRhNWFkOTM1YTdlMDgyZWViNTE4MmEwZjEyYTNkZTdiMGMyODNiZGM5YzJhZGViNzNjIiwic3NoX2VuYWJsZWQiOmZhbHNlLCJvd25lcl9zc2hfcHVibGljX2tleSI6bnVsbCwidmFsaWRhdG9yX3NzNTgiOiI1RHQ3SFo3WnB3NERwcFB4Rk03S2UzQ203c0RBV2hzWlhtTTVaQW1FN2RTVkpiY1EiLCJyZWdpc3RyeSI6InJlZ2lzdHJ5LmNodXRlcy5haSIsInJlZ2lzdHJ5X2luc2VjdXJlIjpmYWxzZSwiY29udGFpbmVyX3JlcG9zaXRvcnkiOiJ1c2VyL2NodXRlLWltYWdlIiwicmVmX3N0ciI6ImFwcDpjaHV0ZSIsInBvcnRzIjp7InByaW1hcnkiOjgwMDAsImxvZ2dpbmciOjgwMDEsImF0dGVzdGF0aW9uIjo4MDAyfSwiam9iX3BvcnRzIjpbeyJwb3J0Ijo4ODg4LCJwcm90byI6InRjcCJ9LHsicG9ydCI6OTk5OSwicHJvdG8iOiJ1ZHAifV0sImpvYl9pZCI6ImpvYi1maXh0dXJlLTAwMDEiLCJkaXNrX2diIjoxMCwiaWF0IjoxNzkwMDAwMDAwLCJleHAiOjIwMDAwMDAwMDB9.jSealm26_v28zANHQVgji0n2tuFdnclNybnE8E0arSAWtutVJFa-c-11EZyPUFK_wLpUkC6rcbEQC-SGDBITvQ"
+    },
+    "gpu_lease": {
+      "claims": {
+        "aud": "chutes-launch",
+        "chute_id": "chute-fixture-0001",
+        "code_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "compute_type": "gpu",
+        "container_manifest_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "container_repository": "user/chute-image",
+        "custody_context": {
+          "generation": 1
+        },
+        "default_volume_id": "volume-fixture-0001",
+        "disk_gb": 100,
+        "egress": false,
+        "egress_policy": {
+          "allow_external_egress": false,
+          "version": "native-egress-v2",
+          "workload_class": "cord"
+        },
+        "enrollment_generation": 1,
+        "env_key": "0123456789abcdef0123456789abcdef",
+        "env_type": "tee",
+        "exp": 2000000000,
+        "iat": 1790000000,
+        "instance_id": null,
+        "iss": "chutes",
+        "job_ports": [],
+        "lock_modules": false,
+        "management_mode": "platform",
+        "member_volume": null,
+        "mount_declarations": [],
+        "owner_ssh_public_key": null,
+        "permissions": [
+          "storage_session:exchange"
+        ],
+        "placement_generation": 1,
+        "ports": {
+          "logging": 8001,
+          "primary": 8000
+        },
+        "purpose": "launch",
+        "ref_str": "model:chute",
+        "registry": "registry.chutes.ai",
+        "registry_insecure": false,
+        "runtime_policy": {
+          "application": {
+            "cpu_millis": 4000,
+            "memory_bytes": 17179869184,
+            "writable_bytes": 107374182400
+          },
+          "guest": {
+            "control_vcpus": 1,
+            "memory_bytes": 25769803776,
+            "vcpus": 8
+          },
+          "logs": {
+            "raw_capture_bytes": 209715200,
+            "retained_segments": 5,
+            "segment_bytes": 209715200
+          },
+          "runtime": {
+            "ipc_lock": true,
+            "pids_limit": 4096,
+            "shm_bytes": 17179869184,
+            "swap_bytes": 0
+          },
+          "scratch": {
+            "cache_bytes": 536870912000,
+            "capacity_bytes": 1099511627776,
+            "control_reserve_bytes": 1073741824,
+            "control_reserve_inodes": 4096,
+            "image_store_bytes": 1073741824,
+            "inode_allocation": "proportional-v1",
+            "logs_bytes": 1258291200,
+            "workload_bytes": 107374182400
+          },
+          "version": "native-runtime-v1"
+        },
+        "runtime_policy_sha256": "73f322849e190f9979598bd689166effb8276eea00500117d062a643b7f1e348",
+        "server_id": "gpu-server-fixture-0001",
+        "ssh_enabled": false,
+        "storage_mode": "chutefs_default",
+        "storage_session_exchange_allowed": true,
+        "sub": "config-gpu-lease-0001",
+        "url": "https://control.chutes.ai/instances/launch_config/config-gpu-lease-0001",
+        "user_id": "user-fixture-0001",
+        "validator_ss58": "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+      },
+      "config": {
+        "chute_id": "chute-fixture-0001",
+        "code_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "compute_type": "gpu",
+        "config_id": "config-gpu-lease-0001",
+        "container_manifest_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "container_repository": "user/chute-image",
+        "custody_context": {
+          "generation": 1
+        },
+        "default_volume_id": "volume-fixture-0001",
+        "egress_policy": {
+          "allow_external_egress": false,
+          "version": "native-egress-v2",
+          "workload_class": "cord"
+        },
+        "enrollment_generation": 1,
+        "env_key": "0123456789abcdef0123456789abcdef",
+        "env_type": "tee",
+        "gpu_management_mode": null,
+        "gpu_workload_lease_id": "lease-fixture-0001",
+        "job_id": null,
+        "member_volume_id": null,
+        "mount_declarations": [],
+        "owner_ssh_public_key": null,
+        "placement_generation": 1,
+        "runtime_policy": {
+          "application": {
+            "cpu_millis": 4000,
+            "memory_bytes": 17179869184,
+            "writable_bytes": 107374182400
+          },
+          "guest": {
+            "control_vcpus": 1,
+            "memory_bytes": 25769803776,
+            "vcpus": 8
+          },
+          "logs": {
+            "raw_capture_bytes": 209715200,
+            "retained_segments": 5,
+            "segment_bytes": 209715200
+          },
+          "runtime": {
+            "ipc_lock": true,
+            "pids_limit": 4096,
+            "shm_bytes": 17179869184,
+            "swap_bytes": 0
+          },
+          "scratch": {
+            "cache_bytes": 536870912000,
+            "capacity_bytes": 1099511627776,
+            "control_reserve_bytes": 1073741824,
+            "control_reserve_inodes": 4096,
+            "image_store_bytes": 1073741824,
+            "inode_allocation": "proportional-v1",
+            "logs_bytes": 1258291200,
+            "workload_bytes": 107374182400
+          },
+          "version": "native-runtime-v1"
+        },
+        "runtime_policy_sha256": "73f322849e190f9979598bd689166effb8276eea00500117d062a643b7f1e348",
+        "server_id": "gpu-server-fixture-0001",
+        "ssh_enabled": false,
+        "storage_mode": "chutefs_default",
+        "storage_session_exchange_allowed": true,
+        "user_id": "user-fixture-0001"
+      },
+      "deploy_body": {
+        "chute_id": "chute-fixture-0001",
+        "chutes_version": "0.5.9",
+        "compute_type": "gpu",
+        "config_id": "config-gpu-lease-0001",
+        "disk_gb": 100,
+        "image": "user/chute-image:1.0.0",
+        "image_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "job_ports": [],
+        "ports": {
+          "logging": 8001,
+          "primary": 8000
+        },
+        "ref_str": "model:chute",
+        "registry": "registry.chutes.ai",
+        "registry_insecure": false,
+        "tee": true,
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImNodXRlcy1sYXVuY2grand0In0.eyJzdWIiOiJjb25maWctZ3B1LWxlYXNlLTAwMDEiLCJjaHV0ZV9pZCI6ImNodXRlLWZpeHR1cmUtMDAwMSIsInVybCI6Imh0dHBzOi8vY29udHJvbC5jaHV0ZXMuYWkvaW5zdGFuY2VzL2xhdW5jaF9jb25maWcvY29uZmlnLWdwdS1sZWFzZS0wMDAxIiwiZW52X2tleSI6IjAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwiaXNzIjoiY2h1dGVzIiwicHVycG9zZSI6ImxhdW5jaCIsImF1ZCI6ImNodXRlcy1sYXVuY2giLCJlZ3Jlc3MiOmZhbHNlLCJsb2NrX21vZHVsZXMiOmZhbHNlLCJlbnZfdHlwZSI6InRlZSIsInVzZXJfaWQiOiJ1c2VyLWZpeHR1cmUtMDAwMSIsImNvbXB1dGVfdHlwZSI6ImdwdSIsIm1hbmFnZW1lbnRfbW9kZSI6InBsYXRmb3JtIiwic2VydmVyX2lkIjoiZ3B1LXNlcnZlci1maXh0dXJlLTAwMDEiLCJpbnN0YW5jZV9pZCI6bnVsbCwiZGVmYXVsdF92b2x1bWVfaWQiOiJ2b2x1bWUtZml4dHVyZS0wMDAxIiwic3RvcmFnZV9tb2RlIjoiY2h1dGVmc19kZWZhdWx0IiwibWVtYmVyX3ZvbHVtZSI6bnVsbCwic3RvcmFnZV9zZXNzaW9uX2V4Y2hhbmdlX2FsbG93ZWQiOnRydWUsInBlcm1pc3Npb25zIjpbInN0b3JhZ2Vfc2Vzc2lvbjpleGNoYW5nZSJdLCJlbnJvbGxtZW50X2dlbmVyYXRpb24iOjEsInBsYWNlbWVudF9nZW5lcmF0aW9uIjoxLCJlZ3Jlc3NfcG9saWN5Ijp7InZlcnNpb24iOiJuYXRpdmUtZWdyZXNzLXYyIiwiYWxsb3dfZXh0ZXJuYWxfZWdyZXNzIjpmYWxzZSwid29ya2xvYWRfY2xhc3MiOiJjb3JkIn0sImN1c3RvZHlfY29udGV4dCI6eyJnZW5lcmF0aW9uIjoxfSwiY29kZV9zaGEyNTYiOiJjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjIiwibW91bnRfZGVjbGFyYXRpb25zIjpbXSwiY29udGFpbmVyX21hbmlmZXN0X2RpZ2VzdCI6InNoYTI1NjphYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwicnVudGltZV9wb2xpY3kiOnsidmVyc2lvbiI6Im5hdGl2ZS1ydW50aW1lLXYxIiwiYXBwbGljYXRpb24iOnsiY3B1X21pbGxpcyI6NDAwMCwibWVtb3J5X2J5dGVzIjoxNzE3OTg2OTE4NCwid3JpdGFibGVfYnl0ZXMiOjEwNzM3NDE4MjQwMH0sImd1ZXN0Ijp7InZjcHVzIjo4LCJtZW1vcnlfYnl0ZXMiOjI1NzY5ODAzNzc2LCJjb250cm9sX3ZjcHVzIjoxfSwic2NyYXRjaCI6eyJjYXBhY2l0eV9ieXRlcyI6MTA5OTUxMTYyNzc3Niwid29ya2xvYWRfYnl0ZXMiOjEwNzM3NDE4MjQwMCwiY2FjaGVfYnl0ZXMiOjUzNjg3MDkxMjAwMCwiaW1hZ2Vfc3RvcmVfYnl0ZXMiOjEwNzM3NDE4MjQsImxvZ3NfYnl0ZXMiOjEyNTgyOTEyMDAsImNvbnRyb2xfcmVzZXJ2ZV9ieXRlcyI6MTA3Mzc0MTgyNCwiY29udHJvbF9yZXNlcnZlX2lub2RlcyI6NDA5NiwiaW5vZGVfYWxsb2NhdGlvbiI6InByb3BvcnRpb25hbC12MSJ9LCJydW50aW1lIjp7InNobV9ieXRlcyI6MTcxNzk4NjkxODQsInBpZHNfbGltaXQiOjQwOTYsInN3YXBfYnl0ZXMiOjAsImlwY19sb2NrIjp0cnVlfSwibG9ncyI6eyJzZWdtZW50X2J5dGVzIjoyMDk3MTUyMDAsInJldGFpbmVkX3NlZ21lbnRzIjo1LCJyYXdfY2FwdHVyZV9ieXRlcyI6MjA5NzE1MjAwfX0sInJ1bnRpbWVfcG9saWN5X3NoYTI1NiI6IjczZjMyMjg0OWUxOTBmOTk3OTU5OGJkNjg5MTY2ZWZmYjgyNzZlZWEwMDUwMDExN2QwNjJhNjQzYjdmMWUzNDgiLCJzc2hfZW5hYmxlZCI6ZmFsc2UsIm93bmVyX3NzaF9wdWJsaWNfa2V5IjpudWxsLCJ2YWxpZGF0b3Jfc3M1OCI6IjVEdDdIWjdacHc0RHBwUHhGTTdLZTNDbTdzREFXaHNaWG1NNVpBbUU3ZFNWSmJjUSIsInJlZ2lzdHJ5IjoicmVnaXN0cnkuY2h1dGVzLmFpIiwicmVnaXN0cnlfaW5zZWN1cmUiOmZhbHNlLCJjb250YWluZXJfcmVwb3NpdG9yeSI6InVzZXIvY2h1dGUtaW1hZ2UiLCJyZWZfc3RyIjoibW9kZWw6Y2h1dGUiLCJwb3J0cyI6eyJwcmltYXJ5Ijo4MDAwLCJsb2dnaW5nIjo4MDAxfSwiam9iX3BvcnRzIjpbXSwiZGlza19nYiI6MTAwLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MjAwMDAwMDAwMH0.yc1-0Dc7chzu2TaRFk6E8ZXhVnSyu9fTgON6fGBZzOLb4NEkiThGZTtOtcGtZL3oO3N1YRhVfcnI_fOOncAbVg",
+        "validator": "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+      },
+      "dispatch": {
+        "container_manifest_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "container_repository": "user/chute-image",
+        "job_ports": [],
+        "ports": {
+          "logging": 8001,
+          "primary": 8000
+        },
+        "ref_str": "model:chute",
+        "registry": "registry.chutes.ai",
+        "registry_insecure": false,
+        "validator_ss58": "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
+      },
+      "header": {
+        "alg": "ES256",
+        "typ": "chutes-launch+jwt"
+      },
+      "policy": {
+        "disk_gb": 100,
+        "egress": false,
+        "lock_modules": false
+      },
+      "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImNodXRlcy1sYXVuY2grand0In0.eyJzdWIiOiJjb25maWctZ3B1LWxlYXNlLTAwMDEiLCJjaHV0ZV9pZCI6ImNodXRlLWZpeHR1cmUtMDAwMSIsInVybCI6Imh0dHBzOi8vY29udHJvbC5jaHV0ZXMuYWkvaW5zdGFuY2VzL2xhdW5jaF9jb25maWcvY29uZmlnLWdwdS1sZWFzZS0wMDAxIiwiZW52X2tleSI6IjAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwiaXNzIjoiY2h1dGVzIiwicHVycG9zZSI6ImxhdW5jaCIsImF1ZCI6ImNodXRlcy1sYXVuY2giLCJlZ3Jlc3MiOmZhbHNlLCJsb2NrX21vZHVsZXMiOmZhbHNlLCJlbnZfdHlwZSI6InRlZSIsInVzZXJfaWQiOiJ1c2VyLWZpeHR1cmUtMDAwMSIsImNvbXB1dGVfdHlwZSI6ImdwdSIsIm1hbmFnZW1lbnRfbW9kZSI6InBsYXRmb3JtIiwic2VydmVyX2lkIjoiZ3B1LXNlcnZlci1maXh0dXJlLTAwMDEiLCJpbnN0YW5jZV9pZCI6bnVsbCwiZGVmYXVsdF92b2x1bWVfaWQiOiJ2b2x1bWUtZml4dHVyZS0wMDAxIiwic3RvcmFnZV9tb2RlIjoiY2h1dGVmc19kZWZhdWx0IiwibWVtYmVyX3ZvbHVtZSI6bnVsbCwic3RvcmFnZV9zZXNzaW9uX2V4Y2hhbmdlX2FsbG93ZWQiOnRydWUsInBlcm1pc3Npb25zIjpbInN0b3JhZ2Vfc2Vzc2lvbjpleGNoYW5nZSJdLCJlbnJvbGxtZW50X2dlbmVyYXRpb24iOjEsInBsYWNlbWVudF9nZW5lcmF0aW9uIjoxLCJlZ3Jlc3NfcG9saWN5Ijp7InZlcnNpb24iOiJuYXRpdmUtZWdyZXNzLXYyIiwiYWxsb3dfZXh0ZXJuYWxfZWdyZXNzIjpmYWxzZSwid29ya2xvYWRfY2xhc3MiOiJjb3JkIn0sImN1c3RvZHlfY29udGV4dCI6eyJnZW5lcmF0aW9uIjoxfSwiY29kZV9zaGEyNTYiOiJjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjIiwibW91bnRfZGVjbGFyYXRpb25zIjpbXSwiY29udGFpbmVyX21hbmlmZXN0X2RpZ2VzdCI6InNoYTI1NjphYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwicnVudGltZV9wb2xpY3kiOnsidmVyc2lvbiI6Im5hdGl2ZS1ydW50aW1lLXYxIiwiYXBwbGljYXRpb24iOnsiY3B1X21pbGxpcyI6NDAwMCwibWVtb3J5X2J5dGVzIjoxNzE3OTg2OTE4NCwid3JpdGFibGVfYnl0ZXMiOjEwNzM3NDE4MjQwMH0sImd1ZXN0Ijp7InZjcHVzIjo4LCJtZW1vcnlfYnl0ZXMiOjI1NzY5ODAzNzc2LCJjb250cm9sX3ZjcHVzIjoxfSwic2NyYXRjaCI6eyJjYXBhY2l0eV9ieXRlcyI6MTA5OTUxMTYyNzc3Niwid29ya2xvYWRfYnl0ZXMiOjEwNzM3NDE4MjQwMCwiY2FjaGVfYnl0ZXMiOjUzNjg3MDkxMjAwMCwiaW1hZ2Vfc3RvcmVfYnl0ZXMiOjEwNzM3NDE4MjQsImxvZ3NfYnl0ZXMiOjEyNTgyOTEyMDAsImNvbnRyb2xfcmVzZXJ2ZV9ieXRlcyI6MTA3Mzc0MTgyNCwiY29udHJvbF9yZXNlcnZlX2lub2RlcyI6NDA5NiwiaW5vZGVfYWxsb2NhdGlvbiI6InByb3BvcnRpb25hbC12MSJ9LCJydW50aW1lIjp7InNobV9ieXRlcyI6MTcxNzk4NjkxODQsInBpZHNfbGltaXQiOjQwOTYsInN3YXBfYnl0ZXMiOjAsImlwY19sb2NrIjp0cnVlfSwibG9ncyI6eyJzZWdtZW50X2J5dGVzIjoyMDk3MTUyMDAsInJldGFpbmVkX3NlZ21lbnRzIjo1LCJyYXdfY2FwdHVyZV9ieXRlcyI6MjA5NzE1MjAwfX0sInJ1bnRpbWVfcG9saWN5X3NoYTI1NiI6IjczZjMyMjg0OWUxOTBmOTk3OTU5OGJkNjg5MTY2ZWZmYjgyNzZlZWEwMDUwMDExN2QwNjJhNjQzYjdmMWUzNDgiLCJzc2hfZW5hYmxlZCI6ZmFsc2UsIm93bmVyX3NzaF9wdWJsaWNfa2V5IjpudWxsLCJ2YWxpZGF0b3Jfc3M1OCI6IjVEdDdIWjdacHc0RHBwUHhGTTdLZTNDbTdzREFXaHNaWG1NNVpBbUU3ZFNWSmJjUSIsInJlZ2lzdHJ5IjoicmVnaXN0cnkuY2h1dGVzLmFpIiwicmVnaXN0cnlfaW5zZWN1cmUiOmZhbHNlLCJjb250YWluZXJfcmVwb3NpdG9yeSI6InVzZXIvY2h1dGUtaW1hZ2UiLCJyZWZfc3RyIjoibW9kZWw6Y2h1dGUiLCJwb3J0cyI6eyJwcmltYXJ5Ijo4MDAwLCJsb2dnaW5nIjo4MDAxfSwiam9iX3BvcnRzIjpbXSwiZGlza19nYiI6MTAwLCJpYXQiOjE3OTAwMDAwMDAsImV4cCI6MjAwMDAwMDAwMH0.yc1-0Dc7chzu2TaRFk6E8ZXhVnSyu9fTgON6fGBZzOLb4NEkiThGZTtOtcGtZL3oO3N1YRhVfcnI_fOOncAbVg"
+    }
+  },
+  "version": 2
+}

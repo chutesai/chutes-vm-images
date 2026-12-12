@@ -1,0 +1,265 @@
+---
+# owner-vm-stage0: the stage-0 image class of an owner-administered CPU VM (docs/owner-vm.md);
+# included only by playbooks/owner-vm-stage0.yml.
+
+# The release name this build is published under (owner_vm.release, e.g. s0-2604.1). Required.
+owner_vm_stage0_release: ""
+owner_vm_stage0_backend: "{{ 'gcp' if (provider | default('')) == 'gcp' else 'bare-metal' }}"
+
+# owner_vm_claim_token_key_srcs and owner_vm_stage0_channel are play vars of
+# playbooks/owner-vm-stage0.yml.
+owner_vm_dns_server: "8.8.8.8"
+
+owner_vm_stage0_packages:
+  - cryptsetup-bin
+  - e2fsprogs
+  - wireguard-tools
+  - iproute2
+  - nftables
+  - openssh-server
+  - util-linux
+  - kmod
+  - nvme-cli
+  - netplan.io
+  - dmsetup
+  # the CA bundle for the image fetch (public TLS to the GCS image store)
+  - ca-certificates
+
+# Purged so the image holds no service, setuid helper or sudoers entry beyond the allowlist.
+owner_vm_stage0_purge:
+  - snapd
+  - sudo
+  - sudo-rs
+  # owns /etc/sudoers and /etc/sudoers.d; nothing installed depends on it
+  - sudo-common
+  - landscape-common
+  - polkitd
+  - pkexec
+  - udisks2
+  - fuse3
+  - cloud-init
+  - unattended-upgrades
+  - apport
+  - networkd-dispatcher
+  - rsyslog
+  - cron
+  - multipath-tools
+  - open-iscsi
+  - lxd-installer
+  - modemmanager
+  - packagekit
+  - ssl-cert
+  - google-guest-agent
+  - google-osconfig-agent
+  # udev rules of these block-device stacks would act on host-supplied metadata on the raw owner disk
+  - lvm2
+  - mdadm
+  - btrfs-progs
+  - bcache-tools
+
+# apparmor.service is masked so no profile outlives the switch-root and confines owner binaries by
+# path; D-Bus and logind stay (the power button) and are stopped before the switch-root. The
+# systemd-pcr* and TPM2 setup units are masked so only stage 0 extends PCR15 or any TPM PCR.
+owner_vm_stage0_masked_units:
+  - emergency.service
+  - emergency.target
+  - rescue.service
+  - rescue.target
+  - debug-shell.service
+  - getty@.service
+  - serial-getty@.service
+  - autovt@.service
+  - console-getty.service
+  - ssh.service
+  - ssh.socket
+  - sshd.service
+  - apparmor.service
+  - snapd.apparmor.service
+  - systemd-pcrextend.socket
+  - systemd-pcrextend@.service
+  - systemd-pcrfs-root.service
+  - systemd-pcrfs@.service
+  - systemd-pcrmachine.service
+  - systemd-pcrphase.service
+  - systemd-pcrphase-initrd.service
+  - systemd-pcrphase-sysinit.service
+  - systemd-pcrproduct.service
+  - systemd-pcrnvdone.service
+  - systemd-pcrlock.socket
+  - systemd-pcrlock@.service
+  - systemd-pcrlock-file-system.service
+  - systemd-pcrlock-firmware-code.service
+  - systemd-pcrlock-firmware-config.service
+  - systemd-pcrlock-machine-id.service
+  - systemd-pcrlock-make-policy.service
+  - systemd-pcrlock-secureboot-authority.service
+  - systemd-pcrlock-secureboot-policy.service
+  - systemd-tpm2-setup.service
+  - systemd-tpm2-setup-early.service
+  - systemd-tpm2-clear.service
+
+owner_vm_stage0_absent_units:
+  - chutes-agent.service
+  - chutes-provision.service
+  - attestation-service.service
+  - attestation-service-init.service
+  - chutes-vm-guest.service
+  - chutes-vm-boot-gate.service
+
+# No unit that deactivates block devices: lvm2's blk-availability.service runs in the soft-reboot
+# transaction and would tear down a data volume before the switch-root.
+owner_vm_stage0_absent_unit_patterns:
+  - blk-availability.service
+  - "lvm2-*"
+  - "mdmonitor*"
+  - "multipathd*"
+  - "iscsid*"
+
+# The base allowlist; the role adds owner-vm-boot-gate.service (bare metal) and
+# rtmr3-extend.service (TDX).
+owner_vm_stage0_enabled_allowlist:
+  - owner-vm-stage0.service
+  - owner-vm-handover-run.service
+  - chutes-boot-hardening-gate.service
+  - systemd-timesyncd.service
+owner_vm_stage0_enabled_patterns:
+  - "systemd-networkd*"
+  - "systemd-resolved*"
+
+# Besides the allowlist, the units a stage-0 boot may start before the claim; every other unit in
+# the start set is masked (deny by default) and the assertion refuses one that is not.
+owner_vm_stage0_start_patterns:
+  - "*.target"
+  - "*.slice"
+  - "*.scope"
+  - "*.device"
+  - "*.mount"
+  - "*.automount"
+  - "*.swap"
+  - "systemd-*"
+  - "dbus.service"
+  - "dbus.socket"
+  - "syslog.socket"
+  - "kmod-static-nodes.service"
+  - "ldconfig.service"
+  - "modprobe@*.service"
+
+# The listeners before the claim (8443/8444, WireGuard 51820, networkd's DHCP replies);
+# owner-vm-stage0-allowlist --listeners checks an ss -lntupH capture against it.
+owner_vm_stage0_listeners:
+  tcp: [8443, 8444]
+  udp: [51820]
+  dhcp_client_udp: [68, 546]
+
+owner_vm_stage0_setuid_allowlist:
+  - /usr/bin/chfn
+  - /usr/bin/chsh
+  - /usr/bin/gpasswd
+  - /usr/bin/mount
+  - /usr/bin/newgrp
+  - /usr/bin/passwd
+  - /usr/bin/su
+  - /usr/bin/umount
+  - /usr/lib/openssh/ssh-keysign
+  - /usr/lib/dbus-1.0/dbus-daemon-launch-helper
+
+# Every module stage 0 and the owner OS need from stage 0's kernel, checked after the kernel install
+# and again by the allowlist assertion.
+owner_vm_stage0_kernel_modules:
+  # the ACPI power button (the host agent's graceful Stop)
+  - button
+  # the owner volume (LUKS2 aes-xts-plain64 + hmac(sha256) integrity) and the verity root
+  - dm_mod
+  - dm_crypt
+  - dm_integrity
+  - dm_verity
+  - hmac
+  - sha256
+  - xts
+  - aesni_intel
+  # kernel WireGuard (wg0, udp 51820)
+  - wireguard
+  # Docker in the owner OS: overlay storage, bridge networking, iptables-nft NAT and filters, swarm
+  - overlay
+  - bridge
+  - br_netfilter
+  - stp
+  - llc
+  - veth
+  - vxlan
+  - ip_vs
+  - nf_tables
+  - nft_compat
+  - nft_chain_nat
+  - nft_masq
+  - nft_nat
+  - nft_ct
+  - nf_nat
+  - nf_conntrack
+  - nf_defrag_ipv4
+  - nf_defrag_ipv6
+  - x_tables
+  - xt_conntrack
+  - xt_MASQUERADE
+  - xt_addrtype
+  - xt_nat
+  - xt_tcpudp
+  - xt_mark
+  - xt_comment
+  - ip_tables
+  - iptable_nat
+  - iptable_filter
+  - ip6_tables
+  - ip6table_nat
+  - ip6table_filter
+  # the disks and NICs: virtio and SCSI (bare metal, the declaration's SCSI serial), NVMe and gVNIC (GCP)
+  - virtio_pci
+  - virtio_blk
+  - virtio_scsi
+  - virtio_net
+  - scsi_mod
+  - sd_mod
+  - nvme
+  - nvme_core
+  - gve
+  # the TEE guest interfaces (quotes, RTMR3, the vTPM)
+  - tdx_guest
+  - sev_guest
+  - tsm_report
+  - tpm_crb
+  - tpm_tis
+
+owner_vm_stage0_secret_scan_dirs: [etc, opt, root, usr/local, var/lib, home]
+
+# The guest venv is not scanned for key markers (its libraries carry PEM test vectors); the
+# allowlist assertion checks it is exactly the install of its hash-pinned lock instead.
+owner_vm_stage0_pinned_venvs:
+  - path: opt/chutes-guest/venv
+    lock: opt/chutes-guest/requirements-main.lock
+    bootstrap: [pip]
+    site_files:
+      # roles/guest-services "Expose measured local source without an unpinned build backend"
+      chutes-guest-local-source.pth: 68d798fe9ac17166093bf7b2b3df46b53fa02dda5076f66fae6a476fc1f29697
+
+# netplan.io's D-Bus API activates outside systemd; its activation file is diverted (the allowlist
+# assertion refuses any outside-systemd activation).
+owner_vm_stage0_dbus_diversions:
+  - /usr/share/dbus-1/system-services/io.netplan.Netplan.service
+
+# Units stopped before the handover's switch-root (files/50-owner-vm-stop-before-handover.conf).
+owner_vm_stage0_stop_before_handover:
+  - systemd-journald.socket
+  - systemd-journald-dev-log.socket
+  - systemd-journald-audit.socket
+  - dbus.socket
+  - dbus.service
+  - systemd-logind.service
+
+# The power button (the host agent's graceful Stop) powers stage 0 off through logind's default.
+owner_vm_stage0_power_key_units:
+  - systemd-logind.service
+  - dbus.socket
+
+# GCP SEV-SNP: the PCRs stage 0's quoter quotes, boot PCRs 0-9 and the binding PCR15 (PCR0, 4, 7, 8,
+# 9 and 15 required, sorted, no repeats).
+owner_vm_stage0_quoter_pcrs: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15]

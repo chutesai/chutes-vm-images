@@ -1,0 +1,53 @@
+---
+- name: Install cosign
+  block:
+    - name: Download cosign .deb package
+      ansible.builtin.get_url:
+        url: "https://github.com/sigstore/cosign/releases/download/v{{ cosign_version }}/cosign_{{ cosign_version }}_amd64.deb"
+        dest: "/tmp/cosign_{{ cosign_version }}_amd64.deb"
+        checksum: "sha256:{{ cosign_amd64_deb_sha256 }}"
+        mode: '0644'
+      register: cosign_download
+      retries: 3
+      delay: 5
+      until: cosign_download is success
+
+    - name: Install cosign .deb package
+      ansible.builtin.apt:
+        deb: "/tmp/cosign_{{ cosign_version }}_amd64.deb"
+        state: present
+      register: cosign_install
+      retries: 3
+      delay: 5
+      until: cosign_install is success
+
+    # The GPU RTMR3 manifests measure /usr/local/bin/cosign; CPU images keep only the packaged
+    # /usr/bin/cosign. The agent resolves cosign through PATH on both.
+    - name: Install measured cosign binary at canonical runtime path
+      ansible.builtin.copy:
+        src: /usr/bin/cosign
+        dest: /usr/local/bin/cosign
+        remote_src: true
+        owner: root
+        group: root
+        mode: '0755'
+      when: gpu_artifact | default(false) | bool
+
+    - name: Clean up downloaded .deb file
+      ansible.builtin.file:
+        path: "/tmp/cosign_{{ cosign_version }}_amd64.deb"
+        state: absent
+
+    - name: Verify cosign installation
+      ansible.builtin.command: /usr/bin/cosign version
+      register: cosign_version_output
+      changed_when: false
+
+    - name: Verify measured cosign binary at canonical runtime path
+      ansible.builtin.command: /usr/local/bin/cosign version
+      changed_when: false
+      when: gpu_artifact | default(false) | bool
+
+    - name: Display cosign version
+      ansible.builtin.debug:
+        msg: "{{ cosign_version_output.stdout }}"

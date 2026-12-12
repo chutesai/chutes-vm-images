@@ -1,0 +1,70 @@
+---
+- name: Purge cloud-init packages
+  ansible.builtin.apt:
+    name:
+      - cloud-init
+      - cloud-guest-utils
+    state: absent
+    purge: yes
+
+- name: Remove residual cloud-init state
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /var/lib/cloud
+    - /etc/cloud
+    - /var/log/cloud-init.log
+    - /var/log/cloud-init-output.log
+    - /run/cloud-init
+
+- name: Clean package manager cache
+  ansible.builtin.apt:
+    autoclean: yes
+    autoremove: yes
+
+# With apt_fetch_base_url: the InRelease files of the last update must be the pinned snapshot's;
+# the guest reads the Release list digests and the build host's tool compares them.
+- name: Read the apt Release list digests before removal (apt_fetch_base_url)
+  when: (apt_fetch_base_url | default('')) | length > 0
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -I
+      - -B
+      - -c
+      - >-
+        import glob, hashlib, os;
+        [print(hashlib.sha256(open(p, 'rb').read()).hexdigest() + '  ' + os.path.basename(p))
+        for p in sorted(glob.glob('/var/lib/apt/lists/*Release*'))
+        if os.path.isfile(p) and not os.path.islink(p)]
+  register: apt_fetch_split_release_digests
+  changed_when: false
+
+- name: Require the pinned snapshot's InRelease files (apt_fetch_base_url)
+  when: (apt_fetch_base_url | default('')) | length > 0
+  delegate_to: "{{ groups['host'] | first }}"
+  become: false
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -I
+      - -B
+      - "{{ playbook_dir }}/../../../guest-tools/scripts/apt-fetch-split.py"
+      - lists
+      - --canonical
+      - "{{ apt_mirror }}"
+      - --fetch
+      - "{{ apt_fetch_base_url }}"
+    stdin: "{{ apt_fetch_split_release_digests.stdout }}"
+  changed_when: false
+
+- name: Clean apt lists
+  ansible.builtin.shell: |
+    rm -rf /var/lib/apt/lists/*
+
+- name: Create success marker
+  ansible.builtin.file:
+    path: /root/cleanup-complete
+    state: touch
+    mode: '0644'

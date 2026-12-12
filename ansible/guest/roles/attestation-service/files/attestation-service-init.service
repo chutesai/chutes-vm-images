@@ -1,0 +1,21 @@
+[Unit]
+Description=Attestation Service Initialization
+Wants=network-online.target
+After=network-online.target
+Before=attestation-service.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/etc/attestation-service
+
+# The per-boot attested TLS key and certificate; HOSTNAME stays the baked value.
+ExecStart=/etc/attestation-service/scripts/setup-tls-certs.sh
+
+RemainAfterExit=yes
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=attestation-service-init
+
+[Install]
+WantedBy=multi-user.target

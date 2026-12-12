@@ -1,0 +1,9 @@
+[Unit]
+Description=Shared verified prerequisites for the platform GPU management mode
+Requires=rtmr3-extend.service chutes-gpu-mode-gate.service
+Requires=chutes-gpu-device-cdi.service chutes-gpu-attestation-ready.service
+Requires=chutes-scratch.service network-online.target
+After=rtmr3-extend.service chutes-gpu-mode-gate.service
+After=chutes-gpu-device-cdi.service chutes-gpu-attestation-ready.service
+After=chutes-scratch.service network-online.target
+FailureAction=poweroff-force

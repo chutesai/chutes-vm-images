@@ -1,0 +1,21 @@
+[Unit]
+Description=Check assigned GPUs, fabric and CC state, collect boot evidence and build the CDI spec
+# This gate is nvidia-fabricmanager's only starter, so the unit declares no ordering against it.
+Requires=chutes-gpu-mode-gate.service nvidia-persistenced.service
+After=chutes-gpu-mode-gate.service nvidia-persistenced.service
+Before=attestation-service-init.service attestation-service.service
+Before=chutes-gpu-attestation-ready.service chutes-gpu-platform.target
+FailureAction=poweroff-force
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment="PATH=/opt/chutes-guest/venv/bin:/opt/chutes-nvevidence/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="PYTHONPATH=/opt/chutes-agent:/opt/chutes-nvevidence"
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_agent.gpu_devices
+TimeoutStartSec=600
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=chutes-gpu-prerequisites.target

@@ -1,0 +1,31 @@
+[tool.poetry]
+name = "chutes-guest-services"
+version = "0.3.1"
+description = "The attestation service and evidence providers that run inside Chutes confidential guests"
+authors = ["Chutes <support@chutes.ai>"]
+license = "LicenseRef-PolyForm-Shield-1.0.0"
+readme = "README.md"
+packages = [{include = "chutes_guest_services"}]
+
+[tool.poetry.dependencies]
+python = ">=3.12,<3.15"
+cryptography = "^45.0.4"
+aiohttp = "^3.12.15"
+pydantic = "^2.11.7"
+pydantic-settings = "^2.10.1"
+loguru = "^0.7.3"
+fastapi = ">=0.110.1,<0.111.0"
+uvicorn = "^0.37.0"
+nvidia-ml-py = "^13.580.82"
+httpx = "^0.28.1"
+orjson = "^3.11.3"
+substrate-interface = "^1.7.11"
+huggingface_hub = "^1.18.0"
+chutes-guest-common = {path = "../chutes-guest-common", develop = true}
+
+[tool.poetry.scripts]
+attestation-service = 'chutes_guest_services.services.attestation:run'
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

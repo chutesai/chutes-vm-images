@@ -1,0 +1,59 @@
+---
+# The 1.14.0 platform-only GPU guest image (one guest per workload). The miner-mode Kubernetes stack
+# is never installed; the signed direct-boot cmdline admits only management_mode=platform.
+# Use only with playbooks/gpu-tee-vm.yml, with -e vm_version=1.14.0 (VERSION is the CPU-family label).
+all:
+  children:
+    vm:
+      hosts: {}
+    host:
+      hosts:
+        localhost:
+          ansible_connection: local
+
+  vars:
+    ansible_user: "{{ lookup('env', 'USER') }}"
+    gpu_artifact: true
+    cpu_only: false
+    tee_type: "tdx"
+    provider: "bare-metal"
+    build_env: "gpu"
+    apt_mirror: "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z"
+    debug_build: false
+    # Development diagnostics, both false for a publishable image; a diagnostic build sets them from an
+    # overlay (gpu-artifact-workflow.py build --extra-vars-file). gpu_debug_console adds a serial console
+    # token, gpu_guest_serial_journal forwards the journal to the host serial log; either changes the measurement.
+    gpu_debug_console: false
+    gpu_guest_serial_journal: false
+    debug_logging: false
+    force_dm_verity: true
+    verity_external_scratch: true
+    rtmr3_runtime_service: true
+    rtmr3_gpu_platform_only: true
+    # The attestation service runs standalone with a fresh in-TEE TLS key at every boot.
+    attestation_standalone: true
+    manage_nvidia_drivers: true
+    skip_cuda: false
+    guest_ssh_keys: []
+    # The measured validator identity (the vms.chutes.ai site); a development build overrides it from an overlay.
+    validator_base_url: "https://34.72.151.153"
+    validator_socket_url: "wss://34.72.151.153"
+    validator_registry: "34.72.151.153"
+    validator: "5CahiA67yj2nq5nVKeF1KXsdjJ8NLYS44uzXKZGcYCDgXDBR"
+    # The site validator's HTTPS API origin (/etc/chutes-agent/managed-control-url).
+    chutes_managed_control_url: "https://34.72.151.153"
+    # The site edge verifies the client certificate itself.
+    chutes_send_client_cert_header: false
+    prime_wait_timeout: 300
+
+    # Trust and evidence inputs: empty here, supplied by the build.
+    chutes_validator_ca_src: ""
+    chutes_validator_pubkey_src: ""
+    chutes_cosign_pubkey_src: ""
+    provenance_cosign_key_src: ""
+    gpu_prediction_metadata_dir: ""
+    gpu_launch_environments_path: ""
+    gpu_hardware_evidence_dir: ""
+    gpu_launch_key_epoch: 1
+    gpu_pipeline_phase: "build"
+    gpu_build_inputs_manifest_src: ""

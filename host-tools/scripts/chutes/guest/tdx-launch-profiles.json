@@ -1,0 +1,101 @@
+{
+  "boot_mode": "direct",
+  "firmware": {
+    "edk2_commit": "not-declared",
+    "edk2_tag": "edk2-stable202605",
+    "filename": "OVMF.inteltdx.fd",
+    "sha256": "01731a86fa3665caccaa4a1906cdd9276b0a53fc5921dbcc70970219ac942169"
+  },
+  "profiles": [
+    {
+      "id": "1vcpu-8g",
+      "memory_mib": 8192,
+      "vcpus": 1
+    },
+    {
+      "id": "1vcpu-16g",
+      "memory_mib": 16384,
+      "vcpus": 1
+    },
+    {
+      "id": "1vcpu-32g",
+      "memory_mib": 32768,
+      "vcpus": 1
+    },
+    {
+      "id": "1vcpu-64g",
+      "memory_mib": 65536,
+      "vcpus": 1
+    },
+    {
+      "id": "2vcpu-8g",
+      "memory_mib": 8192,
+      "vcpus": 2
+    },
+    {
+      "id": "2vcpu-16g",
+      "memory_mib": 16384,
+      "vcpus": 2
+    },
+    {
+      "id": "2vcpu-32g",
+      "memory_mib": 32768,
+      "vcpus": 2
+    },
+    {
+      "id": "2vcpu-64g",
+      "memory_mib": 65536,
+      "vcpus": 2
+    },
+    {
+      "id": "4vcpu-8g",
+      "memory_mib": 8192,
+      "vcpus": 4
+    },
+    {
+      "id": "4vcpu-16g",
+      "memory_mib": 16384,
+      "vcpus": 4
+    },
+    {
+      "id": "4vcpu-32g",
+      "memory_mib": 32768,
+      "vcpus": 4
+    },
+    {
+      "id": "4vcpu-64g",
+      "memory_mib": 65536,
+      "vcpus": 4
+    },
+    {
+      "id": "8vcpu-8g",
+      "memory_mib": 8192,
+      "vcpus": 8
+    },
+    {
+      "id": "8vcpu-16g",
+      "memory_mib": 16384,
+      "vcpus": 8
+    },
+    {
+      "id": "8vcpu-32g",
+      "memory_mib": 32768,
+      "vcpus": 8
+    },
+    {
+      "id": "8vcpu-64g",
+      "memory_mib": 65536,
+      "vcpus": 8
+    }
+  ],
+  "qemu": {
+    "binary_sha256": "0cd4112a8f0cb891eb7c10e8df38c9dfeec8c7389bb22db6aa425f0d6fe733dc",
+    "cpu": "host,-avx10",
+    "machine_type": "pc-q35-10.2",
+    "package": "qemu-system-x86",
+    "package_version": "1:10.2.1+ds-1ubuntu3.2",
+    "predictor_cpu": "max,phys-bits=46",
+    "smbios_type4": "type=4,manufacturer=Chutes,version=Intel-TDX-Virtual-CPU,processor-family=1,processor-id=1,max-speed=2000,current-speed=2000"
+  },
+  "schema_version": 2
+}

@@ -1,0 +1,639 @@
+---
+- name: Install dependencies
+  ansible.builtin.apt:
+    name:
+      - git
+      - libguestfs-tools
+      - virtinst
+      - genisoimage
+      - libvirt-daemon-system
+      - qemu-utils
+      - cryptsetup
+      - cloud-image-utils
+      # The supermin appliance needs a DHCP client for --network (libguestfs#211).
+      - dhcpcd-base
+      - isc-dhcp-client
+    state: present
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Configure libvirt to enable dynamic ownership
+  ansible.builtin.lineinfile:
+    path: /etc/libvirt/qemu.conf
+    regexp: '^#?dynamic_ownership\s*='
+    line: 'dynamic_ownership = 1'
+    backup: yes
+  notify: restart libvirtd
+
+# qemu.conf ships these commented out; make libvirt's defaults explicit for the task that reads them.
+- name: Configure libvirt QEMU user
+  ansible.builtin.lineinfile:
+    path: /etc/libvirt/qemu.conf
+    regexp: '^#?user\s*='
+    line: 'user = "libvirt-qemu"'
+    backup: yes
+  notify: restart libvirtd
+
+- name: Configure libvirt QEMU group
+  ansible.builtin.lineinfile:
+    path: /etc/libvirt/qemu.conf
+    regexp: '^#?group\s*='
+    line: 'group = "kvm"'
+    backup: yes
+  notify: restart libvirtd
+
+- name: Apply libvirt config before any disk operations
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure libvirt default network is active
+  ansible.builtin.command: virsh net-start default
+  changed_when: false
+  failed_when: false
+
+- name: Set libvirt default network to autostart
+  ansible.builtin.command: virsh net-autostart default
+  changed_when: false
+  failed_when: false
+
+- name: Remove any existing DHCP reservations for build VM
+  ansible.builtin.shell: |
+    virsh net-dumpxml default | grep -q "{{ build_vm_mac }}" && \
+    virsh net-update default delete ip-dhcp-host \
+      "<host mac='{{ build_vm_mac }}'/>" --live --config || true
+  changed_when: false
+  failed_when: false
+
+- name: Create static DHCP reservation for build VM
+  ansible.builtin.command: |
+    virsh net-update default add-last ip-dhcp-host \
+      "<host mac='{{ build_vm_mac }}' name='build-node' ip='{{ build_vm_ip }}'/>" \
+      --live --config
+  register: reservation_result
+  failed_when: false
+  changed_when: "'Updated' in reservation_result.stdout or reservation_result.rc == 0"
+
+- name: Require a clean manifest-bound GPU build
+  when: gpu_artifact | default(false) | bool
+  ansible.builtin.assert:
+    that:
+      - no_cache == 'true'
+      - gpu_build_binding_sha256 is match('^[0-9a-f]{64}\Z')
+    fail_msg: >-
+      GPU artifacts must use a clean build bound to the pipeline-generated
+      source and resolved build-input manifests.
+
+- name: Reject stale or unbound GPU checkpoints before cleanup
+  when: gpu_artifact | default(false) | bool
+  ansible.builtin.shell: |
+    set -eu
+    for checkpoint in "{{ prepared_img_path }}" "{{ gpu_img_path }}"; do
+      [ ! -e "$checkpoint" ] && continue
+      marker="${checkpoint}.gpu-build-binding.sha256"
+      [ -f "$marker" ] && [ ! -L "$marker" ]
+      [ "$(cat "$marker")" = "{{ gpu_build_binding_sha256 }}" ]
+    done
+  args:
+    executable: /bin/bash
+  changed_when: false
+
+- name: Invalidate all image caches
+  when: no_cache == 'true'
+  block:
+    - name: Remove stale base image
+      ansible.builtin.file:
+        path: "{{ base_img_path }}"
+        state: absent
+
+    - name: Remove stale prepared image
+      ansible.builtin.file:
+        path: "{{ prepared_img_path }}"
+        state: absent
+      failed_when: false
+
+    - name: Remove stale GPU image
+      ansible.builtin.file:
+        path: "{{ gpu_img_path }}"
+        state: absent
+      failed_when: false
+
+    - name: Remove stale GPU cache binding markers
+      ansible.builtin.file:
+        path: "{{ item }}.gpu-build-binding.sha256"
+        state: absent
+      loop:
+        - "{{ prepared_img_path }}"
+        - "{{ gpu_img_path }}"
+      when: gpu_artifact | default(false) | bool
+
+- name: Check if prepared image cache exists
+  ansible.builtin.stat:
+    path: "{{ prepared_img_path }}"
+  register: prepared_img_stat
+
+- name: Benchmark Ubuntu mirrors and select fastest
+  ansible.builtin.shell: |
+    best_mirror="archive.ubuntu.com"
+    best_speed=0
+    for mirror in \
+        au.archive.ubuntu.com \
+        nz.archive.ubuntu.com \
+        us.archive.ubuntu.com \
+        de.archive.ubuntu.com \
+        gb.archive.ubuntu.com \
+        archive.ubuntu.com; do
+      speed=$(curl -o /dev/null -s --connect-timeout 3 --max-time 8 \
+        -w "%{speed_download}" \
+        "http://${mirror}/ubuntu/dists/resolute/Release" 2>/dev/null \
+        | awk '{print int($1)}')
+      speed=${speed:-0}
+      if [ "$speed" -gt "$best_speed" ]; then
+        best_speed="$speed"
+        best_mirror="$mirror"
+      fi
+    done
+    echo "${best_mirror}"
+  register: benchmarked_mirror_host
+  changed_when: false
+  when: apt_mirror | length == 0
+
+- name: Set effective apt mirror URL fact
+  ansible.builtin.set_fact:
+    effective_apt_mirror_url: >-
+      {{
+        (
+          apt_mirror
+          if apt_mirror is match('^https?://')
+          else 'http://' ~ apt_mirror ~ '/ubuntu'
+        )
+        if apt_mirror | length > 0
+        else 'http://' ~ (benchmarked_mirror_host.stdout | trim) ~ '/ubuntu'
+      }}
+
+- name: Log selected mirror
+  ansible.builtin.debug:
+    msg: "{{ 'Using pinned apt snapshot: ' + effective_apt_mirror_url if apt_mirror | length > 0 else 'Auto-detected fastest apt mirror: ' + effective_apt_mirror_url }}"
+
+# apt_fetch_base_url must be a plain http(s) URL of the same snapshot on another host, and every
+# pinned suite's InRelease fetched through it must be the pinned bytes (a signature does not name the
+# snapshot). Without it effective_apt_fetch_url is effective_apt_mirror_url.
+- name: Check the build-time apt fetch URL (apt_fetch_base_url)
+  when: (apt_fetch_base_url | default('')) | length > 0
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -I
+      - -B
+      - "{{ playbook_dir }}/../../../guest-tools/scripts/apt-fetch-split.py"
+      - verify-fetch
+      - --canonical
+      - "{{ apt_mirror }}"
+      - --fetch
+      - "{{ apt_fetch_base_url }}"
+  changed_when: false
+
+- name: Set the build-time apt fetch URL fact
+  ansible.builtin.set_fact:
+    effective_apt_fetch_url: >-
+      {{ apt_fetch_base_url if (apt_fetch_base_url | default('')) | length > 0 else effective_apt_mirror_url }}
+
+- name: Log the build-time apt fetch URL
+  when: (apt_fetch_base_url | default('')) | length > 0
+  ansible.builtin.debug:
+    msg: "Fetching the pinned apt snapshot through {{ apt_fetch_base_url }}; the sealed sources name {{ apt_mirror }}"
+
+# Development only: look up the keyed build checkpoint once the mirror is resolved; a hit skips the
+# preparation and boots an overlay over the staged checkpoint.
+- name: Look up the keyed build checkpoint (build_checkpoint dev)
+  when: (build_checkpoint | default('')) | length > 0
+  ansible.builtin.include_role:
+    name: build-checkpoint
+    tasks_from: lookup.yml
+
+- name: Ensure image output directory exists before downloading the base
+  ansible.builtin.file:
+    path: "{{ img_dir }}"
+    state: directory
+    mode: '0755'
+
+# Optional build-host package cache (build_apt_cache_dir): apt checks only an archive's size, so a
+# cached .deb reaches apt only through apt-archive-cache.py's signed-index SHA256 check. Outside this
+# checkout, so the clean flag holds; a plain path (virt-customize --upload splits on a colon).
+- name: Require the package cache to be a plain absolute path outside the checkout
+  when: build_apt_cache_dir | default('') | length > 0
+  ansible.builtin.assert:
+    that:
+      - build_apt_cache_dir is match('^/[A-Za-z0-9._/+-]+$')
+      - (build_apt_cache_dir | realpath) != '/'
+      - >-
+        (build_apt_cache_dir | realpath)
+        is not match(((playbook_dir ~ '/../../..') | realpath | regex_escape) ~ '(/|$)')
+    fail_msg: >-
+      build_apt_cache_dir ({{ build_apt_cache_dir }}) must be an absolute path of letters,
+      digits and . _ / + - on the build host, outside this checkout
+      ({{ (playbook_dir ~ '/../../..') | realpath }}).
+
+- name: Create the build-host package cache directory
+  when: build_apt_cache_dir | default('') | length > 0
+  ansible.builtin.file:
+    path: "{{ build_apt_cache_dir }}"
+    state: directory
+    mode: '0755'
+
+# The prepared-image cache (the offline checkpoint in task names), reused without NO_CACHE=true; not
+# the keyed build checkpoint.
+- name: Prepare base image and save offline checkpoint
+  when:
+    - not prepared_img_stat.stat.exists
+    - not (build_checkpoint_hit | default(false) | bool)
+  block:
+    - name: Download Ubuntu cloud image
+      ansible.builtin.get_url:
+        url: "{{ ubuntu_base_image_url }}"
+        dest: "{{ base_img_path }}"
+        checksum: "sha256:{{ ubuntu_base_image_sha256 }}"
+        mode: '0644'
+
+    - name: Resize cloud image
+      ansible.builtin.command: qemu-img resize "{{ base_img_path }}" +{{ base_img_resize }}
+      changed_when: true
+
+    # Mask the apt periodic jobs, fwupd-refresh.timer and xfsprogs' weekly xfs_scrub_all.timer before the
+    # first boot: a timer firing before the common role masks them leaves state the seal refuses (or starts
+    # unattended-upgrade), and a build that crosses xfs_scrub_all's slot (Sunday 03:10) would otherwise
+    # leave its media stamp in the image, so two builds of one commit would differ.
+    - name: Expand rootfs partition
+      ansible.builtin.command: >
+        virt-customize -a "{{ base_img_path }}" --no-network
+        --run-command 'growpart /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_hd0 1'
+        --run-command 'resize2fs /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_hd0-part1'
+        --run-command 'systemctl mask pollinate.service'
+        --run-command 'systemctl mask apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-daily-upgrade.service'
+        --run-command 'systemctl mask fwupd-refresh.timer fwupd-refresh.service'
+        --run-command 'systemctl mask xfs_scrub_all.timer xfs_scrub_all.service'
+      changed_when: true
+
+    # Not virt-customize --install: its script ignores the index update's exit status and installs from
+    # whatever lists are left (2026-12-09: a failed -updates fetch picked resolute's older kernel). The
+    # same two apt-get command lines as separate run-commands, so a failed update stops the step; the
+    # update adds only the error mode (a transient fetch error fails too).
+    - name: Install kernel and boot packages offline
+      when: build_apt_cache_dir | default('') | length == 0
+      ansible.builtin.command: >
+        virt-customize -a "{{ base_img_path }}" --network
+        --run-command 'sed -Ei "s|https?://[^[:space:]]+/ubuntu(/[0-9TZ]+)?|{{ effective_apt_fetch_url }}|g" /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list 2>/dev/null || true'
+        --run-command 'DEBIAN_FRONTEND=noninteractive apt-get -q -y -o Dpkg::Options::=--force-confnew -o APT::Update::Error-Mode=any update'
+        --run-command 'DEBIAN_FRONTEND=noninteractive apt-get -q -y -o Dpkg::Options::=--force-confnew install linux-image-generic shim-signed grub-efi-amd64-signed grub-efi-amd64-bin'
+        --run-command 'systemctl mask grub-initrd-fallback.service'
+      changed_when: true
+
+    # The same offline install with the build-host package cache check; the archives go back to the
+    # build host and the image leaves with none.
+    - name: Install kernel and boot packages offline with the build-host package cache
+      when: build_apt_cache_dir | default('') | length > 0
+      block:
+        - name: Create a scratch directory in the build-host package cache
+          ansible.builtin.tempfile:
+            state: directory
+            path: "{{ build_apt_cache_dir }}"
+            prefix: ".chutes-apt-"
+          register: _run_vm_apt_scratch
+
+        - name: Pack the build-host package cache for the offline install
+          ansible.builtin.command:
+            argv:
+              - python3
+              - "{{ playbook_dir }}/../../../guest-tools/scripts/apt-archive-cache.py"
+              - pack
+              - --cache
+              - "{{ build_apt_cache_dir }}"
+              - --output
+              - "{{ _run_vm_apt_scratch.path }}/seed.tar"
+          changed_when: false
+
+        - name: Install kernel and boot packages offline, seeded from the checked package cache
+          ansible.builtin.command:
+            argv:
+              - virt-customize
+              - -a
+              - "{{ base_img_path }}"
+              - --network
+              - --run-command
+              - 'sed -Ei "s|https?://[^[:space:]]+/ubuntu(/[0-9TZ]+)?|{{ effective_apt_fetch_url }}|g" /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list 2>/dev/null || true'
+              - --run-command
+              - apt-get -q -o APT::Update::Error-Mode=any update
+              - --upload
+              - "{{ playbook_dir }}/../../../guest-tools/scripts/apt-archive-cache.py:/var/tmp/chutes-apt-archive-cache.py"
+              - --upload
+              - "{{ _run_vm_apt_scratch.path }}/seed.tar:/var/tmp/chutes-apt-seed.tar"
+              - --run-command
+              - python3 -I -B /var/tmp/chutes-apt-archive-cache.py seed --tar /var/tmp/chutes-apt-seed.tar > /var/tmp/chutes-apt-seed.log
+              # --install's command line from the lists of the checked update above (no second, unchecked update)
+              - --run-command
+              - DEBIAN_FRONTEND=noninteractive apt-get -q -y -o Dpkg::Options::=--force-confnew install linux-image-generic shim-signed grub-efi-amd64-signed grub-efi-amd64-bin
+              - --run-command
+              - python3 -I -B /var/tmp/chutes-apt-archive-cache.py check --output /var/tmp/chutes-apt-check.json
+              - --run-command
+              - systemctl mask grub-initrd-fallback.service
+              - --delete
+              - /var/tmp/chutes-apt-archive-cache.py
+              - --delete
+              - /var/tmp/chutes-apt-seed.tar
+          changed_when: true
+
+        - name: Create the directory the offline install's package archives are copied to
+          ansible.builtin.file:
+            path: "{{ _run_vm_apt_scratch.path }}/out"
+            state: directory
+            mode: '0700'
+
+        - name: Copy the offline install's package archives and their check out of the image
+          ansible.builtin.command:
+            argv:
+              - guestfish
+              - --rw
+              - -a
+              - "{{ base_img_path }}"
+              - -i
+              - copy-out
+              - /var/cache/apt/archives
+              - /var/tmp/chutes-apt-seed.log
+              - /var/tmp/chutes-apt-check.json
+              - "{{ _run_vm_apt_scratch.path }}/out"
+              - ":"
+              - rm-f
+              - /var/tmp/chutes-apt-seed.log
+              - ":"
+              - rm-f
+              - /var/tmp/chutes-apt-check.json
+              - ":"
+              - glob
+              - rm-f
+              - /var/cache/apt/archives/*.deb
+          changed_when: true
+
+        - name: Store the checked offline-install archives in the build-host package cache
+          ansible.builtin.command:
+            argv:
+              - python3
+              - "{{ playbook_dir }}/../../../guest-tools/scripts/apt-archive-cache.py"
+              - store
+              - --from
+              - "{{ _run_vm_apt_scratch.path }}/out/archives"
+              - --manifest
+              - "{{ _run_vm_apt_scratch.path }}/out/chutes-apt-check.json"
+              - --cache
+              - "{{ build_apt_cache_dir }}"
+          register: _run_vm_apt_store
+          changed_when: true
+
+        - name: Read the offline install's seed record
+          ansible.builtin.slurp:
+            src: "{{ _run_vm_apt_scratch.path }}/out/chutes-apt-seed.log"
+          register: _run_vm_apt_seed_log
+
+        - name: Record the build-host package cache use of the offline install in the build log
+          ansible.builtin.debug:
+            msg:
+              - "{{ _run_vm_apt_seed_log.content | b64decode | trim }}"
+              - "{{ _run_vm_apt_store.stdout }}"
+      always:
+        - name: Remove the offline install's scratch directory from the build-host package cache
+          when: _run_vm_apt_scratch.path is defined
+          ansible.builtin.file:
+            path: "{{ _run_vm_apt_scratch.path }}"
+            state: absent
+
+    - name: Ensure build env image directory exists
+      ansible.builtin.file:
+        path: "{{ img_dir }}/{{ build_env }}"
+        state: directory
+        mode: '0755'
+
+    # Sparse cp to a temporary file and an atomic rename, so a failed copy never leaves a partial image.
+    - name: Save prepared offline checkpoint
+      ansible.builtin.shell:
+        cmd: |
+          set -euo pipefail
+          src={{ base_img_path | quote }}
+          dest={{ prepared_img_path | quote }}
+          tmp=$(mktemp -p "$(dirname -- "$dest")" ".$(basename -- "$dest").XXXXXX")
+          trap 'rm -f -- "$tmp"' EXIT
+          cp --sparse=always -- "$src" "$tmp"
+          chmod 0644 -- "$tmp"
+          mv -fT -- "$tmp" "$dest"
+        executable: /bin/bash
+      changed_when: true
+
+    - name: Bind prepared GPU checkpoint to pipeline manifests
+      when: gpu_artifact | default(false) | bool
+      ansible.builtin.copy:
+        content: "{{ gpu_build_binding_sha256 }}\n"
+        dest: "{{ prepared_img_path }}.gpu-build-binding.sha256"
+        mode: '0644'
+
+- name: Check if GPU image cache exists
+  ansible.builtin.stat:
+    path: "{{ gpu_img_path }}"
+  register: gpu_img_stat
+
+- name: Determine best starting image
+  ansible.builtin.set_fact:
+    start_img_path: >-
+      {{ gpu_img_path if (gpu_img_stat.stat.exists and no_cache != 'true')
+         else prepared_img_path }}
+
+- name: Log starting image selection
+  ansible.builtin.debug:
+    msg: >-
+      Starting build from: {{ start_img_path | basename }}
+      (gpu_cached={{ gpu_img_stat.stat.exists }}, no_cache={{ no_cache }})
+
+- name: Check if build image exists
+  ansible.builtin.stat:
+    path: "{{ build_img_path }}"
+  register: build_image
+
+- name: Ensure run-vm's scratch directory exists
+  ansible.builtin.file:
+    path: "{{ cloud_init_dir }}"
+    state: directory
+    mode: '0755'
+
+- name: Create cloud-init user-data with SSH key
+  ansible.builtin.copy:
+    content: |
+      #cloud-config
+      hostname: build-node
+      timezone: UTC
+      users:
+        - name: root
+          ssh-authorized-keys:
+            - "{{ lookup('file', ssh_public_key_path | expanduser)  }}"
+    dest: "{{ user_data_file }}"
+    mode: '0644'
+
+- name: Check if KVM is available
+  ansible.builtin.command: kvm-ok
+  register: kvm_check
+  changed_when: false
+  failed_when: false
+
+- name: Set virt_type based on KVM availability
+  ansible.builtin.set_fact:
+    virt_type: "{{ 'kvm' if kvm_check.rc == 0 else 'qemu' }}"
+
+- name: Check if VM exists
+  ansible.builtin.shell: virsh list --all | grep -q "{{ vm_name }}"
+  register: vm_exists
+  changed_when: false
+  failed_when: false
+
+- name: Debug
+  ansible.builtin.debug:
+    msg: "{{ vm_exists }}"
+
+- name: Destroy existing VM
+  ansible.builtin.command: virsh destroy "{{ vm_name }}"
+  when: vm_exists.rc == 0
+  changed_when: false
+  failed_when: false
+
+- name: Undefine existing VM
+  ansible.builtin.command: virsh undefine "{{ vm_name }}"
+  when: vm_exists.rc == 0
+  changed_when: false
+  failed_when: false
+
+- name: Remove orphaned mutable build disk before a fresh measured build
+  ansible.builtin.file:
+    path: "{{ build_img_path }}"
+    state: absent
+
+- name: Refresh build image state after stale-disk cleanup
+  ansible.builtin.stat:
+    path: "{{ build_img_path }}"
+  register: build_image
+
+# Pre-set the disk owner to libvirt's QEMU user: otherwise libvirt records root:root at define time
+# and fails to relabel at start (already in use).
+- name: Set qemu user and group
+  ansible.builtin.set_fact:
+    qemu_user: "{{ lookup('file', '/etc/libvirt/qemu.conf') | regex_search('(?m)^user = \"(.*)\"', '\\1') | first }}"
+    qemu_group: "{{ lookup('file', '/etc/libvirt/qemu.conf') | regex_search('(?m)^group = \"(.*)\"', '\\1') | first }}"
+
+- name: Ensure libvirt image directory exists
+  ansible.builtin.file:
+    path: "{{ libvirt_image_dir }}"
+    state: directory
+    mode: "0755"
+
+# Sparse cp to a temporary file and an atomic rename, so a failed copy never leaves a partial disk.
+- name: Copy QCOW2 image into libvirt storage
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      src={{ start_img_path | quote }}
+      dest={{ build_img_path | quote }}
+      tmp=$(mktemp -p "$(dirname -- "$dest")" ".$(basename -- "$dest").XXXXXX")
+      trap 'rm -f -- "$tmp"' EXIT
+      cp --sparse=always -- "$src" "$tmp"
+      chmod 0644 -- "$tmp"
+      mv -fT -- "$tmp" "$dest"
+    executable: /bin/bash
+  changed_when: true
+  when:
+    - (not build_image.stat.exists) or (no_cache == 'true')
+    - not (build_checkpoint_hit | default(false) | bool)
+
+# A checkpoint hit: the build disk is an overlay over a hash-checked, QEMU-user-owned copy.
+- name: Stage the keyed build checkpoint and create the build disk over it (a hit)
+  when: build_checkpoint_hit | default(false) | bool
+  ansible.builtin.include_role:
+    name: build-checkpoint
+    tasks_from: stage.yml
+
+- name: Set build disk ownership for libvirt DAC security driver
+  ansible.builtin.file:
+    path: "{{ build_img_path }}"
+    owner: "{{ qemu_user }}"
+    group: "{{ qemu_group }}"
+
+- name: Fix permissions on libvirt cloud-init ISO directory
+  ansible.builtin.file:
+    path: /var/lib/libvirt/boot
+    mode: "0755"
+
+- name: Fix permissions on libvirt dir
+  ansible.builtin.file:
+    path: /var/lib/libvirt
+    mode: "0755"
+
+- name: Create cloud-init ISO manually
+  ansible.builtin.command:
+    cmd: cloud-localds /var/lib/libvirt/boot/tdx-cloudinit.iso "{{ user_data_file }}"
+  args:
+    creates: /var/lib/libvirt/boot/tdx-cloudinit.iso
+  when: (not build_image.stat.exists) or (no_cache == 'true')
+
+- name: Set cloud-init ISO permissions
+  ansible.builtin.file:
+    path: /var/lib/libvirt/boot/tdx-cloudinit.iso
+    mode: "0644"
+
+- name: Start temporary VM
+  ansible.builtin.command: |
+    virt-install \
+      --name "{{ vm_name }}" \
+      --ram {{ build_vm_ram }} \
+      --vcpus {{ build_vm_vcpus }} \
+      --disk path="{{ build_img_path }}",format=qcow2 \
+      --disk path=/var/lib/libvirt/boot/tdx-cloudinit.iso,device=cdrom \
+      --os-variant detect=on,require=off \
+      --virt-type "{{ virt_type }}" \
+      --network network=default,mac={{ build_vm_mac }} \
+      --graphics vnc,listen=0.0.0.0,port="{{ vnc_port }}" \
+      --import \
+      --noautoconsole
+  register: virt_install_result
+  when: vm_exists.rc != 0 or no_cache == 'true'
+  changed_when: virt_install_result.rc == 0
+  failed_when: virt_install_result.rc != 0
+
+- name: Check if VM is running
+  ansible.builtin.shell: virsh list --state-running | grep -q "{{ vm_name }}"
+  register: vm_running
+  changed_when: false
+  failed_when: false
+  when: vm_exists.rc == 0 or no_cache == 'true'
+
+- name: Start existing VM if not running
+  ansible.builtin.command: virsh start "{{ vm_name }}"
+  when: vm_exists.rc == 0 and vm_running.rc != 0 and no_cache == 'false'
+  register: virt_start_result
+  changed_when: virt_start_result.rc == 0
+  failed_when: virt_start_result.rc != 0
+
+- name: Wait for VM to be running
+  ansible.builtin.shell: virsh list --state-running | grep -q "{{ vm_name }}"
+  register: vm_running
+  retries: 60
+  delay: 10
+  until: vm_running.rc == 0
+  failed_when: vm_running.rc != 0
+  changed_when: false
+
+- name: Wait for SSH to be available on static IP
+  ansible.builtin.wait_for:
+    host: "{{ build_vm_ip }}"
+    port: 22
+    state: started
+    timeout: 600
+  delegate_to: localhost
+
+- name: Update VM host with static IP
+  ansible.builtin.add_host:
+    name: build-node
+    ansible_host: "{{ build_vm_ip }}"
+    ansible_user: root
+    ansible_ssh_private_key_file: "{{ ssh_private_key_path | expanduser }}"
+    groups: vm

@@ -1,0 +1,39 @@
+#!/usr/sbin/nft -f
+# The model relay port of a variant run's runner (TCP 18443): the TD's one listener on its VPC
+# address, which sandboxd makes at the variant handover and passes to the runner container, and
+# which the agent TDs' supervisors reach from the member network. Rendered by the sandbox-node role
+# on the image whose runner TD can be a variant run's runner (sandbox_relay_ingress_from), measured
+# with the root, and loaded by chutes-sandbox-relay-ingress.service after the base ingress policy
+# (chutes-ingress-policy.service, table inet chutes_ingress) and before networking and the agent.
+#
+# - The base policy's input chain (policy drop) admits a NIC port through its sets; the port joins
+#   its static validator_tcp set, the one the base policy's boot verifier requires and no agent
+#   flushes (the agent flushes only the workload sets, the placement fence only ssh_only_peers).
+#   No chain of the base policy is edited.
+# - This table's relay_input (before the base policy's input chain) drops every packet to the port
+#   that comes from neither loopback nor the member network: a drop in any base chain is final, so
+#   the port is reachable from the member network only.
+# - relay_origin_guard: the relay's listener, and every connection accepted on it, is a socket of
+#   this TD's network namespace held by the runner container, marked 0x18443 by sandboxd (a mark the
+#   runner cannot change). A flow such a socket starts (a shut-down listener or a disconnected
+#   connection turned into a client) has every packet dropped before it leaves; the replies of
+#   accepted flows are the other direction and pass.
+#
+# sandboxd reads this table and the set back before it makes the relay listener
+# (chutes_sandboxd.runner_link.read_relay_guard) and makes none unless they are exactly these.
+# One nft -f transaction: the element and the table load together or not at all.
+add element inet chutes_ingress validator_tcp { 18443 }
+destroy table inet chutes_sandbox_relay
+table inet chutes_sandbox_relay {
+    chain relay_input {
+        type filter hook input priority filter - 10; policy accept;
+        iifname "lo" accept
+        ip saddr {{ sandbox_relay_ingress_from }} tcp dport 18443 accept
+        tcp dport 18443 counter drop
+    }
+
+    chain relay_origin_guard {
+        type filter hook output priority filter; policy accept;
+        meta mark 0x00018443 ct direction original counter drop
+    }
+}

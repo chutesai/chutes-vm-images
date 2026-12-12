@@ -1,0 +1,333 @@
+---
+# One artifact identity per TEE (TDX or bare-metal SEV-SNP); an SEV-SNP artifact has no RTMR3
+# service and is never cpu_only.
+- name: Require the exact immutable GPU artifact build identity
+  ansible.builtin.assert:
+    that:
+      - gpu_artifact | default(false) | bool
+      - (tee_type | default('')) in ['tdx', 'sev-snp']
+      - (tee_type | default('')) == 'tdx' or not (rtmr3_runtime_service | default(false) | bool)
+      - (tee_type | default('')) == 'tdx' or not (cpu_only | bool)
+      - (provider | default('')) == 'bare-metal'
+      - (vm_version | string) == '1.14.0'
+      - ubuntu_major == '26'
+      - ubuntu_minor == '04'
+      - apt_mirror == 'https://snapshot.ubuntu.com/ubuntu/20260901T000000Z'
+      - not (debug_build | default(false) | bool)
+      - force_dm_verity | default(false) | bool
+      - chutes_validator_pubkey_src | default('') | length > 0
+      - validator_base_url is match('^https://[^/]+$')
+      - validator_socket_url is match('^wss://[^/]+$')
+      - validator_registry is match('^[A-Za-z0-9.-]+(?::[0-9]+)?$')
+      - nvidia_pkg_version == '595.71.05-1ubuntu1'
+      - nvidia_container_toolkit_version == '1.19.1-1'
+    fail_msg: >-
+      The GPU guest is one hardened bare-metal TDX or SEV-SNP 1.14.0 platform-only
+      artifact using dm-verity and the measured validator launch public key
+      (SEV-SNP: no RTMR3 runtime service, never cpu_only).
+
+- name: Create measured GPU artifact configuration directory
+  ansible.builtin.file:
+    path: /etc/chutes-gpu
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Create the measured runtime credential reader group
+  ansible.builtin.group:
+    name: chutes-gpu-credentials
+    gid: 2000
+    state: present
+    system: yes
+
+# The measured contract of the image's TEE: gpu-platform-launch-profiles.json or its .sev-snp.json twin.
+- name: Install the canonical platform-only GPU profile contract
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../host-tools/scripts/chutes/guest/{{ 'gpu-platform-launch-profiles.sev-snp.json' if (tee_type | default('tdx')) == 'sev-snp' else 'gpu-platform-launch-profiles.json' }}"
+    dest: /etc/chutes-gpu/gpu-platform-launch-profiles.json
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Install the measured miner-absence manifest
+  ansible.builtin.copy:
+    src: gpu-miner-absence.json
+    dest: /etc/chutes-gpu/miner-absence.json
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Install the measured validator launch public key
+  ansible.builtin.copy:
+    src: "{{ chutes_validator_pubkey_src }}"
+    dest: /etc/chutes-gpu/validator-launch.pub
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Verify measured validator launch key is P-256
+  ansible.builtin.command:
+    argv:
+      - /opt/chutes-guest/venv/bin/python
+      - -c
+      - >-
+        from cryptography.hazmat.primitives import serialization;
+        from cryptography.hazmat.primitives.asymmetric import ec;
+        key=serialization.load_pem_public_key(open('/etc/chutes-gpu/validator-launch.pub','rb').read());
+        assert isinstance(key,ec.EllipticCurvePublicKey) and isinstance(key.curve,ec.SECP256R1)
+  changed_when: false
+
+# The root's build binding is the pipeline's preimage (no overlay may set gpu_build_binding_src),
+# re-verified against the bound digest.
+- name: Require the GPU build binding preimage the root installs
+  ansible.builtin.assert:
+    that:
+      - gpu_build_binding_src | default('') | length > 0
+      - >-
+        (lookup('ansible.builtin.file', gpu_build_binding_src, rstrip=False) | hash('sha256'))
+        == gpu_build_binding_sha256
+    fail_msg: >-
+      gpu_build_binding_src must be the canonical preimage of gpu_build_binding_sha256 when the
+      root installs it.
+
+- name: Install pipeline-derived source and build-input manifests
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - src: "{{ hostvars['localhost']['final_img_path'] | splitext | first }}.source-manifest.json"
+      dest: /etc/chutes-gpu/source-manifest.json
+    - src: "{{ gpu_build_inputs_manifest_src }}"
+      dest: /etc/chutes-gpu/build-inputs.json
+    # The binding preimage verified above; the release producers require these bytes in the root manifest.
+    - src: "{{ gpu_build_binding_src }}"
+      dest: /etc/chutes-gpu/build-binding.json
+
+# The record declares the two development diagnostics with the same expressions their writers
+# evaluate, so the declaration cannot disagree with the effect.
+- name: Render the exact measured GPU artifact source identity
+  ansible.builtin.script:
+    cmd: >-
+      {{ playbook_dir }}/../../../guest-tools/scripts/gpu-artifact-source.py
+      --profiles /etc/chutes-gpu/gpu-platform-launch-profiles.json
+      --source-manifest /etc/chutes-gpu/source-manifest.json
+      --build-inputs /etc/chutes-gpu/build-inputs.json
+      --source-identity 1.14.0
+      --nvidia-driver-version {{ nvidia_pkg_version | regex_replace('-.*$', '') }}
+      --nvidia-container-toolkit-version {{ nvidia_container_toolkit_version }}
+      --debug-console {{ (gpu_debug_console | default(false) | bool) | ternary('true', 'false') }}
+      --serial-journal {{ (gpu_guest_serial_journal | default(false) | bool) | ternary('true', 'false') }}
+      --output /etc/chutes-gpu/artifact-source.json
+
+- name: Bind the measured validator public owner to the GPU artifact
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-agent/agent.env
+    regexp: '^CHUTES_VALIDATOR_SS58='
+    line: "CHUTES_VALIDATOR_SS58={{ validator }}"
+    create: false
+
+- name: Bind the measured validator registry to the GPU artifact
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-agent/agent.env
+    regexp: '^CHUTES_VALIDATOR_REGISTRY='
+    line: "CHUTES_VALIDATOR_REGISTRY={{ validator_registry }}"
+    create: false
+
+- name: Bind the measured validator API endpoint to the GPU artifact
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-agent/agent.env
+    regexp: '^CHUTES_MEASURED_VALIDATOR_API_URL='
+    line: "CHUTES_MEASURED_VALIDATOR_API_URL={{ validator_base_url }}"
+    create: false
+
+- name: Bind the measured validator socket endpoint to the GPU artifact
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-agent/agent.env
+    regexp: '^CHUTES_MEASURED_VALIDATOR_SOCKET_URL='
+    line: "CHUTES_MEASURED_VALIDATOR_SOCKET_URL={{ validator_socket_url }}"
+    create: false
+
+- name: Ensure the journald drop-in directory exists (DEV DIAGNOSTIC ONLY)
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: gpu_guest_serial_journal | default(false) | bool
+
+- name: Forward the guest journal to the host-visible serial port (DEV DIAGNOSTIC ONLY)
+  # gpu_guest_serial_journal=true (overlay only): journald streams to ttyS0 without touching the
+  # platform cmdline; sorts after 99-chutes-no-console.conf. A distinct measurement, never published.
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/99-zz-chutes-dev-serial-journal.conf
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      [Journal]
+      ForwardToConsole=yes
+      TTYPath=/dev/ttyS0
+      MaxLevelConsole=debug
+  when: gpu_guest_serial_journal | default(false) | bool
+
+- name: Install GPU gate helper scripts
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/usr/local/sbin/{{ item }}"
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - chutes-gpu-mount-config
+    - chutes-gpu-attestation-ready
+
+# An SEV-SNP image takes the two units that require rtmr3-extend.service from files/sev-snp/, each
+# its TDX file minus those tokens.
+- name: Install GPU gate services and the platform target
+  ansible.builtin.copy:
+    src: "{{ ('sev-snp/' ~ item) if ((tee_type | default('tdx')) == 'sev-snp' and item in ['chutes-gpu-mode-gate.service', 'chutes-gpu-prerequisites.target']) else item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - chutes-gpu-config-mount.service
+    - chutes-gpu-mode-gate.service
+    - chutes-gpu-device-cdi.service
+    - chutes-gpu-attestation-ready.service
+    - chutes-gpu-online-registration.service
+    - chutes-gpu-prerequisites.target
+    - chutes-gpu-platform.target
+
+- name: Create platform-agent mode-gate drop-in
+  ansible.builtin.file:
+    path: /etc/systemd/system/chutes-agent.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Gate chutes-agent to verified platform mode
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/chutes-agent.service.d/50-gpu-platform-mode.conf
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      [Unit]
+      Requires=chutes-gpu-prerequisites.target chutes-gpu-online-registration.service
+      After=chutes-gpu-prerequisites.target chutes-gpu-online-registration.service
+      ConditionPathExists=/run/chutes-gpu/mode-platform
+      RefuseManualStart=yes
+
+      [Service]
+      EnvironmentFile=/run/chutes-gpu/verified.env
+
+- name: Ensure measured Podman configuration directory exists
+  ansible.builtin.file:
+    path: /etc/containers/containers.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+# The agent writes the assigned CDI spec to /var/run/cdi; this drop-in pins Podman's cdi_spec_dirs to
+# that one directory.
+- name: Configure Podman to scan only the assigned CDI directory
+  ansible.builtin.copy:
+    dest: /etc/containers/containers.conf.d/90-chutes-assigned-cdi.conf
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      [engine]
+      cdi_spec_dirs = ["/var/run/cdi"]
+
+- name: Disable automatic CDI regeneration that could restore the all alias
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: false
+    masked: true
+    state: stopped
+  loop:
+    - nvidia-cdi-refresh.service
+    - nvidia-cdi-refresh.path
+  failed_when: false
+
+- name: Remove every build-time or default CDI specification directory
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/cdi
+    - /var/run/cdi
+
+# Fabric Manager ships installed and disabled; the measured device gate is its only starter (for a
+# protected-pcie record) and requires it inactive otherwise.
+- name: Refuse the gpu_fabric_manager_required build var
+  ansible.builtin.fail:
+    msg: >-
+      gpu_fabric_manager_required is not supported: the guest Fabric Manager ships disabled and
+      the measured device gate starts it for a protected-pcie record only.
+  when: gpu_fabric_manager_required is defined
+
+- name: Ship the guest Fabric Manager installed and disabled
+  ansible.builtin.systemd:
+    name: nvidia-fabricmanager.service
+    enabled: false
+    masked: false
+    state: stopped
+
+- name: Disable and stop the topology-heuristic Fabric Manager service
+  ansible.builtin.systemd:
+    name: nvidia-fabricmanager-mask.service
+    enabled: false
+    state: stopped
+
+- name: Remove the topology-heuristic Fabric Manager unit before masking it
+  ansible.builtin.file:
+    path: /etc/systemd/system/nvidia-fabricmanager-mask.service
+    state: absent
+
+- name: Mask the topology-heuristic Fabric Manager service
+  ansible.builtin.file:
+    src: /dev/null
+    dest: /etc/systemd/system/nvidia-fabricmanager-mask.service
+    state: link
+
+- name: Reload systemd after masking the topology-heuristic Fabric Manager service
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Disable direct activation of the target-gated platform agent
+  ansible.builtin.systemd:
+    name: chutes-agent.service
+    enabled: false
+    state: stopped
+    daemon_reload: true
+  failed_when: false
+
+- name: Enable the condition-gated platform management target
+  ansible.builtin.systemd:
+    name: chutes-gpu-platform.target
+    enabled: true
+    state: stopped
+    daemon_reload: true
+
+# Build-time half of the miner-absence contract: the same manifest and boot gate module enforce it
+# here and at every boot.
+- name: Enforce miner/K3s/OPA/system-manager absence with the measured boot gate
+  ansible.builtin.command:
+    argv:
+      - /opt/chutes-guest/venv/bin/python
+      - -m
+      - chutes_agent.gpu_boot_gate
+      - --check-miner-absence
+  environment:
+    PYTHONPATH: /opt/chutes-agent
+  changed_when: false

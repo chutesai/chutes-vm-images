@@ -1,0 +1,23 @@
+[Unit]
+Description=Chutes sandbox relay ingress (the model relay port from the member network)
+# The model relay port of a variant run's runner (templates/sbx_relay_ingress.nft.j2): loaded once
+# the base ingress policy is live (it adds the port to that policy's validator_tcp set and loads
+# its own table) and before networking and the agent, so no packet reaches the port before its
+# source restriction and the relay's origin guard are in place. Installed only on the image that
+# sets sandbox_relay_ingress_from, and not enabled: the agent's drop-in requires it
+# (40-sandbox-relay-ingress.conf), so the agent's boot transaction starts it.
+DefaultDependencies=no
+Requires=chutes-ingress-policy.service
+After=chutes-ingress-policy.service local-fs.target systemd-modules-load.service
+Before=network-pre.target network.target network-online.target chutes-agent.service
+# AssertPathExists fails the unit; ConditionPathExists would skip it.
+AssertPathExists=/etc/chutes-sandbox/relay-ingress.nft
+# Loaded at boot only (as the base policy); its read-back is sandboxd's, before each relay listener.
+RefuseManualStop=yes
+FailureAction=poweroff-force
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=60
+ExecStart=/usr/sbin/nft -f /etc/chutes-sandbox/relay-ingress.nft

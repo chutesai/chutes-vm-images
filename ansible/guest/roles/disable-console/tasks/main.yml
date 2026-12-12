@@ -1,0 +1,103 @@
+---
+# disable-console: mask every interactive console and remove legacy remote-access daemons (every
+# build); only debug builds keep the kernel log on the serial console.
+
+- name: Disable and mask console access services
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: false
+    state: stopped
+    masked: true
+  loop:
+    - getty@tty1
+    - getty@tty2
+    - getty@tty3
+    - getty@tty4
+    - getty@tty5
+    - getty@tty6
+    - serial-getty@ttyS0
+    - serial-getty@hvc0
+    - console-getty
+    # The autovt@ template and getty.target, so systemd spawns no getty on demand beyond tty6.
+    - autovt@
+    - getty.target
+  failed_when: false
+
+# CrashShell=no does not stop emergency.target or rescue.target (kernel cmdline, early boot failures).
+- name: Mask systemd emergency, rescue, and debug-shell targets
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: false
+    masked: true
+  loop:
+    - emergency.service
+    - emergency.target
+    - rescue.service
+    - rescue.target
+    - debug-shell.service
+  failed_when: false
+
+- name: Disable and mask legacy remote access services
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: false
+    state: stopped
+    masked: true
+  loop:
+    - telnet
+    - rsh
+    - rlogin
+    - vsftpd
+    - ftpd
+    - xinetd
+    - inetd
+  failed_when: false
+
+- name: Remove legacy remote access and unnecessary packages
+  ansible.builtin.package:
+    name:
+      - telnet-server
+      - rsh-server
+      - vsftpd
+      - proftpd
+      - xinetd
+      - inetd
+      - nis
+      - rpcbind
+      - x11-common
+    state: absent
+  failed_when: false
+
+# libx11-data belongs to the locked NVIDIA GL closure; removing it would remove libnvidia-gl.
+- name: Remove X11 runtime data from images without a measured GPU GL closure
+  ansible.builtin.package:
+    name: libx11-data
+    state: absent
+  when: not (gpu_artifact | default(false) | bool)
+  failed_when: false
+
+# No console=ttyS0 on non-debug builds: the host writes the serial port to a readable file.
+# The systemd.mask= tokens do not act at boot (the debug generator is masked), but GRUB measures that line
+# on a GCP image (TDX RTMR2, the vTPM's PCR8), so they stay part of the predicted line (`gcp_prediction.CONSOLE_MASKS`).
+- name: Disable kernel console access via the GRUB cmdline
+  ansible.builtin.lineinfile:
+    path: /etc/default/grub
+    regexp: '^GRUB_CMDLINE_LINUX='
+    line: 'GRUB_CMDLINE_LINUX="{{ ''console=ttyS0,115200n8 '' if (debug_build | default(false) | bool) else '''' }}systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service"'
+    backup: true
+  notify: update grub
+
+# Always boot entry 0: without a saved_entry GRUB could fall back to another entry and move RTMR1/RTMR2.
+- name: Set GRUB default to entry 0 (latest kernel)
+  ansible.builtin.lineinfile:
+    path: /etc/default/grub
+    regexp: '^#?GRUB_DEFAULT='
+    line: 'GRUB_DEFAULT=0'
+  notify: update grub
+
+- name: Disable GRUB savedefault
+  ansible.builtin.lineinfile:
+    path: /etc/default/grub
+    regexp: '^#?GRUB_SAVEDEFAULT='
+    line: 'GRUB_SAVEDEFAULT=false'
+  notify: update grub

@@ -1,0 +1,87 @@
+---
+# The CPython extract, venv, lock render and --require-hashes pip install; in place only when the
+# pinned-runtime play did not run. The includer names the archive and lock input directories; the
+# rendered requirements-main.lock does not depend on where the inputs are read.
+
+# A managed build verifies the CPython archive against its class lock entry (cpython-3.13-archive); an
+# owner build keeps its guest_python_archive_sha256. Another Ubuntu release fails closed.
+- name: Resolve the CPython archive's expected digest on Ubuntu 26.04
+  ansible.builtin.set_fact:
+    guest_python_expected_sha256: >-
+      {{ (guest_python_archive_sha256 | default(''))
+         if (chutes_byovm | default(false) | bool)
+         else (((lookup('ansible.builtin.file', gpu_build_inputs_manifest_src)
+                 if (gpu_artifact | default(false) | bool)
+                 else lookup('ansible.builtin.file', cpu_build_inputs_lock_path)) | from_json).inputs
+               | selectattr('name', 'equalto', 'cpython-3.13-archive')
+               | map(attribute='sha256') | first | default('not-declared')) }}
+  when: ubuntu_major | int >= 26
+
+- name: Require the locked runtime's compatible Python archive on Ubuntu 26.04
+  ansible.builtin.assert:
+    that:
+      - guest_python_archive_src | default('') | length > 0
+      - guest_python_expected_sha256 is match('^[0-9a-f]{64}$')
+    fail_msg: >-
+      26.04 guests require a digest-pinned CPython 3.13 archive for the locked dependencies:
+      {{ 'an owner build supplies guest_python_archive_sha256'
+         if (chutes_byovm | default(false) | bool)
+         else ('a managed build needs the cpython-3.13-archive digest declared in its class '
+               ~ 'build-input lock '
+               ~ (gpu_build_inputs_manifest_src if (gpu_artifact | default(false) | bool)
+                  else cpu_build_inputs_lock_path)
+               ~ ' (not-declared or absent refuses)') }}.
+  when: ubuntu_major | int >= 26
+
+- name: Install the compatible Python runtime
+  when: ubuntu_major | int >= 26
+  block:
+    - name: Copy the pinned Python archive
+      ansible.builtin.copy:
+        src: "{{ guest_python_archive_src }}"
+        dest: "{{ guest_runtime_archive_dir }}/python.tar.gz"
+        mode: '0644'
+
+    - name: Verify the Python archive before extraction
+      ansible.builtin.stat:
+        path: "{{ guest_runtime_archive_dir }}/python.tar.gz"
+        checksum_algorithm: sha256
+      register: guest_python_archive
+
+    - name: Check the Python archive digest
+      ansible.builtin.assert:
+        that:
+          - guest_python_archive.stat.checksum == guest_python_expected_sha256
+
+    - name: Extract the compatible Python runtime into the measured root
+      ansible.builtin.unarchive:
+        src: "{{ guest_runtime_archive_dir }}/python.tar.gz"
+        dest: /opt/chutes-guest
+        remote_src: true
+
+    - name: Check the installed runtime version
+      ansible.builtin.command:
+        argv:
+          - /opt/chutes-guest/python/bin/python3
+          - -c
+          - "import sys; assert sys.version_info[:2] == (3, 13)"
+      changed_when: false
+
+- name: Create Python virtual environment
+  ansible.builtin.command:
+    cmd: "/opt/chutes-guest/python/bin/python3 -m venv /opt/chutes-guest/venv"
+    creates: /opt/chutes-guest/venv
+
+- name: Render hash-locked main dependencies from poetry.lock
+  ansible.builtin.command:
+    cmd: >-
+      /opt/chutes-guest/venv/bin/python {{ guest_runtime_lock_dir }}/poetry-lock-requirements.py
+      {{ guest_runtime_lock_dir }}/poetry.lock /opt/chutes-guest/requirements-main.lock
+  changed_when: true
+
+- name: Install exact locked dependencies
+  ansible.builtin.pip:
+    requirements: /opt/chutes-guest/requirements-main.lock
+    virtualenv: /opt/chutes-guest/venv
+    state: present
+    extra_args: "--require-hashes --no-deps"

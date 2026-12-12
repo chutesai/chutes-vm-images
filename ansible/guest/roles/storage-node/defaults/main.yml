@@ -1,0 +1,4 @@
+---
+# The storage guest's custody client (customer-custodied volume keys from a custody authority). A
+# measured build option.
+chutefs_custody_client_enabled: false

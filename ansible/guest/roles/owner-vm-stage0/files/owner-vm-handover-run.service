@@ -1,0 +1,18 @@
+[Unit]
+Description=Owner VM stage 0: carry /run into the owner root before switch-root
+# The last step of the handover's soft-reboot: move the prepared owner root out of /run and stage 0's
+# /run mount into it, so systemd keeps /run and stage-0 AF_UNIX sockets stay valid /run paths.
+DefaultDependencies=no
+ConditionPathExists=/run/chutes-owner-vm/handover.json
+After=shutdown.target umount.target final.target
+Before=systemd-soft-reboot.service
+
+[Service]
+Type=oneshot
+Environment=PYTHONPATH=/opt/chutes-owner-vm-stage0
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_owner_vm_stage0.handover
+# A failed relocation never soft-reboots into a half-moved tree: reset (the owner unlocks again).
+FailureAction=reboot-force
+
+[Install]
+WantedBy=soft-reboot.target

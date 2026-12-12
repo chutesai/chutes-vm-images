@@ -1,0 +1,95 @@
+#!/bin/bash
+# The gVisor runtime podman runs for a gVisor slot: containers.conf registers this file as the
+# runtime "runsc" ([engine.runtimes] runsc = ["/usr/local/libexec/chutes-sandbox/runsc-exec"]), and
+# the measured runtime file names its sha256 (exec_wrapper). It is part of the image's measured
+# trusted base, as runsc is.
+#
+# For "runsc <global flags> exec ... --pid-file F ...", which conmon runs for each podman exec, it
+# adds "--internal-pid-file=F.internal" right after "exec": runsc then writes the exec's
+# sandbox-internal PID there before it writes F (runsc/cmd/exec.go), and sandboxd reads that record
+# while the exec runs (podman deletes the exec session's directory when it ends) to tell the exec's
+# own process inside gVisor (chutes_sandboxd.proctree, RunscProcSource).
+#
+# Exec tokens, as the runc wrapper runc-exec has them: sandboxd starts each
+# gVisor podman exec with podman's global --runtime-flag=chutes-exec=T (T: 32 lowercase hex digits,
+# new for each exec), which conmon passes on before the subcommand as "--chutes-exec=T". For such an
+# exec with F named exec_pid, it writes T to F.token (a new file: an existing one refuses) before it
+# runs runsc without the flag, so sandboxd takes the exec's identity from the session whose F.token
+# names its T (chutes_sandboxd.oci_runtime.exec_session). A token on another runsc subcommand is
+# dropped. It fails closed (exit 125, runsc never runs) on a malformed or repeated token, a token
+# whose subcommand it cannot identify, an exec without a pid file named exec_pid or with an internal
+# pid file already named, or an exec_pid pid file on another subcommand. Every call without a token
+# passes through as before: an exec without a pid file or that already names an internal pid file,
+# and every other call, reach /usr/local/bin/runsc unchanged. It logs nothing, reads no environment
+# and writes nothing but a token's record.
+set -u
+args=("$@")
+count=${#args[@]}
+token=""
+tokens=0
+subcommand=""
+for ((i = 0; i < count; i++)); do
+  case ${args[i]} in
+    checkpoint | create | delete | events | exec | features | kill | list | pause | port-forward | ps | restore | resume | run | spec | start | state | update | wait)
+      subcommand=${args[i]}
+      break
+      ;;
+    --chutes-exec=*)
+      token=${args[i]#--chutes-exec=}
+      tokens=$((tokens + 1))
+      ;;
+  esac
+done
+pid_file=""
+internal=0
+for ((i = 0; i < count; i++)); do
+  case ${args[i]} in
+    --pid-file=*) pid_file=${args[i]#--pid-file=} ;;
+    --pid-file)
+      if ((i + 1 < count)); then
+        pid_file=${args[i + 1]}
+      fi
+      ;;
+    --internal-pid-file | --internal-pid-file=*) internal=1 ;;
+  esac
+done
+if ((tokens > 0)); then
+  if ((tokens != 1)) || [[ ! $token =~ ^[0-9a-f]{32}$ ]]; then
+    printf 'runsc-exec: refused: a malformed or repeated exec token\n' >&2
+    exit 125
+  fi
+  if [[ -z $subcommand ]]; then
+    printf 'runsc-exec: refused: an exec token on an unidentified runsc subcommand\n' >&2
+    exit 125
+  fi
+  if [[ $subcommand != exec && ${pid_file##*/} == exec_pid ]]; then
+    printf 'runsc-exec: refused: an exec session pid file on runsc %s\n' "$subcommand" >&2
+    exit 125
+  fi
+  if [[ $subcommand == exec ]]; then
+    if [[ -z $pid_file || ${pid_file##*/} != exec_pid || $internal != 0 ]]; then
+      printf 'runsc-exec: refused: an exec token without the exec_pid pid file alone\n' >&2
+      exit 125
+    fi
+    set -o noclobber
+    if ! printf '%s' "$token" 2> /dev/null > "$pid_file.token"; then
+      printf 'runsc-exec: refused: the exec token record could not be written\n' >&2
+      exit 125
+    fi
+  fi
+fi
+out=()
+seen=""
+for argument in "${args[@]}"; do
+  if [[ -z $seen && $argument == --chutes-exec=* ]]; then
+    continue
+  fi
+  out+=("$argument")
+  if [[ -z $seen && $argument == "$subcommand" && -n $subcommand ]]; then
+    seen=1
+    if [[ $argument == exec && -n $pid_file && $internal == 0 ]]; then
+      out+=("--internal-pid-file=${pid_file}.internal")
+    fi
+  fi
+done
+exec /usr/local/bin/runsc "${out[@]}"

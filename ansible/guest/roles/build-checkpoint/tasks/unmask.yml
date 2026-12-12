@@ -1,0 +1,161 @@
+---
+# After the resume boot, a hit and a miss alike: require that it started none of the masked writer
+# units, unmask them with their enablement at the cut (none started), require the retired Docker units
+# still masked, and remove the tmpfiles override once none of its paths exists. The GPU's disabled set
+# is enabled again the same way.
+- name: Read the class's resume unit sets
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - units
+      - --class
+      - "{{ 'gpu' if (gpu_artifact | default(false) | bool) else 'cpu' }}"
+  register: _build_checkpoint_unit_sets
+  changed_when: false
+
+- name: Read the writer units after the resume boot
+  delegate_to: "{{ groups['vm'] | first }}"
+  ansible.builtin.command:
+    argv: >-
+      {{ ['systemctl', 'show',
+          '--property=Id,LoadState,UnitFileState,ActiveState,ActiveEnterTimestampMonotonic,InactiveExitTimestampMonotonic,FragmentPath',
+          '--'] + (_build_checkpoint_unit_sets.stdout | from_json).show }}
+  register: _build_checkpoint_units_resumed
+  changed_when: false
+
+- name: Require the resume boot to have started none of the masked writer units
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - resume-units
+      - --phase
+      - resumed
+      - --class
+      - "{{ (_build_checkpoint_unit_sets.stdout | from_json).class }}"
+    stdin: "{{ {'show': _build_checkpoint_units_resumed.stdout, 'expected': build_checkpoint_resume_units} | to_json }}"
+  changed_when: false
+
+- name: Unmask the writer units without starting any of them
+  delegate_to: "{{ groups['vm'] | first }}"
+  ansible.builtin.command:
+    argv: "{{ ['systemctl', 'unmask', '--'] + (_build_checkpoint_unit_sets.stdout | from_json).masked }}"
+  changed_when: true
+
+- name: Enable the local writer units again without starting any of them (GPU)
+  when: (_build_checkpoint_unit_sets.stdout | from_json).disabled | length > 0
+  delegate_to: "{{ groups['vm'] | first }}"
+  ansible.builtin.command:
+    argv: "{{ ['systemctl', 'enable', '--'] + (_build_checkpoint_unit_sets.stdout | from_json).disabled }}"
+  changed_when: true
+
+- name: Read the writer units after the unmask
+  delegate_to: "{{ groups['vm'] | first }}"
+  ansible.builtin.command:
+    argv: >-
+      {{ ['systemctl', 'show',
+          '--property=Id,LoadState,UnitFileState,ActiveState,ActiveEnterTimestampMonotonic,InactiveExitTimestampMonotonic,FragmentPath',
+          '--'] + (_build_checkpoint_unit_sets.stdout | from_json).show }}
+  register: _build_checkpoint_units_unmasked
+  changed_when: false
+
+- name: Require the writer units' cut enablement with none of them started
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - resume-units
+      - --phase
+      - unmasked
+      - --class
+      - "{{ (_build_checkpoint_unit_sets.stdout | from_json).class }}"
+    stdin: "{{ {'show': _build_checkpoint_units_unmasked.stdout, 'expected': build_checkpoint_resume_units} | to_json }}"
+  register: _build_checkpoint_units_report
+  changed_when: false
+
+- name: Read the tmpfiles writers after the resume boot
+  delegate_to: "{{ groups['vm'] | first }}"
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -I
+      - -B
+      - -c
+      - >-
+        import json, os, sys;
+        kind = lambda p: ('link:' + os.readlink(p)) if os.path.islink(p) else ('file' if os.path.isfile(p)
+        else ('absent' if not os.path.lexists(p) else 'other'));
+        print(json.dumps({'confs': {n: {d: kind('/' + d + '/tmpfiles.d/' + n) for d in ('usr/lib', 'etc', 'run')}
+        for n in sys.argv[1].split(',')}, 'traces': {t: os.path.lexists(t) for t in sys.argv[2].split(',')}},
+        sort_keys=True))
+      - podman.conf
+      - /var/lib/cni,/var/lib/containers
+  register: _build_checkpoint_tmpfiles_resumed
+  changed_when: false
+
+# The reader's JSON goes to the tool through to_json, as every stdin of this role does (see cut.yml).
+- name: Require the resume boot to have applied none of the masked tmpfiles writers
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - resume-tmpfiles
+      - --phase
+      - resumed
+    stdin: "{{ _build_checkpoint_tmpfiles_resumed.stdout | from_json | to_json }}"
+  changed_when: false
+
+- name: Unmask the tmpfiles writers
+  delegate_to: "{{ groups['vm'] | first }}"
+  ansible.builtin.command:
+    argv: [rm, --, /etc/tmpfiles.d/podman.conf]
+  changed_when: true
+
+- name: Read the tmpfiles writers after the unmask
+  delegate_to: "{{ groups['vm'] | first }}"
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -I
+      - -B
+      - -c
+      - >-
+        import json, os, sys;
+        kind = lambda p: ('link:' + os.readlink(p)) if os.path.islink(p) else ('file' if os.path.isfile(p)
+        else ('absent' if not os.path.lexists(p) else 'other'));
+        print(json.dumps({'confs': {n: {d: kind('/' + d + '/tmpfiles.d/' + n) for d in ('usr/lib', 'etc', 'run')}
+        for n in sys.argv[1].split(',')}, 'traces': {t: os.path.lexists(t) for t in sys.argv[2].split(',')}},
+        sort_keys=True))
+      - podman.conf
+      - /var/lib/cni,/var/lib/containers
+  register: _build_checkpoint_tmpfiles_unmasked
+  changed_when: false
+
+- name: Require the tmpfiles writers unmasked with none of their paths
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - resume-tmpfiles
+      - --phase
+      - unmasked
+    stdin: "{{ _build_checkpoint_tmpfiles_unmasked.stdout | from_json | to_json }}"
+  register: _build_checkpoint_tmpfiles_report
+  changed_when: false
+
+- name: Report the writer units of the resume boot
+  ansible.builtin.debug:
+    msg:
+      - "BUILD-CHECKPOINT resume units none started in the resume boot; unmasked (and enabled again) with their enablement at the checkpoint cut {{ _build_checkpoint_units_report.stdout }}"
+      - "BUILD-CHECKPOINT resume tmpfiles none applied in the resume boot; unmasked {{ _build_checkpoint_tmpfiles_report.stdout }}"

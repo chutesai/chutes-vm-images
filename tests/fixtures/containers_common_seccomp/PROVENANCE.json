@@ -1,0 +1,59 @@
+{
+  "description": "Byte copy of the pinned runtime seccomp profile that ansible/guest/roles/chutes-agent/files/prepare-workload-seccomp.py derives the native workload profile from on the CPU-family images. tests/unit/test_native_seccomp.py checks this record.",
+  "file": "seccomp.json",
+  "file_sha256": "886ae167646b7e5db381ecf7c31e6de720a8e8da15cf3202fe1f67f424af2b75",
+  "file_size": 17525,
+  "package": "golang-github-containers-common",
+  "version": "0.66.0+ds2-3",
+  "architecture": "all",
+  "path_in_deb": "./usr/share/containers/seccomp.json",
+  "deb_url": "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/universe/g/golang-github-containers-common/golang-github-containers-common_0.66.0+ds2-3_all.deb",
+  "deb_sha256": "88ca25147d181b88b062e9344255ee9c2f800e3dc7e3d9c952909d93d07caaf8",
+  "deb_size": 46378,
+  "required_by": {
+    "package": "podman",
+    "version": "5.7.0+ds2-3build1",
+    "sha256": "bc8fbe3c31f0904550a9e6cb32363643fd34ad9b78553fda233b50caef2e11bd",
+    "relation": "Depends: golang-github-containers-common (unversioned)",
+    "pin": "ansible/guest/vars/cpu-release.yml"
+  },
+  "snapshot": "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z",
+  "chain": [
+    {
+      "step": "InRelease",
+      "url": "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/dists/resolute/InRelease",
+      "sha256": "45f95ce276cdba3e41870516a130e03c58b8b7a79e9546b0efe9e526d255740c",
+      "size": 135549,
+      "verification": "gpgv --keyring /usr/share/keyrings/ubuntu-archive-keyring.gpg: Good signature from Ubuntu Archive Automatic Signing Key (2018), RSA key F6ECB3762474EDA9D21B7022871920D1991BC93C"
+    },
+    {
+      "step": "Packages",
+      "url": "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/dists/resolute/universe/binary-amd64/Packages.xz",
+      "sha256": "1587be86d66d38542325215e0e109f75bd695c8f24d793ace2762038a6ad581e",
+      "size": 15960824,
+      "verification": "equals the SHA256 entry for universe/binary-amd64/Packages.xz in the InRelease's signed text"
+    },
+    {
+      "step": "deb",
+      "url": "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/universe/g/golang-github-containers-common/golang-github-containers-common_0.66.0+ds2-3_all.deb",
+      "sha256": "88ca25147d181b88b062e9344255ee9c2f800e3dc7e3d9c952909d93d07caaf8",
+      "size": 46378,
+      "verification": "equals the SHA256 and Size of the Packages stanza Package golang-github-containers-common, Version 0.66.0+ds2-3"
+    },
+    {
+      "step": "file",
+      "path_in_deb": "./usr/share/containers/seccomp.json",
+      "sha256": "886ae167646b7e5db381ecf7c31e6de720a8e8da15cf3202fe1f67f424af2b75",
+      "size": 17525,
+      "verification": "dpkg-deb --fsys-tarfile <deb> | tar -xO ./usr/share/containers/seccomp.json; this fixture is byte-equal to it"
+    }
+  ],
+  "not_carried_by": [
+    "resolute main",
+    "resolute-updates main",
+    "resolute-updates universe",
+    "resolute-security main",
+    "resolute-security universe"
+  ],
+  "fetch_record": "Fetched from the snapshot above: its InRelease, the universe Packages index and the package, each checked against the digest the previous step of the chain names"
+}

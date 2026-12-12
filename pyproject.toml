@@ -1,0 +1,65 @@
+[tool.poetry]
+name = "chutes-vm-images"
+version = "0.0.0"
+description = "Development workspace for the packages of the Chutes guest images"
+authors = ["Chutes <support@chutes.ai>"]
+package-mode = false
+
+# The development environment (tests, lint); no image copies this file or poetry.lock. The guest
+# virtualenv's dependencies are src/pyproject.toml and src/poetry.lock, which pin the same versions
+# (tests/unit/test_guest_venv_lock.py).
+[tool.poetry.dependencies]
+python = ">=3.12,<3.15"
+chutes-guest-services = {path = "src/chutes-guest-services", develop = true}
+chutes-guest-common = {path = "src/chutes-guest-common", develop = true}
+chutes-agent = {path = "src/chutes-agent", develop = true}
+chutes-provision = {path = "src/chutes-provision", develop = true}
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.1.1"
+pytest-asyncio = "^1.2.0"
+jinja2 = "^3.1.6"
+openapi-spec-validator = "^0.6.0"
+pytest-cov = "^7.0.0"
+bandit = "^1.7.8"
+flake8 = "^7.0.0"
+black = "^24.3.0"
+isort = "^5.13.2"
+mypy = "^1.9.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.pytest.ini_options]
+asyncio_mode = "strict"
+
+[tool.isort]
+profile = "black"
+
+[tool.coverage.report]
+exclude_also = [
+    "def __repr__",
+    "if self\\.debug",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if 0:",
+    "if __name__ == .__main__.:",
+    "@(abc\\.)?abstractmethod",
+]
+omit = [
+]
+
+[tool.mypy]
+ignore_missing_imports = false
+mypy_path = "host-tools/scripts"
+
+[[tool.mypy.overrides]]
+module = [
+    "pynvml",
+    "substrateinterface",
+    "bittensor_wallet",
+    "socketio",
+    "dcap_qvl",
+]
+ignore_missing_imports = true

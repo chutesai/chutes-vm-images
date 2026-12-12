@@ -1,0 +1,12 @@
+# The primary NIC by DHCP without cloud-init (ens* on GCP, en* on bare metal).
+# DHCP routes stay on (the GCP default route arrives by DHCP); the ingress policy stops any route
+# into the owner overlay or toward a container.
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    chutes-primary:
+      match:
+        name: "en*"
+      dhcp4: true
+      dhcp6: false

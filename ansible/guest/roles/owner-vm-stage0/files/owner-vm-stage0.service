@@ -1,0 +1,21 @@
+[Unit]
+Description=Owner VM stage 0: attest, claim, unlock and hand over
+# The secret tmpfs (/run/chutes-vm) holds the per-boot TLS key and the verified launch; unmounting
+# it at the handover drops every stage-0 secret at once.
+Requires=run-chutes\x2dvm.mount
+After=run-chutes\x2dvm.mount network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=PYTHONPATH=/opt/chutes-owner-vm-stage0:/opt/chutes-vm-guest:/opt/chutes-agent:/opt/chutes-guest-common
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_owner_vm_stage0.service serve
+# Refusals keep the service running; a failure of the service itself resets the VM.
+Restart=no
+FailureAction=reboot-force
+LimitNOFILE=65536
+UMask=0077
+# The stage-0 mount manager shares PID 1's mount namespace (no filesystem sandbox directives).
+
+[Install]
+WantedBy=multi-user.target

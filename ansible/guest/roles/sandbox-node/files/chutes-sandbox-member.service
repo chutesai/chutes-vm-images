@@ -1,0 +1,47 @@
+[Unit]
+Description=Chutes shared member service (memberd; the member ledger, TLS with a pinned client certificate)
+After=network-online.target
+# Not enabled: the sandbox agent starts it at claim_member, on a shared shape only.
+# The member ledger lives only in memberd, which never restarts (Restart=no: a new memberd would
+# start a new, empty ledger). Its failure (a crash, or the OOM killer in chutes-control.slice) is
+# the member's: the VM powers off, each slot's sandboxd signing its close on the way down as at
+# release_member, and sandbox-api sees the member lost. A clean stop is no failure (the agent's
+# release, a failed claim and an agent restart each power the VM off themselves).
+FailureAction=poweroff
+
+[Service]
+# READY=1 only once member_open is appended and memberd serves (the claim's ack waits for it).
+Type=notify
+NotifyAccess=main
+User=root
+Group=root
+Slice=chutes-control.slice
+Environment=PYTHONPATH=/opt/chutes-sandbox
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_sandbox_member
+RuntimeDirectory=chutes-sandbox-member
+RuntimeDirectoryMode=0700
+# The ledger key L, the serving key and leaf, the public boot certificate, the member session,
+# its signature and memberd.json, staged by the agent in a root-only directory it removes after
+# READY=1.
+LoadCredential=ledger.key:/run/chutes-sandbox/member/creds/ledger.key
+LoadCredential=serving.key:/run/chutes-sandbox/member/creds/serving.key
+LoadCredential=serving.crt:/run/chutes-sandbox/member/creds/serving.crt
+LoadCredential=issuer.crt:/run/chutes-sandbox/member/creds/issuer.crt
+LoadCredential=member-session.json:/run/chutes-sandbox/member/creds/member-session.json
+LoadCredential=member-session.sig:/run/chutes-sandbox/member/creds/member-session.sig
+LoadCredential=memberd.json:/run/chutes-sandbox/member/creds/memberd.json
+# sandboxd's line (chutes-sandboxd@.service): the boot key, the agent's state, configfs and the
+# TEE guest devices, the TDX RTMR directory, the SEV-SNP guest device's sysfs directory and each
+# TPM's sysfs device directory are hidden;
+# memberd runs sandboxd's self-check at its start and signs its result into member_open.
+InaccessiblePaths=/run/chutes-agent /etc/attestation-service/certs /sys/kernel/config -/dev/sev-guest -/dev/tdx_guest -/dev/tpm0 -/dev/tpmrm0 -/sys/class/misc/tdx_guest -/sys/class/misc/sev-guest -/sys/class/tpm/tpm0 -/sys/class/tpmrm/tpmrm0
+ProtectHome=yes
+PrivateTmp=yes
+LimitCORE=0
+Restart=no
+TimeoutStartSec=60
+TimeoutStopSec=10s
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=chutes-sandbox-member

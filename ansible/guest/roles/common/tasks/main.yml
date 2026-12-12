@@ -1,0 +1,24 @@
+---
+- name: Ensure playbook is running on Ubuntu
+  tags: always
+  ansible.builtin.assert:
+    that:
+      - ansible_distribution == "Ubuntu"
+    msg: "This playbook is only designed for Ubuntu systems"
+
+- name: Enforce minimum Ansible version
+  tags: always
+  ansible.builtin.assert:
+    that:
+      - ansible_version.full is version('2.15', '>=')
+    msg: Minimum ansible-core version required is 2.15
+
+- name: Setup system
+  ansible.builtin.include_tasks: system.yml
+  tags:
+    - system
+
+- name: Setup container networking
+  ansible.builtin.include_tasks: container-networking.yml
+  tags:
+    - container-networking

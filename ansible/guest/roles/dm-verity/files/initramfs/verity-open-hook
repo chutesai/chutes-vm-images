@@ -1,0 +1,17 @@
+#!/bin/sh
+# /etc/initramfs-tools/hooks/verity-open: bundle veritysetup, dmsetup (the kernel table step) and the
+# dm-verity module for the init-premount verity-open script.
+
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case $1 in prereqs) prereqs; exit 0;; esac
+
+. /usr/share/initramfs-tools/hook-functions
+
+copy_exec /sbin/veritysetup
+copy_exec /sbin/dmsetup
+copy_exec /sbin/blkid
+copy_exec /bin/udevadm 2>/dev/null || true
+
+manual_add_modules dm_verity
+force_load dm_verity

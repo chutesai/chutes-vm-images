@@ -1,0 +1,6 @@
+# ansible/guest/roles/attestation-service/defaults/main.yml
+
+# Serve the attestation service over TLS on a routable port (the in-TEE key bound into the quote
+# REPORTDATA) so the instance's user can verify a quote with chutes-attest. Off: the UDS only.
+attestation_user_facing: false
+attestation_user_port: 8443

@@ -1,0 +1,20 @@
+[Unit]
+Description=Verify immutable GPU management mode and signed launch claims
+Requires=rtmr3-extend.service chutes-gpu-config-mount.service
+After=rtmr3-extend.service chutes-gpu-config-mount.service
+Before=network-pre.target attestation-service-init.service attestation-service.service
+Before=chutes-gpu-device-cdi.service chutes-gpu-platform.target
+FailureAction=poweroff-force
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment="PATH=/opt/chutes-guest/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="PYTHONPATH=/opt/chutes-agent"
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_agent.gpu_boot_gate
+TimeoutStartSec=60
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=chutes-gpu-prerequisites.target

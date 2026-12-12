@@ -1,0 +1,19 @@
+---
+warn_list: # or 'skip_list' to silence them completely
+  - experimental # report experimental rules as warnings
+
+use_default_rules: true
+# ansible-lint >= 6 refuses a config with a `parseable` key; pass -p for machine-readable output.
+# The playbooks are linted from ansible/guest with `ansible-lint --offline --profile min`.
+
+exclude_paths:
+  - .venv/ # Implicit unless exclude_paths is defined in config
+  - .github/
+  - .git/
+  - docker/
+  - charts/
+  - terraform/
+
+enable_list:
+  - fqcn-builtins # Use fully qualified collection names
+  - no-log-password # Ensure no passwords are logged

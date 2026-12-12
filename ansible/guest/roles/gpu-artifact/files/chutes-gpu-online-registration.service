@@ -1,0 +1,24 @@
+[Unit]
+Description=Consume GPU reservation and maintain attested runtime session
+Requires=chutes-gpu-prerequisites.target
+After=chutes-gpu-prerequisites.target
+Before=chutes-agent.service chutes-gpu-platform.target
+FailureAction=poweroff-force
+OnFailure=poweroff.target
+
+[Service]
+Type=notify
+NotifyAccess=all
+Environment="PATH=/opt/chutes-guest/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="PYTHONPATH=/opt/chutes-agent"
+EnvironmentFile=/etc/chutes-agent/agent.env
+EnvironmentFile=/etc/chutes-agent/runtime.env
+EnvironmentFile=/run/chutes-gpu/verified.env
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_agent.gpu_registrar
+Restart=no
+TimeoutStartSec=600
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,251 @@
+---
+# The OpenShell sandbox variant's member image (placement A'-1). Included by main.yml for an
+# inventory with sandbox_openshell only (inventory.sandbox-openshell-tdx-gcp-vms.yml); the standard
+# sandbox image is unchanged. Nothing here is enabled at boot: the agent starts the per-sandbox
+# units.
+
+- name: Require the variant's build (TDX first, the isolated shape only, NVIDIA's telemetry fenced)
+  ansible.builtin.assert:
+    that:
+      - tee_type == 'tdx'
+      - gcp_prediction_rows | length == 1
+      - (gcp_prediction_rows | first) == '4=c3-standard-4'
+      - (chutes_ingress_slot_tcp | default('')) == ''
+      - sandbox_openshell_denied_names | difference(sandbox_platform_endpoint_names) | length == 0
+      # The variant takes its own release label (e.g. 1.25.2-os1), so none of its measurement
+      # names equals the standard image's. Its inventory sets the label on the build host
+      # (localhost), which this play on the build VM reads.
+      - (hostvars['localhost'].vm_version | string) is search('-os[0-9]+$')
+    fail_msg: >-
+      The OpenShell variant is a TDX image of the isolated c3-standard-4 shape only (no shared
+      shape, no slot ports), and NVIDIA's telemetry names are among its platform endpoint names, so
+      its egress service refuses them under every rule; and it carries its own release label
+      (vm_version ending -os<N>).
+
+# The 37 metadata-server attempts measured on a debug build came from the Podman service's own
+# account lookups through the GCE image's OS Login NSS module (reproduced:
+# chutes_sandbox.openshell.nss). The source is blocked here: no Google guest or network name-service
+# package, and the image's name service is files and systemd only.
+- name: List the packages the variant refuses (Google guest packages, network name services)
+  ansible.builtin.command:
+    argv: ["dpkg-query", "-W", "-f=${Package} ${db:Status-Abbrev}\n", "{{ item }}"]
+  loop: "{{ sandbox_openshell_forbidden_packages }}"
+  register: sandbox_openshell_packages
+  changed_when: false
+  failed_when: false
+
+- name: Refuse an image holding any of them
+  ansible.builtin.assert:
+    that:
+      - item.stdout is not search(' ii')
+    fail_msg: "{{ item.item }} is installed: its lookups could leave the TD"
+  loop: "{{ sandbox_openshell_packages.results }}"
+
+- name: Check the image's name service (files and systemd only; no network NSS module)
+  ansible.builtin.command:
+    argv:
+      - env
+      - -i
+      - PYTHONPATH={{ sandbox_install_root }}
+      - PYTHONDONTWRITEBYTECODE=1
+      - "{{ sandbox_python }}"
+      - -B
+      - -c
+      - "from chutes_sandbox.openshell import nss; nss.check()"
+    chdir: /
+  changed_when: false
+
+- name: Read the image's swap entries (credential plaintext never reaches a disk)
+  ansible.builtin.command:
+    argv: ["awk", "$3 == \"swap\" {print}", "/etc/fstab"]
+  register: sandbox_openshell_swap
+  changed_when: false
+
+- name: Refuse an image with swap
+  ansible.builtin.assert:
+    that:
+      - sandbox_openshell_swap.stdout | trim == ''
+    fail_msg: The variant's member image has no swap (the credential helper's memory is never paged out).
+
+- name: Create the build VM's staging directory for the release assets (never in the image)
+  ansible.builtin.file:
+    path: "{{ sandbox_openshell_staging }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Download the pinned release assets, each checked against NVIDIA's digest
+  ansible.builtin.get_url:
+    url: "{{ sandbox_openshell_release_url }}{{ item.name }}"
+    dest: "{{ sandbox_openshell_staging }}/{{ item.name }}"
+    checksum: "sha256:{{ item.sha256 }}"
+    mode: "0600"
+  loop: "{{ sandbox_openshell_assets }}"
+
+- name: Copy the install tool to the staging directory
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../external/chutes-sandbox-runtime/src/chutes-sandbox/tools/openshell_install.py"
+    dest: "{{ sandbox_openshell_staging }}/openshell_install.py"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Create the measured OpenShell directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ sandbox_openshell_bin_dir }}"
+    - "{{ sandbox_openshell_image_archives }}"
+    - "{{ sandbox_etc }}/openshell"
+    - /etc/systemd/system/chutes-sandbox-openshell-podman@.service.d
+    - /etc/systemd/system/chutes-sandbox-openshell-gateway@.service.d
+
+# The image carries each offline image as its own deterministic OCI archive, pinned by sha256 and
+# image id in images.json, and no podman store: nothing runs podman here (podman 5.7.0 refuses a
+# two-image archive, a store loaded at build is not reproducible and the load leaves podman's
+# blob-info cache in /var/lib/containers). Each variant start loads the archives into that sandbox's
+# own store and checks them (chutes_sandbox.openshell.lifecycle).
+- name: Install the pinned binaries and write the offline image archives (each checked against the pin)
+  ansible.builtin.command:
+    argv:
+      - env
+      - -i
+      - PYTHONPATH={{ sandbox_install_root }}
+      - PYTHONDONTWRITEBYTECODE=1
+      - "{{ sandbox_python }}"
+      - -B
+      - "{{ sandbox_openshell_staging }}/openshell_install.py"
+      - --downloads
+      - "{{ sandbox_openshell_staging }}"
+      - --bin-dir
+      - "{{ sandbox_openshell_bin_dir }}"
+      - --archive-dir
+      - "{{ sandbox_openshell_image_archives }}"
+      - --images-record
+      - "{{ sandbox_etc }}/openshell/images.json"
+      - --release-record
+      - "{{ sandbox_etc }}/openshell/release.json"
+      - --ca-bundle
+      - /etc/ssl/certs/ca-certificates.crt
+    chdir: /
+  changed_when: true
+
+# The start's own archive check, at build, on the paths the agent reads (layout.IMAGE_ARCHIVES,
+# layout.IMAGES_RECORD): exactly the two archives, each 0444, root's, with the record's sha256.
+- name: Check the written image archives against the image record (the start's own check)
+  ansible.builtin.command:
+    argv:
+      - env
+      - -i
+      - PYTHONPATH={{ sandbox_install_root }}
+      - PYTHONDONTWRITEBYTECODE=1
+      - "{{ sandbox_python }}"
+      - -B
+      - -c
+      - "from chutes_sandbox.openshell import lifecycle; lifecycle.check_image_archives()"
+    chdir: /
+  changed_when: false
+
+- name: Install the variant's per-sandbox unit templates (none enabled)
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - chutes-sandbox-openshell-podman@.service
+    - chutes-sandbox-openshell-gateway@.service
+
+- name: Require the boot hardening gate (and RTMR3) before the variant's units
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "/etc/systemd/system/{{ item.unit }}.service.d/{{ item.name }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - {unit: chutes-sandbox-openshell-podman@, name: 30-require-boot-hardening.conf, src: "{{ role_path }}/../security/files/30-require-boot-hardening.conf"}
+    - {unit: chutes-sandbox-openshell-gateway@, name: 30-require-boot-hardening.conf, src: "{{ role_path }}/../security/files/30-require-boot-hardening.conf"}
+    - {unit: chutes-sandbox-openshell-podman@, name: 30-require-rtmr3.conf, src: "{{ role_path }}/../rtmr3-measure/files/rtmr3-require.conf"}
+    - {unit: chutes-sandbox-openshell-gateway@, name: 30-require-rtmr3.conf, src: "{{ role_path }}/../rtmr3-measure/files/rtmr3-require.conf"}
+
+# Every OpenShell CLI process runs as its own user (chutes_sandbox.openshell.layout.CLI_USER), never
+# as root: the CLI calls through `nsenter ... -- setpriv --reuid --regid --clear-groups
+# --no-new-privs`, the credential helper's child through setns and its own drop. A system user with
+# its own group, both with the pinned ids (layout.CLI_UID and CLI_GID), no login shell and no home in
+# the image (each start gives it the sandbox's /run/chutes-sandbox/<id>/openshell/cli). The build
+# refuses an image where another account already holds either id.
+- name: Refuse an image where another account holds the OpenShell CLI's pinned uid or gid
+  ansible.builtin.command:
+    argv:
+      - env
+      - -i
+      - PYTHONPATH={{ sandbox_install_root }}
+      - PYTHONDONTWRITEBYTECODE=1
+      - "{{ sandbox_python }}"
+      - -B
+      - -c
+      - "from chutes_sandbox.openshell import layout; layout.check_cli_ids()"
+    chdir: /
+  changed_when: false
+
+- name: Create the OpenShell CLI's own group
+  ansible.builtin.group:
+    name: chutes-osh-cli
+    gid: "{{ sandbox_openshell_cli_gid }}"
+    system: true
+    state: present
+
+- name: Create the OpenShell CLI's own user (system, no login shell, no home)
+  ansible.builtin.user:
+    name: chutes-osh-cli
+    uid: "{{ sandbox_openshell_cli_uid }}"
+    group: chutes-osh-cli
+    system: true
+    shell: /usr/sbin/nologin
+    home: /nonexistent
+    create_home: false
+    state: present
+
+- name: Check the CLI's user and group (non-root, its own) and setpriv, as the start reads them
+  ansible.builtin.command:
+    argv:
+      - env
+      - -i
+      - PYTHONPATH={{ sandbox_install_root }}
+      - PYTHONDONTWRITEBYTECODE=1
+      - "{{ sandbox_python }}"
+      - -B
+      - -c
+      - >-
+        import os, sys;
+        from chutes_sandbox.openshell import gateway, layout;
+        layout.cli_identity();
+        sys.exit(0 if os.access(gateway.SETPRIV, os.X_OK) else 'setpriv is not installed')
+    chdir: /
+  changed_when: false
+
+- name: Import check, the variant's modules in sandboxd's unit environment
+  ansible.builtin.command:
+    argv:
+      - env
+      - -i
+      - PYTHONPATH={{ sandbox_install_root }}
+      - PYTHONDONTWRITEBYTECODE=1
+      - "{{ sandbox_python }}"
+      - -B
+      - -c
+      - "{{ sandbox_import_check_openshell }}"
+    chdir: /
+  changed_when: false
+
+- name: Remove the staging directory (the downloads and the tool)
+  ansible.builtin.file:
+    path: "{{ sandbox_openshell_staging }}"
+    state: absent

@@ -1,0 +1,1463 @@
+---
+# dm-verity: convert the finished rootfs into a read-only, hash-verified root (partitions chutes-root,
+# chutes-hash) with an encrypted ephemeral scratch (chutes-scratch), on a loop device over a raw copy
+# (qemu-nbd on a grown qcow2 hits EIO near the new end). Writes verity.roothash and
+# root=/dev/mapper/verity-root onto the cmdline.
+
+- name: dm-verity conversion
+  # Must match the playbook's dm-verity play guard, or the play ships a mutable root without verity.
+  when: >-
+    (not (debug_build | default(false) | bool))
+    or ((tee_type | default('tdx')) in ['sev-snp', 'snp', 'amd-snp'])
+    or (force_dm_verity | default(false))
+  block:
+    - name: Determine TEE provider for boot/measurement handling
+      ansible.builtin.set_fact:
+        # SEV-SNP has no RTMR3. Bare-metal SNP binds the roothash through the measured direct-boot cmdline
+        # (launch digest; its unused grub.cfg is still rewritten); GCP SNP through the grub cmdline, which
+        # GRUB measures into vTPM PCR8.
+        dmv_is_snp: "{{ (tee_type | default('tdx')) in ['sev-snp', 'snp', 'amd-snp'] }}"
+        dmv_snp_gcp: "{{ (tee_type | default('tdx')) in ['sev-snp', 'snp', 'amd-snp'] and (provider | default('')) == 'gcp' }}"
+        # The class's pinned kernel release, exported by name (never the highest-sorting vmlinuz-*).
+        dmv_kernel_release: "{{ guest_native_kernel_release }}"
+        # A managed bare-metal build (no GCP image, no owner build): its exported kernel is the
+        # declared locked bzImage and an SEV-SNP sidecar carries its role's platform-table token.
+        dmv_managed_bare_metal: "{{ (provider | default('')) != 'gcp' and not (chutes_byovm | default(false) | bool) }}"
+        dmv_snp_token_role: >-
+          {{ 'gpu' if (gpu_artifact | default(false) | bool)
+          else ('storage' if (storage_node | default(false) | bool) else 'chute') }}
+
+    - name: Ensure host tools are present (qemu-img, veritysetup, parted, gdisk)
+      ansible.builtin.apt:
+        name:
+          - qemu-utils
+          - cryptsetup-bin
+          - parted
+          - gdisk
+        state: present
+
+    - name: Convert the finished qcow2 to a raw image for loop-device surgery
+      ansible.builtin.command: qemu-img convert -O raw {{ final_img_path }} {{ verity_raw_path }}
+      register: _vconvert
+      changed_when: _vconvert.rc == 0
+
+    - name: Grow the raw image for the verity hash and optional managed-disk scratch
+      ansible.builtin.command: >-
+        truncate -s +{{
+          verity_hash_part_mb
+          + (0 if (verity_external_scratch | default(false) | bool) else verity_scratch_part_mb)
+          + 16
+        }}M {{ verity_raw_path }}
+      changed_when: true
+
+    - name: Attach the raw image to a loop device (with partition scanning)
+      ansible.builtin.command: losetup -fP --show {{ verity_raw_path }}
+      register: _vlosetup
+      changed_when: true
+
+    - name: Record the loop device
+      ansible.builtin.set_fact:
+        verity_loop: "{{ _vlosetup.stdout | trim }}"
+
+    - name: dm-verity body (always detaches the loop + removes the raw)
+      block:
+        - name: Fix GPT to span the grown disk (move backup header to the new end)
+          ansible.builtin.command: sgdisk -e {{ verity_loop }}
+          changed_when: true
+
+        - name: Re-read partitions after GPT fix
+          ansible.builtin.shell: |
+            partprobe {{ verity_loop }} 2>/dev/null || true
+            udevadm settle --timeout=15 2>/dev/null || true
+            sleep 1
+          args:
+            executable: /bin/bash
+          changed_when: false
+
+        - name: Detect existing partitions (efi/boot/root)
+          ansible.builtin.shell: |
+            set -e
+            efi=""; boot=""; root=""
+            for part in {{ verity_loop }}p*; do
+              fstype=$(blkid -o value -s TYPE "$part" 2>/dev/null || echo "")
+              size_mb=$(( $(blockdev --getsize64 "$part" 2>/dev/null || echo 0) / 1024 / 1024 ))
+              case "$fstype" in
+                vfat) efi="$part" ;;
+                ext4) if [ "$size_mb" -lt 2048 ]; then boot="$part"; else root="$part"; fi ;;
+              esac
+            done
+            [ -n "$efi" ] && [ -n "$boot" ] && [ -n "$root" ] \
+              || { echo "ERROR: partition detection failed" >&2; exit 1; }
+            printf 'efi=%s\nboot=%s\nroot=%s\n' "$efi" "$boot" "$root"
+          args:
+            executable: /bin/bash
+          register: _vparts
+          changed_when: false
+
+        - name: Parse partitions
+          ansible.builtin.set_fact:
+            verity_efi: "{{ _vparts.stdout | regex_search('efi=([^\\s]+)', '\\1') | first }}"
+            verity_boot: "{{ _vparts.stdout | regex_search('boot=([^\\s]+)', '\\1') | first }}"
+            verity_root: "{{ _vparts.stdout | regex_search('root=([^\\s]+)', '\\1') | first }}"
+
+        - name: Create and name verity-hash plus managed-disk scratch partitions
+          when: not (verity_external_scratch | default(false) | bool)
+          ansible.builtin.shell: |
+            set -e
+            dev={{ verity_loop }}
+            last_end=$(parted -sm "$dev" unit MiB print | tail -1 | awk -F: '{gsub("MiB","",$3); print $3+0}')
+            hash_end=$(awk "BEGIN{printf \"%d\", $last_end + {{ verity_hash_part_mb }}}")
+            parted -s "$dev" unit MiB mkpart primary "${last_end}MiB" "${hash_end}MiB"
+            parted -s "$dev" unit MiB mkpart primary "${hash_end}MiB" 100%
+            partprobe "$dev" 2>/dev/null || true; udevadm settle --timeout=10 2>/dev/null || true; sleep 1
+            hashnum=$(parted -sm "$dev" unit MiB print | awk -F: -v s="$last_end" '/^[0-9]/{st=$2+0; if (st>=s-2 && st<=s+2) print $1}')
+            scratchnum=$(parted -sm "$dev" unit MiB print | awk -F: -v s="$hash_end" '/^[0-9]/{st=$2+0; if (st>=s-2 && st<=s+2) print $1}')
+            [ -n "$hashnum" ] && [ -n "$scratchnum" ] || { echo "ERROR: could not identify new partitions" >&2; exit 1; }
+            parted -s "$dev" name "$hashnum" {{ verity_hash_partlabel }}
+            parted -s "$dev" name "$scratchnum" {{ verity_scratch_partlabel }}
+            partprobe "$dev" 2>/dev/null || true; udevadm settle --timeout=10 2>/dev/null || true; sleep 1
+            echo "hashdev=${dev}p${hashnum}"
+            echo "scratchdev=${dev}p${scratchnum}"
+          args:
+            executable: /bin/bash
+          register: _vmkpart
+          changed_when: _vmkpart.rc == 0
+
+        - name: Create only the verity-hash partition for externally attached scratch
+          when: verity_external_scratch | default(false) | bool
+          ansible.builtin.shell: |
+            set -e
+            dev={{ verity_loop }}
+            last_end=$(parted -sm "$dev" unit MiB print | tail -1 | awk -F: '{gsub("MiB","",$3); print $3+0}')
+            parted -s "$dev" unit MiB mkpart primary "${last_end}MiB" 100%
+            partprobe "$dev" 2>/dev/null || true
+            udevadm settle --timeout=10 2>/dev/null || true
+            sleep 1
+            hashnum=$(parted -sm "$dev" unit MiB print | awk -F: -v s="$last_end" '/^[0-9]/{st=$2+0; if (st>=s-2 && st<=s+2) print $1}')
+            [ -n "$hashnum" ] || { echo "ERROR: could not identify verity hash partition" >&2; exit 1; }
+            parted -s "$dev" name "$hashnum" {{ verity_hash_partlabel }}
+            partprobe "$dev" 2>/dev/null || true
+            udevadm settle --timeout=10 2>/dev/null || true
+            sleep 1
+            echo "hashdev=${dev}p${hashnum}"
+          args:
+            executable: /bin/bash
+          register: _vmkpart_external
+          changed_when: _vmkpart_external.rc == 0
+
+        - name: Resolve the new partition device nodes for managed-disk scratch
+          when: not (verity_external_scratch | default(false) | bool)
+          ansible.builtin.set_fact:
+            verity_hash_dev: "{{ _vmkpart.stdout | regex_search('hashdev=([^\\s]+)', '\\1') | first }}"
+            verity_scratch_dev: "{{ _vmkpart.stdout | regex_search('scratchdev=([^\\s]+)', '\\1') | first }}"
+
+        - name: Resolve the verity hash device for externally attached scratch
+          when: verity_external_scratch | default(false) | bool
+          ansible.builtin.set_fact:
+            verity_hash_dev: "{{ _vmkpart_external.stdout | regex_search('hashdev=([^\\s]+)', '\\1') | first }}"
+
+        - name: Label the root filesystem so the initramfs can find it (chutes-root)
+          ansible.builtin.command: e2label {{ verity_root }} {{ verity_root_fs_label }}
+          changed_when: true
+
+        - name: Create root mount point
+          ansible.builtin.file:
+            path: "{{ verity_root_mount }}"
+            state: directory
+            mode: '0755'
+
+        - name: Remove a persistent runtime bind from the builder fstab
+          ansible.builtin.lineinfile:
+            path: /etc/fstab
+            regexp: >-
+              ^/run[\t ]+{{ (verity_root_mount ~ '/run') | regex_escape }}[\t ]+none[\t ]+bind[\t ]+0[\t ]+0$
+            state: absent
+
+        - name: Clean any stale verity mounts from a prior run (start from a known state)
+          ansible.builtin.shell: |
+            umount -R -l {{ verity_root_mount }} 2>/dev/null || true
+            umount -R -l {{ verity_boot_mount }} 2>/dev/null || true
+            exit 0
+          args:
+            executable: /bin/bash
+          changed_when: false
+
+        - name: Mount root + boot + efi + binds
+          ansible.builtin.mount:
+            path: "{{ item.path }}"
+            src: "{{ item.src }}"
+            fstype: "{{ item.fstype }}"
+            opts: "{{ item.opts | default(omit) }}"
+            state: ephemeral
+          loop:
+            - { path: "{{ verity_root_mount }}", src: "{{ verity_root }}", fstype: ext4 }
+            - { path: "{{ verity_root_mount }}/boot", src: "{{ verity_boot }}", fstype: ext4 }
+            - { path: "{{ verity_root_mount }}/boot/efi", src: "{{ verity_efi }}", fstype: vfat }
+            - { path: "{{ verity_root_mount }}/proc", src: /proc, fstype: none, opts: bind }
+            - { path: "{{ verity_root_mount }}/sys", src: /sys, fstype: none, opts: bind }
+            - { path: "{{ verity_root_mount }}/dev", src: /dev, fstype: none, opts: bind }
+            - { path: "{{ verity_root_mount }}/run", src: /run, fstype: none, opts: bind }
+
+        # Resolute defaults to dracut, whose update-initramfs wrapper skips the initramfs-tools hooks below.
+        # Host temporary directories must not leak into the chroot. dmsetup: the integrity scratch helper
+        # and the persistent volumes assert the private <mapper>_dif dm-integrity table. The update's error
+        # mode fails a transient fetch error too (the install never runs from stale lists).
+        - name: Install verity + overlayroot packages in the chroot
+          ansible.builtin.command: >-
+            chroot {{ verity_root_mount }} /usr/bin/env -u TMPDIR -u TMP -u TEMP /bin/bash -c
+            "apt-get -o APT::Update::Error-Mode=any update && apt-get install -y initramfs-tools cryptsetup-bin dmsetup overlayroot"
+          register: _vdeps
+          changed_when: _vdeps.rc == 0
+
+        # verity-open requires --panic-on-corruption; refuse an image whose bundled veritysetup lacks it.
+        - name: Assert the guest veritysetup supports --panic-on-corruption (fail closed)
+          ansible.builtin.command: >-
+            chroot {{ verity_root_mount }} /bin/bash -c
+            "veritysetup open --help 2>&1 | grep -q -- --panic-on-corruption"
+          register: _vpanic_flag
+          changed_when: false
+          failed_when: _vpanic_flag.rc != 0
+
+        # I/O errors must be fatal too: resolve the same chain verity-open uses (--error-as-corruption,
+        # --panic-on-error, or the kernel table step, which needs dmsetup and a dm_verity module with
+        # panic_on_error, Linux 6.12+). Anything else fails the build.
+        - name: Resolve the guest veritysetup I/O-error-fatal flag (fail closed)
+          ansible.builtin.shell: |
+            set -euo pipefail
+            root={{ verity_root_mount | quote }}
+            release={{ dmv_kernel_release | trim | quote }}
+            help="$(chroot "$root" /bin/bash -c 'veritysetup open --help 2>&1 || true')"
+            if printf '%s\n' "$help" | grep -q -- '--error-as-corruption'; then
+              echo "--error-as-corruption"
+            elif printf '%s\n' "$help" | grep -q -- '--panic-on-error'; then
+              echo "--panic-on-error"
+            else
+              refuse() {
+                echo "ERROR: guest veritysetup supports neither --error-as-corruption nor --panic-on-error and verity-open's kernel table step is unavailable: $1 (I/O errors would not be fatal)" >&2
+                exit 1
+              }
+              chroot "$root" /bin/bash -c 'test -x /sbin/dmsetup' || refuse "no /sbin/dmsetup in the chroot"
+              [[ "$release" =~ ^([0-9]+)\.([0-9]+)\. ]] || refuse "unparseable class kernel release '$release'"
+              major=${BASH_REMATCH[1]}
+              minor=${BASH_REMATCH[2]}
+              (( major > 6 || (major == 6 && minor >= 12) )) || refuse "class kernel $release predates dm-verity panic_on_error (Linux 6.12)"
+              module="$(chroot "$root" /sbin/modinfo -k "$release" -n dm_verity)" \
+                || refuse "the guest's module index for the class kernel $release has no dm-verity module"
+              module_file='^(/usr)?/lib/modules/([^/[:space:]]+)/[^[:space:]]+[.]ko([.]zst)?$'
+              [[ "$module" =~ $module_file ]] && [ "${BASH_REMATCH[2]}" = "$release" ] && [[ "$module" != */../* ]] \
+                || refuse "the class kernel $release has no dm-verity module file of its own (module index: '$module')"
+              raw="$(mktemp)"
+              plain="$(mktemp)"
+              trap 'rm -f "$raw" "$plain"' EXIT
+              chroot "$root" /bin/cat -- "$module" > "$raw" || refuse "the chroot cannot read its dm-verity module $module"
+              if [[ "$module" == *.ko.zst ]]; then
+                command -v zstd >/dev/null || refuse "no zstd on the build host to read $module"
+                zstd -q -d -c -- "$raw" > "$plain" || refuse "zstd could not read $module"
+              else
+                cat -- "$raw" > "$plain"
+              fi
+              grep -azxqF -- panic_on_error "$plain" || refuse "the class kernel $release dm-verity module $module lacks the option string panic_on_error"
+              echo "then the kernel table step (dmsetup reloads verity-root with panic_on_corruption panic_on_error; class kernel $release, its dm-verity module $module carries panic_on_error)"
+            fi
+          args:
+            executable: /bin/bash
+          register: _verror_flag
+          changed_when: false
+
+        - name: Report the resolved verity I/O-error-fatal flag
+          ansible.builtin.debug:
+            msg: "verity-open will use --panic-on-corruption {{ _verror_flag.stdout | trim }}"
+
+        # initramfs-tools panic() runs /scripts/panic/* before its interactive shell; chutes-poweroff never
+        # returns, so a verity failure never reaches the emergency shell.
+        - name: Ensure the initramfs panic hook directory exists in the chroot
+          ansible.builtin.file:
+            path: "{{ verity_root_mount }}/etc/initramfs-tools/scripts/panic"
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+
+        - name: Install initramfs verity-open hook + script and overlayroot config
+          ansible.builtin.copy:
+            src: "{{ item.src }}"
+            dest: "{{ verity_root_mount }}{{ item.dest }}"
+            mode: "{{ item.mode }}"
+            owner: root
+            group: root
+          loop:
+            - { src: initramfs/verity-open-hook, dest: /etc/initramfs-tools/hooks/verity-open, mode: '0755' }
+            - { src: initramfs/verity-open, dest: /etc/initramfs-tools/scripts/init-premount/verity-open, mode: '0755' }
+            - { src: initramfs/chutes-panic-poweroff, dest: /etc/initramfs-tools/scripts/panic/chutes-poweroff, mode: '0755' }
+            - { src: overlayroot.conf, dest: /etc/overlayroot.conf, mode: '0644' }
+
+        # SNP only: force-load msr in the initramfs so PID 1 can read /dev/cpu/0/msr for SEV detection.
+        - name: Install the SNP initramfs msr hook
+          ansible.builtin.copy:
+            src: initramfs/chutes-snp-msr-hook
+            dest: "{{ verity_root_mount }}/etc/initramfs-tools/hooks/chutes-snp-msr"
+            mode: '0755'
+            owner: root
+            group: root
+          when: dmv_is_snp
+
+        # Owner VMs keep their final mask: their lifecycle prepares the scratch, and this service's
+        # virtio-blk probe does not fit the owner SCSI topology.
+        - name: Install the managed container scratch service
+          ansible.builtin.copy:
+            src: "{{ item.src }}"
+            dest: "{{ verity_root_mount }}{{ item.dest }}"
+            mode: "{{ item.mode }}"
+            owner: root
+            group: root
+          loop:
+            - { src: chutes-scratch-setup, dest: /usr/local/sbin/chutes-scratch-setup, mode: '0755' }
+            - { src: chutes-scratch.service, dest: /etc/systemd/system/chutes-scratch.service, mode: '0644' }
+          when: not (chutes_byovm | default(false) | bool)
+
+        - name: Enable chutes-scratch.service in the chroot
+          ansible.builtin.command: chroot {{ verity_root_mount }} systemctl enable chutes-scratch.service
+          register: _vscratch_enable
+          changed_when: _vscratch_enable.rc == 0
+          when: not (chutes_byovm | default(false) | bool)
+
+        # With scratch_memory_tags the scratch's integrity tags live in guest memory, so the
+        # scratch has freshness within a boot (a replayed or moved block reads as an I/O error).
+        - name: Create the chutes-scratch drop-in directory for in-memory integrity tags
+          ansible.builtin.file:
+            path: "{{ verity_root_mount }}/etc/systemd/system/chutes-scratch.service.d"
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+          when:
+            - not (chutes_byovm | default(false) | bool)
+            - scratch_memory_tags | bool
+
+        - name: Keep the scratch's integrity tags in guest memory
+          ansible.builtin.copy:
+            src: 50-scratch-memory-tags.conf
+            dest: "{{ verity_root_mount }}/etc/systemd/system/chutes-scratch.service.d/50-scratch-memory-tags.conf"
+            owner: root
+            group: root
+            mode: '0644'
+          when:
+            - not (chutes_byovm | default(false) | bool)
+            - scratch_memory_tags | bool
+
+        # A failed scratch blocks the agent (never a fall-through to the RAM overlay); the mountpoint
+        # assertion catches a skipped or masked unit.
+        - name: Require the encrypted scratch before the chutes-agent may start
+          ansible.builtin.file:
+            path: "{{ verity_root_mount }}/etc/systemd/system/chutes-agent.service.d"
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+          when: not (chutes_byovm | default(false) | bool)
+
+        - name: Install the chutes-agent scratch-dependency drop-in
+          ansible.builtin.copy:
+            dest: "{{ verity_root_mount }}/etc/systemd/system/chutes-agent.service.d/20-require-scratch.conf"
+            owner: root
+            group: root
+            mode: '0644'
+            content: |
+              [Unit]
+              Requires=chutes-scratch.service
+              After=chutes-scratch.service
+              AssertPathIsMountPoint=/var/lib/containers
+          when: not (chutes_byovm | default(false) | bool)
+
+        # Every Podman system service needs /var/lib/containers on the scratch (Podman overlay fails over
+        # overlayfs). The socket and timer get no drop-in: ordering them after the scratch would hold
+        # basic.target; the services they start wait here. Owner images mask chutes-scratch and get none.
+        - name: Require the encrypted scratch before any Podman service may start
+          ansible.builtin.file:
+            path: "{{ verity_root_mount }}/etc/systemd/system/{{ item }}.d"
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+          loop:
+            - podman.service
+            - podman-restart.service
+            - podman-auto-update.service
+            - podman-clean-transient.service
+            - podman-kube@.service
+          when: not (chutes_byovm | default(false) | bool)
+
+        - name: Install the Podman scratch-dependency drop-ins
+          ansible.builtin.copy:
+            dest: "{{ verity_root_mount }}/etc/systemd/system/{{ item }}.d/20-require-scratch.conf"
+            owner: root
+            group: root
+            mode: '0644'
+            content: |
+              [Unit]
+              Requires=chutes-scratch.service
+              After=chutes-scratch.service
+              AssertPathIsMountPoint=/var/lib/containers
+          loop:
+            - podman.service
+            - podman-restart.service
+            - podman-auto-update.service
+            - podman-clean-transient.service
+            - podman-kube@.service
+          when: not (chutes_byovm | default(false) | bool)
+
+        # Podman stages pulled blobs in its image-copy directory; the default /var/tmp is RAM. Use
+        # /var/lib/containers/tmp on the scratch (created 0711 each boot, outside the 0700 graph root
+        # because runc opens a user-namespaced container root from it). Owner images mask chutes-scratch.
+        - name: Create the sealed root's containers.conf drop-in directory
+          ansible.builtin.file:
+            path: "{{ verity_root_mount }}/etc/containers/containers.conf.d"
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+          when: not (chutes_byovm | default(false) | bool)
+
+        - name: Stage Podman image copies on the encrypted scratch
+          ansible.builtin.copy:
+            dest: "{{ verity_root_mount }}/etc/containers/containers.conf.d/30-chutes-image-copy-tmp.conf"
+            owner: root
+            group: root
+            mode: '0644'
+            content: |
+              [engine]
+              image_copy_tmp_dir = "/var/lib/containers/tmp"
+          when: not (chutes_byovm | default(false) | bool)
+
+        - name: Create the GRUB boot-success drop-in directory for sealed guests
+          ansible.builtin.file:
+            path: "{{ verity_root_mount }}/etc/systemd/system/grub2-common.service.d"
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+
+        # No sealed image mounts /boot, so the boot-success unit must stay skipped: /boot is then a plain
+        # writable overlay directory, where ConditionPathIsReadWrite alone would pass.
+        - name: Skip GRUB boot-success writes when the boot filesystem is read-only
+          ansible.builtin.copy:
+            dest: "{{ verity_root_mount }}/etc/systemd/system/grub2-common.service.d/20-read-only-boot.conf"
+            owner: root
+            group: root
+            mode: '0644'
+            content: |
+              [Unit]
+              ConditionPathIsReadWrite=/boot
+              ConditionPathIsMountPoint=/boot
+
+        # Optional build-host package cache: re-check the chroot archives against the signed index and
+        # copy back only files with the checked SHA256 (atomic rename).
+        - name: Copy the checked package archives into the build-host package cache
+          when: build_apt_cache_dir | default('') | length > 0
+          block:
+            - name: Create a scratch directory in the build-host package cache
+              ansible.builtin.tempfile:
+                state: directory
+                path: "{{ build_apt_cache_dir }}"
+                prefix: ".chutes-apt-"
+              register: _vapt_scratch
+
+            - name: Check the build guest's package archives against its signed index
+              ansible.builtin.shell:
+                cmd: |
+                  set -euo pipefail
+                  chroot {{ verity_root_mount | quote }} /usr/bin/env -u TMPDIR -u TMP -u TEMP \
+                    python3 -I -B - check \
+                    < {{ (playbook_dir ~ '/../../../guest-tools/scripts/apt-archive-cache.py') | quote }} \
+                    > {{ (_vapt_scratch.path ~ '/check.json') | quote }}
+                executable: /bin/bash
+              register: _vapt_check
+              changed_when: false
+
+            - name: Store the checked package archives in the build-host package cache
+              ansible.builtin.command:
+                argv:
+                  - python3
+                  - "{{ playbook_dir }}/../../../guest-tools/scripts/apt-archive-cache.py"
+                  - store
+                  - --from
+                  - "{{ verity_root_mount }}/var/cache/apt/archives"
+                  - --manifest
+                  - "{{ _vapt_scratch.path }}/check.json"
+                  - --cache
+                  - "{{ build_apt_cache_dir }}"
+              register: _vapt_store
+              changed_when: true
+
+            - name: Record the package archives copied back into the build-host package cache
+              ansible.builtin.debug:
+                msg: "{{ _vapt_check.stderr_lines + _vapt_store.stdout_lines }}"
+          always:
+            - name: Remove the copy-back scratch directory from the build-host package cache
+              when: _vapt_scratch.path is defined
+              ansible.builtin.file:
+                path: "{{ _vapt_scratch.path }}"
+                state: absent
+
+        # Fail closed on undersizing: refuse less than 2 GiB free on the build guest root before the scrub
+        # (base_img_resize sets the growth).
+        - name: Measure the build guest root filesystem after its last install
+          ansible.builtin.shell:
+            cmd: |
+              set -euo pipefail
+              root={{ verity_root_mount | quote }}
+              mountpoint -q -- "$root" || { echo "ERROR: $root is not mounted" >&2; exit 1; }
+              read -r source size used free < <(df --block-size=1 --output=source,size,used,avail -- "$root" | tail -n 1)
+              [ "$source" = {{ verity_root | quote }} ] || {
+                echo "ERROR: $root is $source, not the build guest root partition" >&2; exit 1; }
+              printf 'size=%s used=%s free=%s\n' "$size" "$used" "$free"
+            executable: /bin/bash
+          register: _vroot_space
+          changed_when: false
+
+        - name: Parse the build guest root filesystem space
+          ansible.builtin.set_fact:
+            verity_root_size_bytes: "{{ _vroot_space.stdout | regex_search('size=([0-9]+)', '\\1') | first }}"
+            verity_root_used_bytes: "{{ _vroot_space.stdout | regex_search('used=([0-9]+)', '\\1') | first }}"
+            verity_root_free_bytes: "{{ _vroot_space.stdout | regex_search('free=([0-9]+)', '\\1') | first }}"
+
+        - name: Record the build guest root filesystem space in the build log
+          ansible.builtin.debug:
+            msg: >-
+              build guest root {{ verity_root }} after its last install:
+              size {{ verity_root_size_bytes }} bytes ({{ '%.2f' | format((verity_root_size_bytes | int) / 1073741824) }} GiB),
+              used {{ verity_root_used_bytes }} bytes ({{ '%.2f' | format((verity_root_used_bytes | int) / 1073741824) }} GiB),
+              free {{ verity_root_free_bytes }} bytes ({{ '%.2f' | format((verity_root_free_bytes | int) / 1073741824) }} GiB);
+              grown by base_img_resize ({{ base_img_resize | default('the run-vm default') }})
+
+        - name: Require 2 GiB free in the build guest root filesystem
+          ansible.builtin.assert:
+            that:
+              - (verity_root_free_bytes | int) >= 2147483648
+            fail_msg: >-
+              The build guest root filesystem {{ verity_root }} has {{ verity_root_free_bytes }} bytes
+              free after its last install, less than 2 GiB (2147483648 bytes): its growth is too small.
+              Raise base_img_resize, the growth run-vm gives the base cloud image (a CPU build sets it in
+              ansible/guest/vars/cpu-release.yml; override it with -e base_img_resize=SIZE; a GPU owner
+              build through gpu-artifact-workflow.py build --owner-vm sets base_img_resize: SIZE in its
+              --extra-vars-file overlay), and build again.
+
+        # With apt_fetch_base_url: require the pinned snapshot InRelease files, then restore the sources
+        # to apt_mirror and empty lists and caches that name the fetch host.
+        - name: Restore the pinned apt snapshot in the sealed sources (apt_fetch_base_url)
+          when: (apt_fetch_base_url | default('')) | length > 0
+          ansible.builtin.command:
+            argv:
+              - python3
+              - -I
+              - -B
+              - "{{ playbook_dir }}/../../../guest-tools/scripts/apt-fetch-split.py"
+              - restore
+              - --root
+              - "{{ verity_root_mount }}"
+              - --canonical
+              - "{{ apt_mirror | default('') }}"
+              - --fetch
+              - "{{ apt_fetch_base_url }}"
+          changed_when: true
+
+        # The VM has stopped: remove build-only state (identities, bytecode, caches, logs, Ansible backups).
+        # Unmount the host /run bind first so the scrub reaches the guest's own /run.
+        - name: Unmount the host runtime bind before scrubbing guest runtime state
+          ansible.builtin.shell:
+            cmd: |
+              set -euo pipefail
+              target={{ verity_root_mount | quote }}/run
+              if mountpoint -q "$target"; then
+                # A chroot helper can briefly hold the bind; a lazy detach releases only this bind.
+                umount "$target" 2>/dev/null || umount -l "$target"
+              fi
+              if mountpoint -q "$target"; then
+                echo "ERROR: host runtime bind remains mounted: $target" >&2
+                exit 1
+              fi
+            executable: /bin/bash
+          changed_when: true
+
+        - name: Scrub nondeterministic build residue before sealing the root
+          ansible.builtin.shell: |
+            set -euo pipefail
+            root={{ verity_root_mount | quote }}
+            test -d "$root/etc" && test -d "$root/var" && test -d "$root/opt"
+
+            # The removals below name paths, so refuse any symlink at or above them first; the one exception is
+            # the fwupd DynamicUser cache link var/cache/fwupdmgr -> private/fwupdmgr.
+            for state_location in \
+              var/lib/chrony \
+              var/cache/fontconfig \
+              var/log/sysstat \
+              var/lib/logrotate \
+              var/backups \
+              var/lib/update-manager \
+              var/lib/ubuntu-release-upgrader \
+              var/cache/fwupd \
+              var/cache/fwupdmgr \
+              var/cache/private/fwupdmgr \
+              root/.config/go \
+              var/cache/snapd/sections \
+              var/lib/ubuntu-advantage/status.json \
+              var/lib/update-notifier/updates-available \
+              var/lib/apt/daily_lock \
+              var/lib/apt/periodic/autoclean-stamp \
+              var/lib/apt/periodic/backup-archive-stamp \
+              var/lib/apt/periodic/clean-stamp \
+              var/lib/apt/periodic/download-upgradeable-stamp \
+              var/lib/apt/periodic/update-stamp \
+              var/lib/apt/periodic/upgrade-stamp \
+              var/lib/fwupd \
+              var/cache/motd-news; do
+              state_path=$root
+              for component in ${state_location//\// }; do
+                state_path=$state_path/$component
+                if [ -L "$state_path" ]; then
+                  if [ "$state_path" = "$root/var/cache/fwupdmgr" ]; then
+                    dynamic_user_link=$(readlink -n -- "$state_path"; printf x)
+                    if [ "$dynamic_user_link" = private/fwupdmgrx ]; then
+                      continue
+                    fi
+                  fi
+                  echo "ERROR: build-guest runtime state behind a link: $state_path" >&2
+                  exit 1
+                fi
+              done
+            done
+
+            find "$root" -xdev -type d -name __pycache__ -prune -exec rm -rf -- {} +
+            find "$root" -xdev -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete
+            find "$root/etc" -xdev -type f -name '*~' -delete
+
+            # Go telemetry a guest Go build can leave; an emptied root/.config goes too.
+            rm -rf -- \
+              "$root/root/.cache" \
+              "$root/root/.config/go" \
+              "$root/var/lib/shim-signed/mok"
+            if [ -d "$root/root/.config" ]; then
+              rmdir --ignore-fail-on-non-empty -- "$root/root/.config"
+            fi
+            rm -f -- \
+              "$root/root/attestation_sdk.log" \
+              "$root/root/cleanup-complete" \
+              "$root/root/verifier.log"
+            : > "$root/etc/machine-id"
+
+            # These trees are runtime state, never immutable release inputs.
+            rm -rf -- "$root/var/lib/fwupd"
+            # Build-guest runtime state that differs between build hosts or build dates (chrony, fwupd,
+            # fontconfig, sysstat, logrotate, dpkg-db-backup, update-manager). reconstruct-rootfs.py refuses
+            # survivors. No quote characters in these comments: Ansible splits this string on quotes.
+            rm -rf -- "$root/var/cache/fwupd" "$root/var/cache/fwupdmgr" \
+              "$root/var/cache/private/fwupdmgr"
+            for state_dir in \
+              "$root/var/lib/chrony" \
+              "$root/var/cache/fontconfig" \
+              "$root/var/log/sysstat" \
+              "$root/var/lib/logrotate" \
+              "$root/var/backups" \
+              "$root/var/lib/update-manager" \
+              "$root/var/lib/ubuntu-release-upgrader"; do
+              if [ -d "$state_dir" ]; then
+                find "$state_dir" -xdev -mindepth 1 ! -type d -delete
+              fi
+            done
+            # Recompile AppArmor from measured text after timestamp normalization.
+            for transient in \
+              "$root/run" \
+              "$root/tmp" \
+              "$root/var/tmp" \
+              "$root/var/lib/apt/lists" \
+              "$root/var/cache/apt/archives" \
+              "$root/var/cache/apparmor" \
+              "$root/var/lib/ubuntu-advantage/apt-esm/var/cache/apt" \
+              "$root/var/lib/ubuntu-advantage/apt-esm/var/lib/apt/lists"; do
+              if [ -d "$transient" ]; then
+                find "$transient" -xdev -mindepth 1 -delete
+              fi
+            done
+            if [ -d "$root/var/lib/dkms" ]; then
+              find "$root/var/lib/dkms" -xdev -type f -path '*/log/*' -delete
+            fi
+            if [ -e "$root/etc/fwupd/fwupd.conf" ]; then
+              chmod 0644 "$root/etc/fwupd/fwupd.conf"
+            fi
+
+            # Debug builds keep sshd; chutes-ssh-hostkeys creates the host keys at boot.
+            rm -f -- "$root"/etc/ssh/ssh_host_* "$root"/var/lib/ssh/ssh_host_*
+
+            # State fetched or derived from live servers or the build sources (snap, Pro status,
+            # update-notifier, apt periodic stamps, srcpkgcache.bin, pkgcache.bin, command-not-found
+            # commands.db); apt rebuilds them on demand and a sealed root never runs apt.
+            rm -f -- \
+              "$root/var/cache/apt/pkgcache.bin" \
+              "$root/var/cache/apt/srcpkgcache.bin" \
+              "$root/var/cache/ldconfig/aux-cache" \
+              "$root/var/cache/motd-news" \
+              "$root/var/cache/snapd/commands.db" \
+              "$root/var/cache/snapd/names" \
+              "$root/var/cache/snapd/sections" \
+              "$root/var/lib/apt/daily_lock" \
+              "$root/var/lib/apt/periodic/autoclean-stamp" \
+              "$root/var/lib/apt/periodic/backup-archive-stamp" \
+              "$root/var/lib/apt/periodic/clean-stamp" \
+              "$root/var/lib/apt/periodic/download-upgradeable-stamp" \
+              "$root/var/lib/apt/periodic/update-stamp" \
+              "$root/var/lib/apt/periodic/upgrade-stamp" \
+              "$root/var/lib/command-not-found/commands.db" \
+              "$root/var/lib/command-not-found/commands.db.metadata" \
+              "$root/var/lib/containerd/io.containerd.grpc.v1.introspection/uuid" \
+              "$root/var/lib/containerd/io.containerd.metadata.v1.bolt/meta.db" \
+              "$root/var/lib/containers/storage/db.sql" \
+              "$root/var/lib/containers/storage/storage.lock" \
+              "$root/var/lib/docker/buildkit/containerd-overlayfs/workerid" \
+              "$root/var/lib/docker/engine-id" \
+              "$root/var/lib/docker/network/files/local-kv.db" \
+              "$root/var/lib/landscape/landscape-sysinfo.cache" \
+              "$root/var/lib/redis/dump.rdb" \
+              "$root/var/lib/snapd/state.json" \
+              "$root/var/lib/systemd/random-seed" \
+              "$root/var/lib/ubuntu-advantage/apt-esm/var/cache/apt/pkgcache.bin" \
+              "$root/var/lib/ubuntu-advantage/status.json" \
+              "$root/var/lib/update-notifier/updates-available"
+
+            if [ -d "$root/var/log/journal" ]; then
+              find "$root/var/log/journal" -mindepth 1 -delete
+            fi
+            find "$root/var/log" -xdev -type f -exec truncate -s 0 -- {} +
+
+            # Fail closed if a known generated identity or private build key survived the scrub.
+            test ! -e "$root/run/blkid/blkid.tab"
+            test ! -e "$root/var/lib/fwupd/pki/secret.key"
+            test ! -e "$root/var/lib/shim-signed/mok"
+            test ! -e "$root/root/attestation_sdk.log"
+            test ! -e "$root/root/verifier.log"
+            test ! -s "$root/etc/machine-id"
+            # The attestation key and certificate exist only in guest memory (setup-tls-certs.sh).
+            if [ -d "$root/etc/attestation-service/certs" ] \
+              && [ -n "$(find "$root/etc/attestation-service/certs" -mindepth 1 -print -quit)" ]; then
+              echo "ERROR: attestation key or certificate material in the sealed root" >&2
+              exit 1
+            fi
+            # xfs_scrub_all.timer is masked before the first boot of the build guest (run-vm).
+            test ! -e "$root/var/lib/xfsprogs/xfs_scrub_all_media.stamp"
+          args:
+            executable: /bin/bash
+          changed_when: true
+
+        # etc/shadow field 3 records each entry's creation day: set every positive value to
+        # verity_source_date_epoch // 86400. Runs before the RTMR3 re-bake (etc/shadow is measured).
+        - name: Normalize the password-change dates in the sealed root's shadow files
+          ansible.builtin.command:
+            argv:
+              - python3
+              - "{{ repo_root }}/guest-tools/scripts/normalize-shadow-dates.py"
+              - --root
+              - "{{ verity_root_mount }}"
+              - --epoch
+              - "{{ verity_source_date_epoch | string }}"
+          changed_when: "'rewritten' in _vshadow_dates.stdout"
+          register: _vshadow_dates
+
+        - name: Restore the host runtime bind for remaining chroot operations
+          ansible.posix.mount:
+            path: "{{ verity_root_mount }}/run"
+            src: /run
+            fstype: none
+            opts: bind
+            # `mounted` would write the bind into the builder's /etc/fstab (a later clean build fails busy).
+            state: ephemeral
+
+        - name: Keep GRUB_CMDLINE_LINUX_DEFAULT clean (grub.cfg is rewritten)
+          ansible.builtin.lineinfile:
+            path: "{{ verity_root_mount }}/etc/default/grub"
+            regexp: '^GRUB_CMDLINE_LINUX_DEFAULT='
+            line: 'GRUB_CMDLINE_LINUX_DEFAULT="ro"'
+            create: yes
+
+        - name: Do not let grub emit a root=UUID= line (verity-open provides the root device)
+          ansible.builtin.lineinfile:
+            path: "{{ verity_root_mount }}/etc/default/grub"
+            regexp: '^GRUB_DISABLE_LINUX_UUID='
+            line: 'GRUB_DISABLE_LINUX_UUID=true'
+            create: yes
+
+        - name: Bind fstab root to the verified mapper before baseline reconstruction
+          ansible.builtin.replace:
+            path: "{{ verity_root_mount }}/etc/fstab"
+            regexp: '^\S+(\s+/\s+\S+\s+\S+\s+)[0-9]+\s+[0-9]+\s*$'
+            replace: '/dev/mapper/verity-root\g<1>0 0'
+
+        # Every sealed image keeps only the verity root line in fstab: every /boot and /boot/efi line goes
+        # (any source form) and any other active line fails the build.
+        - name: Remove the boot filesystems from the sealed fstab
+          ansible.builtin.shell:
+            cmd: |
+              set -euo pipefail
+              fstab={{ (verity_root_mount ~ '/etc/fstab') | quote }}
+              gcp={{ (((provider | default('')) == 'gcp') | ternary('true', 'false')) | quote }}
+              # The candidate is built outside the sealed root, so an interrupted run leaves no file there.
+              tmp=$(mktemp)
+              trap 'rm -f "$tmp"' EXIT
+              awk '
+                /^[[:space:]]*(#|$)/ { print; next }
+                $2 == "/boot/efi" { next }
+                $2 == "/boot" { next }
+                { print }
+              ' "$fstab" > "$tmp"
+              awk -v gcp="$gcp" '
+                /^[[:space:]]*(#|$)/ { next }
+                $1 == "/dev/mapper/verity-root" && $2 == "/" { root++; next }
+                gcp == "true" && $2 ~ /^\/boot(\/|$)/ {
+                  print "ERROR: a GCP image mounts no /boot (its static grub.cfg is read by GRUB alone): " $0 > "/dev/stderr"
+                  bad++
+                  next
+                }
+                { print "ERROR: unexpected active line in the sealed fstab: " $0 > "/dev/stderr"; bad++ }
+                END {
+                  if (root != 1) { print "ERROR: the sealed fstab must mount / from /dev/mapper/verity-root exactly once" > "/dev/stderr"; bad++ }
+                  exit (bad ? 1 : 0)
+                }
+              ' "$tmp"
+              if cmp -s "$tmp" "$fstab"; then
+                echo "sealed fstab unchanged"
+              else
+                cat "$tmp" > "$fstab"
+                echo "sealed fstab rewritten"
+              fi
+            executable: /bin/bash
+          register: _vfstab
+          changed_when: "'rewritten' in _vfstab.stdout"
+
+        # The partition auto-discovery generator is the last source of a /boot, /efi or swap mount; masking
+        # it (not the mount units) leaves no masked unit for RequiresMountsFor=/boot to fail on.
+        - name: Mask the partition auto-discovery generator in the sealed root
+          ansible.builtin.file:
+            path: "{{ verity_root_mount }}/etc/systemd/system-generators/systemd-gpt-auto-generator"
+            src: /dev/null
+            state: link
+            force: true
+            follow: false
+            owner: root
+            group: root
+
+        # /etc/default/grub and the packages changed RTMR3-measured paths: re-bake the baseline before
+        # update-initramfs bundles it.
+        - name: Re-bake the RTMR3 canonical baseline against the final rootfs
+          ansible.builtin.command: chroot {{ verity_root_mount }} /usr/local/sbin/rtmr3-bake-baseline
+          changed_when: true
+          when: not dmv_is_snp  # RTMR3 is Intel TDX-only; SNP has no RTMRs.
+
+        # The overlayroot hook writes 4096 random bytes to .random-seed in every initramfs; a release image
+        # must take entropy from the launched TD, so a build-only hook removes the member before cpio.
+        - name: Install build-only reproducible initramfs random-seed scrub hook
+          ansible.builtin.copy:
+            dest: "{{ verity_root_mount }}/etc/initramfs-tools/hooks/zz-chutes-reproducible-no-baked-random-seed"
+            mode: "0755"
+            content: |
+              #!/bin/sh
+              set -eu
+
+              case "${1:-}" in
+                prereqs)
+                  exit 0
+                  ;;
+              esac
+
+              if [ -z "${DESTDIR:-}" ] || [ -z "${SOURCE_DATE_EPOCH:-}" ]; then
+                echo "reproducible initramfs seed scrub requires DESTDIR and SOURCE_DATE_EPOCH" >&2
+                exit 1
+              fi
+              rm -f -- "${DESTDIR}/.random-seed"
+
+        # SOURCE_DATE_EPOCH makes the regenerated initramfs (RTMR1) reproducible; update-grub runs in the
+        # same shell.
+        - name: Regenerate initramfs (reproducible) + grub in the chroot
+          ansible.builtin.command: >-
+            chroot {{ verity_root_mount }} /usr/bin/env -u TMPDIR -u TMP -u TEMP SOURCE_DATE_EPOCH={{ verity_source_date_epoch }}
+            /bin/bash -c "update-initramfs -u -k all && update-grub"
+          register: _vchroot_update
+          changed_when: _vchroot_update.rc == 0
+
+        # Unpack every regenerated initramfs and check: panic hook and verity-open byte-identical, dm_verity
+        # force-loaded, scripts/panic/ORDER runs chutes-poweroff and holds no other hook outside the
+        # allow-list, dmsetup present, and (kernel table step) exactly one dm_verity module carrying
+        # panic_on_error across all segments.
+        - name: Verify regenerated initramfs contains no baked random seed
+          ansible.builtin.shell: |
+            set -euo pipefail
+            root={{ verity_root_mount | quote }}
+            expected_panic_hook_sha256={{ lookup('file', role_path ~ '/files/initramfs/chutes-panic-poweroff', rstrip=False) | hash('sha256') }}
+            expected_verity_open_sha256={{ lookup('file', role_path ~ '/files/initramfs/verity-open', rstrip=False) | hash('sha256') }}
+            require_msr={{ 'true' if dmv_is_snp else 'false' }}
+            release={{ dmv_kernel_release | trim | quote }}
+            kernel_step={{ 'true' if (_verror_flag.stdout | trim).startswith('then the kernel table step') else 'false' }}
+            shopt -s nullglob
+            if ! compgen -G "$root/boot/initrd.img-*" >/dev/null; then
+              echo "no regenerated initramfs found beneath $root/boot" >&2
+              exit 1
+            fi
+            if [ "$kernel_step" = true ] && [ ! -f "$root/boot/initrd.img-$release" ]; then
+              echo "no initramfs for the class kernel $release, whose dm-verity module verity-open's kernel table step loads: $root/boot" >&2
+              exit 1
+            fi
+            initrds=("$root"/boot/initrd.img-*)
+            unpack=$(mktemp -d)
+            plain=$(mktemp)
+            # Each initrd is listed once (the lsinitramfs checks below read that listing) and unpacked
+            # concurrently; the unpack is awaited before any byte is read and on every exit.
+            listing=$(mktemp)
+            listed=""
+            unpacking=""
+            lsinitramfs() {
+              if [ -n "$listed" ] && [ "$1" = "$listed" ]; then cat -- "$listing"; else command lsinitramfs "$@"; fi
+            }
+            trap '[ -z "$unpacking" ] || wait "$unpacking" 2>/dev/null || true; rm -rf "$unpack" "$plain" "$listing"' EXIT
+            for initrd in "${initrds[@]}"; do
+              rm -rf "$unpack"/*
+              unmkinitramfs "$initrd" "$unpack" &
+              unpacking=$!
+              listed=""
+              if command lsinitramfs "$initrd" > "$listing"; then listed="$initrd"; fi
+              if ! lsinitramfs "$initrd" | grep -Fx -- 'scripts/init-premount/verity-open'; then
+                echo "verified-root boot hook missing from regenerated initramfs: $initrd" >&2
+                exit 1
+              fi
+              if ! lsinitramfs "$initrd" | grep -Fx -- 'scripts/panic/chutes-poweroff'; then
+                echo "fail-closed panic hook missing from regenerated initramfs: $initrd" >&2
+                exit 1
+              fi
+              if ! lsinitramfs "$initrd" | grep -Ex -- '(usr/)?sbin/dmsetup'; then
+                echo "dmsetup (verity-open's kernel table step) missing from regenerated initramfs: $initrd" >&2
+                exit 1
+              fi
+              if lsinitramfs "$initrd" | grep -Fx -- '.random-seed'; then
+                echo "baked initramfs random seed survived reproducible generation: $initrd" >&2
+                exit 1
+              fi
+              wait "$unpacking"
+              unpacking=""
+              main="$unpack"
+              [ -d "$unpack/main" ] && main="$unpack/main"
+              for member in scripts/panic/chutes-poweroff scripts/init-premount/verity-open conf/modules; do
+                [ -f "$main/$member" ] || { echo "initramfs member missing after unpack: $member ($initrd)" >&2; exit 1; }
+              done
+              actual=$(sha256sum "$main/scripts/panic/chutes-poweroff" | cut -d' ' -f1)
+              [ "$actual" = "$expected_panic_hook_sha256" ] || { echo "initramfs panic hook differs from the role source: $initrd" >&2; exit 1; }
+              actual=$(sha256sum "$main/scripts/init-premount/verity-open" | cut -d' ' -f1)
+              [ "$actual" = "$expected_verity_open_sha256" ] || { echo "initramfs verity-open differs from the role source: $initrd" >&2; exit 1; }
+              cmp -- "$main/scripts/panic/chutes-poweroff" "$root/etc/initramfs-tools/scripts/panic/chutes-poweroff"
+              cmp -- "$main/scripts/init-premount/verity-open" "$root/etc/initramfs-tools/scripts/init-premount/verity-open"
+              grep -qx -- 'dm_verity' "$main/conf/modules" || { echo "conf/modules does not force-load dm_verity: $initrd" >&2; exit 1; }
+              if [ "$require_msr" = true ]; then
+                grep -qx -- 'msr' "$main/conf/modules" || { echo "conf/modules does not force-load msr on this SNP image: $initrd" >&2; exit 1; }
+              fi
+              if [ "$kernel_step" = true ] && [ "$initrd" = "$root/boot/initrd.img-$release" ]; then
+                bundled=""
+                count=0
+                while IFS= read -r -d '' found; do
+                  bundled="$found"
+                  count=$((count + 1))
+                done < <(find "$unpack" -path "*/modules/$release/*" -name 'dm[-_]verity.ko*' -print0)
+                [ "$count" -eq 1 ] && [ -f "$bundled" ] && [ ! -L "$bundled" ] \
+                  || { echo "the class initramfs must bundle exactly one regular dm-verity module file (dm-verity.ko* or dm_verity.ko*) for $release across its unpacked segments (verity-open's kernel table step), found $count match(es): $initrd" >&2; exit 1; }
+                case "$bundled" in
+                  *.ko.zst) zstd -q -d -c -- "$bundled" > "$plain" || { echo "zstd could not read the bundled dm-verity module (verity-open's kernel table step): $initrd" >&2; exit 1; } ;;
+                  *.ko) cat -- "$bundled" > "$plain" ;;
+                  *) echo "the bundled dm-verity module is neither .ko nor .ko.zst (verity-open's kernel table step): $bundled ($initrd)" >&2; exit 1 ;;
+                esac
+                grep -azxqF -- panic_on_error "$plain" \
+                  || { echo "the bundled dm-verity module lacks the option string panic_on_error (verity-open's kernel table step): $initrd" >&2; exit 1; }
+                echo "initramfs $(basename "$initrd"): its dm-verity module carries panic_on_error (kernel table step)"
+              fi
+              order="$main/scripts/panic/ORDER"
+              [ -f "$order" ] || { echo "initramfs scripts/panic/ORDER missing (mkinitramfs writes the run-order index that run_scripts sources): $initrd" >&2; exit 1; }
+              grep -Fxq -- '/scripts/panic/chutes-poweroff "$@"' "$order" || { echo "scripts/panic/ORDER does not run the fail-closed panic hook: $initrd" >&2; exit 1; }
+              panic_hooks=$(cd "$main/scripts/panic" && ls -1A | grep -vx -- ORDER || true)
+              for hook in $panic_hooks; do
+                case "$hook" in
+                  chutes-poweroff|console_setup|plymouth) ;;
+                  *) echo "unexpected initramfs panic hook (not in the allow-list): $hook ($initrd)" >&2; exit 1 ;;
+                esac
+              done
+              echo "initramfs $(basename "$initrd"): panic hooks = $(echo $panic_hooks | tr ' ' ',') (ORDER runs chutes-poweroff)"
+            done
+          args:
+            executable: /bin/bash
+          changed_when: false
+
+        - name: Remove build-only reproducible initramfs random-seed scrub hook
+          ansible.builtin.file:
+            path: "{{ verity_root_mount }}/etc/initramfs-tools/hooks/zz-chutes-reproducible-no-baked-random-seed"
+            state: absent
+
+        # The final chroot commands can recreate bytecode; remove it after the last one.
+        - name: Remove Python bytecode recreated by final chroot operations
+          ansible.builtin.shell: |
+            set -euo pipefail
+            root={{ verity_root_mount | quote }}
+            find "$root" -xdev -type d -name __pycache__ -prune -exec rm -rf -- {} +
+            find "$root" -xdev -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete
+          args:
+            executable: /bin/bash
+          changed_when: true
+
+        # Sealed apt sources name only apt_mirror and no insecure option; with apt_fetch_base_url also no
+        # list, cache, file name, link or content naming the fetch host.
+        - name: Refuse any trace of the build-time apt fetch URL in the sealed sources
+          when: (apt_mirror | default('')) | length > 0
+          ansible.builtin.command:
+            argv: >-
+              {{ ['python3', '-I', '-B', playbook_dir ~ '/../../../guest-tools/scripts/apt-fetch-split.py', 'check',
+                  '--root', verity_root_mount, '--canonical',
+                  (apt_mirror if apt_mirror is match('^https?://') else 'http://' ~ apt_mirror ~ '/ubuntu')]
+                 + ((['--fetch', apt_fetch_base_url]
+                     + (['--allow-source', 'cuda-ubuntu' ~ ubuntu_major ~ ubuntu_minor ~ '-x86_64.list']
+                        if (gpu_artifact | default(false) | bool) else []))
+                    if (apt_fetch_base_url | default('')) | length > 0 else []) }}
+          changed_when: false
+
+        - name: Reconstruct the final root before sealing
+          ansible.builtin.include_role:
+            name: deterministic-seal
+          vars:
+            deterministic_root_image: "{{ verity_root_image }}"
+
+        - name: Unmount the root tree (verity must hash the final, fully-unmounted root)
+          ansible.builtin.shell: |
+            set -e
+            sync
+            fuser -km {{ verity_root_mount }} 2>/dev/null || true
+            sleep 1
+            for m in run dev sys proc boot/efi boot; do
+              umount -R "{{ verity_root_mount }}/$m" 2>/dev/null || umount -R -l "{{ verity_root_mount }}/$m" 2>/dev/null || true
+            done
+            umount -R {{ verity_root_mount }} 2>/dev/null || umount -R -l {{ verity_root_mount }} 2>/dev/null || true
+            sync
+            if mountpoint -q {{ verity_root_mount }}; then
+              echo "ERROR: {{ verity_root_mount }} still mounted; cannot safely hash root" >&2
+              exit 1
+            fi
+          args:
+            executable: /bin/bash
+          changed_when: true
+
+        # Discard the loop partition (holes read as zeros), write only the non-zero 4 MiB blocks
+        # (conv=sparse), then require the partition to equal the image byte for byte.
+        - name: Replace the root partition with the twice-compared filesystem
+          ansible.builtin.shell:
+            cmd: |
+              set -euo pipefail
+              image={{ verity_root_image | quote }}
+              partition={{ verity_root | quote }}
+              blkdiscard -- "$partition"
+              dd if="$image" of="$partition" bs=4M conv=sparse,fsync status=none
+              cmp -- "$image" "$partition"
+            executable: /bin/bash
+          changed_when: true
+
+        - name: Derive the deterministic verity header identity
+          ansible.builtin.command:
+            argv:
+              - python3
+              - -c
+              - "import sys, uuid; print(uuid.uuid5(uuid.NAMESPACE_URL, 'chutes-verity-v1:' + sys.argv[1]))"
+              - "{{ vm_version | string }}"
+          register: deterministic_verity_uuid
+          changed_when: false
+
+        - name: veritysetup format the root partition -> hash tree + root hash
+          ansible.builtin.command: >-
+            veritysetup format --uuid={{ deterministic_verity_uuid.stdout | trim }} --salt={{ verity_salt }} {{ verity_root }} {{ verity_hash_dev }}
+          register: _vformat
+          changed_when: _vformat.rc == 0
+
+        - name: Extract the verity root hash
+          ansible.builtin.set_fact:
+            verity_root_hash: "{{ _vformat.stdout | regex_search('Root hash:\\s+([0-9a-fA-F]+)', '\\1') | first }}"
+
+        - name: Fail if the root hash could not be parsed
+          ansible.builtin.assert:
+            that:
+              - verity_root_hash is defined
+              - verity_root_hash | length == 64
+            fail_msg: "Could not parse a 64-hex verity root hash from veritysetup output."
+
+        - name: Persist the root hash next to the image (validator pinning + export)
+          ansible.builtin.copy:
+            content: "{{ verity_root_hash }}\n"
+            dest: "{{ verity_roothash_path }}"
+            mode: '0644'
+
+        # Predict RTMR3 offline from the unmodified data partition, mounted read-only with norecovery (a
+        # journal write would invalidate the hash): the canonical baseline plus the root-hash binding.
+        - name: Predict RTMR3 offline (canonical baseline + verity root-hash binding)
+          ansible.builtin.shell: |
+            set -e
+            pred_mnt=$(mktemp -d)
+            cleanup() { umount "$pred_mnt" 2>/dev/null || umount -l "$pred_mnt" 2>/dev/null || true; rmdir "$pred_mnt" 2>/dev/null || true; }
+            trap cleanup EXIT
+            mount -o ro,norecovery {{ verity_root }} "$pred_mnt"
+            base="{{ final_img_path | splitext | first }}"
+            if [ "{{ (gpu_artifact | default(false) | bool) | ternary('true', 'false') }}" = true ]; then
+              # The version-2 manifest has no miner list: predict the platform chain only.
+              out="${base}.rtmr3.platform"
+              python3 {{ repo_root }}/guest-tools/scripts/rtmr3-predict.py \
+                "$pred_mnt" "{{ verity_root_hash }}" \
+                --management-mode platform > "$out"
+              echo "RTMR3_platform=$(cat "$out")"
+              rm -f "${base}.rtmr3" "${base}.rtmr3.miner"
+            else
+              out="${base}.rtmr3"
+              python3 {{ repo_root }}/guest-tools/scripts/rtmr3-predict.py \
+                "$pred_mnt" "{{ verity_root_hash }}" > "$out"
+              echo "RTMR3=$(cat "$out")"
+            fi
+          args:
+            executable: /bin/bash
+          register: _vrtmr3
+          changed_when: true
+          when: not dmv_is_snp
+
+        - name: Report predicted RTMR3
+          ansible.builtin.debug:
+            msg: "{{ _vrtmr3.stdout }}"
+          when: not dmv_is_snp
+
+        - name: Mount /boot for the grub cmdline rewrite and the kernel export
+          ansible.builtin.mount:
+            path: "{{ verity_boot_mount }}"
+            src: "{{ verity_boot }}"
+            fstype: ext4
+            state: ephemeral
+
+        # Export the measured direct-boot set (bare-metal SNP: launch digest; bare-metal TDX: RTMR1/RTMR2);
+        # only a provider == 'gcp' build is a GCP image (a direct-boot qcow2 never clears GRUB recordfail state).
+        - name: Export direct-boot artifacts (kernel, initrd, immutable verity cmdline)
+          ansible.builtin.shell:
+            cmd: |
+              set -e
+              boot="{{ verity_boot_mount }}"
+              base="{{ final_img_path | splitext | first }}"
+              roothash="{{ verity_root_hash }}"
+              cmdline_suffix="{{ 'snp-cmdline' if dmv_is_snp else 'tdx-cmdline' }}"
+              # The class kernel release by name, never the highest-sorting vmlinuz-* (a base image kernel
+              # may sort above the pinned one).
+              release="{{ dmv_kernel_release }}"
+              kver="$boot/vmlinuz-${release}"
+              iver="$boot/initrd.img-${release}"
+              [ -f "$kver" ] && [ -f "$iver" ] || { echo "ERROR: /boot carries no vmlinuz/initrd.img of the class's kernel release ${release}" >&2; exit 1; }
+              cp -f "$kver" "${base}.vmlinuz"
+              cp -f "$iver" "${base}.initrd"
+              # A managed bare-metal build exports exactly the declared locked bzImage; an absent or undeclared
+              # lock refuses by name (build-reproducible.py --mode declare declares one).
+              if [ "{{ (dmv_managed_bare_metal | bool) | ternary('true', 'false') }}" = true ]; then
+                lock="{{ guest_kernel_lock_path | default('') }}"
+                [ -n "$lock" ] && [ -f "$lock" ] || { echo "ERROR: no kernel build lock names this class's bzImage: managed kernel replacement refuses until the kernel build step declares it" >&2; exit 1; }
+                expected_kernel=$(python3 -c 'import json, re, sys; lock = json.load(open(sys.argv[1])); digest = lock.get("expected_sha256"); sys.exit("ERROR: the kernel build lock " + sys.argv[1] + " is not declared") if lock.get("status") != "declared" or not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest) else print(digest)' "$lock")
+                [ "$(sha256sum "${base}.vmlinuz" | awk '{print $1}')" = "$expected_kernel" ] || { echo "ERROR: the exported kernel is not the declared bzImage of $lock" >&2; exit 1; }
+              fi
+              # A managed bare-metal SEV-SNP sidecar carries its role platform-table token from the declared
+              # transcripts; an owner build reads no platform tables and stays untokened.
+              token_suffix=""
+              {% if dmv_is_snp and (dmv_managed_bare_metal | bool) %}
+              token_role="{{ dmv_snp_token_role }}"
+              token=$(python3 "{{ repo_root }}/guest-tools/scripts/snp-platform-tables.py" --mode token --role "$token_role" --root "{{ repo_root }}" --file "{{ snp_platform_tables_path | default(repo_root ~ '/guest-tools/snp-platform-tables.26.04.json') }}" --gpu-document "{{ repo_root }}/host-tools/scripts/chutes/guest/gpu-platform-launch-profiles.sev-snp.json")
+              token_suffix=" ${token}"
+              {% endif %}
+              # No console=ttyS0 on a production image (debug builds add it and get a distinct measurement).
+              # Hardening tokens panic=1 systemd.import_credentials=no systemd.ssh_auto=no sit between fastboot
+              # and ro, byte-identical to chutes_agent.gpu_boot_gate.CMDLINE_HARDENING_TOKENS.
+              if [ "{{ (gpu_artifact | default(false) | bool) | ternary('true', 'false') }}" = true ] && [ "{{ tee_type | default('tdx') }}" = sev-snp ]; then
+                rm -f \
+                  "${base}.tdx-cmdline" "${base}.tdx-cmdline.sha256" \
+                  "${base}.tdx-cmdline.platform" "${base}.tdx-cmdline.platform.sha256" \
+                  "${base}.tdx-cmdline.miner" "${base}.tdx-cmdline.miner.sha256" \
+                  "${base}.snp-cmdline" "${base}.snp-cmdline.sha256"
+                # gpu_debug_console (development only) adds one console token, as on TDX; efi=noruntime follows
+                # the mode, then the platform-table token.
+                console_suffix="{{ ' console=ttyS0,115200n8' if (gpu_debug_console | default(false) | bool) else '' }}"; printf 'root=/dev/mapper/verity-root verity.roothash=%s fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime%s\n' "$roothash" "${token_suffix}${console_suffix}" > "${base}.snp-cmdline.platform"
+                expected="root=/dev/mapper/verity-root verity.roothash=${roothash} fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime${token_suffix}${console_suffix}"
+                sidecar="${base}.snp-cmdline.platform"
+              elif [ "{{ (gpu_artifact | default(false) | bool) | ternary('true', 'false') }}" = true ]; then
+                [ "{{ tee_type | default('tdx') }}" = tdx ] || {
+                  echo "ERROR: GPU artifact sidecars follow the image's TEE: tdx or sev-snp only" >&2
+                  exit 1
+                }
+                # Platform-only artifact: no miner cmdline sidecar may exist.
+                rm -f \
+                  "${base}.tdx-cmdline" "${base}.tdx-cmdline.sha256" \
+                  "${base}.tdx-cmdline.miner" "${base}.tdx-cmdline.miner.sha256" \
+                  "${base}.snp-cmdline" "${base}.snp-cmdline.sha256"
+                # gpu_debug_console (development only) adds one console token; the sidecar digest changes, so the
+                # measurement is distinct. efi=noruntime follows the mode.
+                console_suffix="{{ ' console=ttyS0,115200n8' if (gpu_debug_console | default(false) | bool) else '' }}"; printf 'root=/dev/mapper/verity-root verity.roothash=%s fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime%s\n' "$roothash" "$console_suffix" > "${base}.tdx-cmdline.platform"
+                expected="root=/dev/mapper/verity-root verity.roothash=${roothash} fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime${console_suffix}"
+                sidecar="${base}.tdx-cmdline.platform"
+              else
+                # Managed CPU kernel tokens: every managed CPU image, a CPU owner image only with
+                # chutes_owner_kernel_lockdown=true, never a GPU image (DKMS-built NVIDIA modules).
+                managed_suffix="{{ ' lockdown=integrity module.sig_enforce=1' if ((cpu_only | default(false) | bool) and ((not (chutes_byovm | default(false) | bool)) or (chutes_owner_kernel_lockdown | default(false) | bool))) else '' }}"
+                # A managed SEV-SNP line carries its token after the managed pair.
+                console_suffix="{{ ' console=ttyS0,115200n8' if (debug_build | default(false) | bool) else '' }}"; printf 'root=/dev/mapper/verity-root verity.roothash=%s fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro%s\n' "$roothash" "${managed_suffix}${token_suffix}${console_suffix}" > "${base}.${cmdline_suffix}"
+                expected="root=/dev/mapper/verity-root verity.roothash=${roothash} fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro${managed_suffix}${token_suffix}${console_suffix}"
+                sidecar="${base}.${cmdline_suffix}"
+              fi
+              # Exported sidecar assertion: exactly one line, byte-identical to the grammar.
+              [ "$(wc -l < "$sidecar")" -eq 1 ] || { echo "ERROR: exported cmdline sidecar is not a single line: $sidecar" >&2; exit 1; }
+              grep -Fxq -- "$expected" "$sidecar" || { echo "ERROR: exported cmdline sidecar differs from the measured cmdline grammar: $sidecar" >&2; exit 1; }
+              # The firmware prepends initrd=initrd and the kernel keeps 2047 bytes.
+              [ "$(($(wc -c < "$sidecar") - 1))" -le 2033 ] || { echo "ERROR: exported cmdline sidecar exceeds the 2033-byte line budget: $sidecar" >&2; exit 1; }
+              echo "kernel=$(basename "$kver") initrd=$(basename "$iver")"
+              if [ "{{ (gpu_artifact | default(false) | bool) | ternary('true', 'false') }}" = true ]; then
+                echo "platform_cmdline=$(cat "$sidecar")"
+              else
+                echo "cmdline=$(cat "${base}.${cmdline_suffix}")"
+              fi
+            executable: /bin/bash
+          register: _direct_boot_artifacts
+          changed_when: true
+          when: (not dmv_is_snp) or (dmv_is_snp and not dmv_snp_gcp)
+
+        - name: Report direct-boot artifacts
+          ansible.builtin.debug:
+            msg: "{{ _direct_boot_artifacts.stdout_lines }}"
+          when: (not dmv_is_snp) or (dmv_is_snp and not dmv_snp_gcp)
+
+        # Every class: point every grub linux entry at the verity root and pin the roothash (measured where
+        # the image disk-boots); bare-metal SNP never reads it, but update-grub wrote the build host loop
+        # partition into its root= lines.
+        - name: Point every grub linux entry at the verity-mapped root + pin the root hash
+          ansible.builtin.shell: |
+            set -e
+            cfg={{ verity_boot_mount }}/grub/grub.cfg
+            # Rewrite grub.cfg directly (grub-mkconfig bakes the build-time root device): root= the verity
+            # device, the real root hash, fastboot, the hardening tokens and, on managed CPU images, the
+            # lockdown pair. Stale copies are stripped first: the kernel takes the last value.
+            sed -i -E \
+              -e 's#[[:space:]]+verity\.roothash=[^[:space:]]+##g' \
+              -e 's#[[:space:]]+fastboot([[:space:]]|$)#\1#g' \
+              -e '/^[[:space:]]*linux[[:space:]]/ s#[[:space:]]+panic=[^[:space:]]*##g' \
+              -e '/^[[:space:]]*linux[[:space:]]/ s#[[:space:]]+systemd\.import_credentials=[^[:space:]]*##g' \
+              -e '/^[[:space:]]*linux[[:space:]]/ s#[[:space:]]+systemd\.ssh_auto=[^[:space:]]*##g' \
+              -e '/^[[:space:]]*linux[[:space:]]/ s#[[:space:]]+lockdown=[^[:space:]]*##g' \
+              -e '/^[[:space:]]*linux[[:space:]]/ s#[[:space:]]+module\.sig_enforce=[^[:space:]]*##g' \
+              -e 's#(^[[:space:]]*linux[[:space:]]+[^[:space:]]+)[[:space:]]+root=[^[:space:]]+#\1 root=/dev/mapper/verity-root verity.roothash={{ verity_root_hash }} fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no{{ ' lockdown=integrity module.sig_enforce=1' if ((cpu_only | default(false) | bool) and ((not (chutes_byovm | default(false) | bool)) or (chutes_owner_kernel_lockdown | default(false) | bool))) else '' }}#' \
+              "$cfg"
+            if grep -qE '^[[:space:]]*linux[[:space:]].*root=/dev/(loop|sd|vd|nbd)' "$cfg"; then
+              echo "ERROR: a grub linux line still references a raw block device" >&2; exit 1
+            fi
+            hardened='root=/dev/mapper/verity-root verity\.roothash={{ verity_root_hash }} fastboot panic=1 systemd\.import_credentials=no systemd\.ssh_auto=no{{ ' lockdown=integrity module[.]sig_enforce=1' if ((cpu_only | default(false) | bool) and ((not (chutes_byovm | default(false) | bool)) or (chutes_owner_kernel_lockdown | default(false) | bool))) else '' }}'
+            n=$(grep -cE "^[[:space:]]*linux[[:space:]].*[[:space:]]${hardened}([[:space:]]|$)" "$cfg" || true)
+            r=$(grep -cE '^[[:space:]]*linux[[:space:]].*[[:space:]]root=' "$cfg" || true)
+            [ "$n" -ge 1 ] || { echo "ERROR: no grub linux line carries the verity root + hash + hardening tokens" >&2; exit 1; }
+            [ "$n" -eq "$r" ] || { echo "ERROR: $r grub linux lines carry root= but only $n carry the hardened verity cmdline" >&2; exit 1; }
+            for key in 'panic=' 'systemd\.import_credentials=' 'systemd\.ssh_auto=' 'lockdown=' 'module\.sig_enforce='; do
+              if grep -E '^[[:space:]]*linux[[:space:]]' "$cfg" | grep -qE "[[:space:]]${key}[^[:space:]]*.*[[:space:]]${key}"; then
+                echo "ERROR: a grub linux line carries the hardening key ${key} more than once" >&2; exit 1
+              fi
+            done
+            echo "rewrote $n grub linux entries"
+          args:
+            executable: /bin/bash
+          register: _vgrub
+          changed_when: true
+
+        # A GCP image boots one static grub.cfg (one entry; no environment block, insmod, submenu or
+        # recovery entry), so GRUB's part of RTMR2 and PCR8/PCR9 is a literal list the build-time predictor
+        # computes. The kernel line is the managed CPU sidecar grammar plus the disable-console masks.
+        - name: Render the static GCP grub.cfg (one entry, the class kernel, no environment)
+          when: (provider | default('')) == 'gcp'
+          vars:
+            gcp_kernel_cmdline: >-
+              root=/dev/mapper/verity-root verity.roothash={{ verity_root_hash }} fastboot panic=1
+              systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity
+              module.sig_enforce=1{{ ' console=ttyS0,115200n8' if (debug_build | default(false) | bool) else '' }}
+              systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service
+              systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service
+              systemd.mask=rescue.service
+          ansible.builtin.template:
+            src: gcp-grub.cfg.j2
+            dest: "{{ final_img_path }}.gcp-grub.cfg"
+            owner: root
+            group: root
+            mode: '0644'
+
+        # The install step asserts the static line: every non-recovery linux entry carried the verity root
+        # and hash, the staged rendering equals the template, and /boot holds exactly the class kernel pair.
+        - name: Install the static GCP grub.cfg (the class kernel pair, no grubenv)
+          when: (provider | default('')) == 'gcp'
+          ansible.builtin.shell:
+            cmd: |
+              set -euo pipefail
+              shopt -s nullglob
+              boot={{ verity_boot_mount | quote }}
+              cfg="$boot/grub/grub.cfg"
+              static={{ (final_img_path ~ '.gcp-grub.cfg') | quote }}
+              release={{ guest_native_kernel_release | quote }}
+              roothash={{ verity_root_hash | quote }}
+              trap 'rm -f -- "$static"' EXIT
+              [ {{ dmv_kernel_release | trim | quote }} = "$release" ] || {
+                echo "ERROR: a GCP image boots the class's native kernel ${release}, not {{ dmv_kernel_release | trim }}" >&2; exit 1; }
+              [ {{ ((cpu_only | default(false) | bool) and (not (chutes_byovm | default(false) | bool) or ((owner_vm_stage0 | default(false) | bool) and (chutes_owner_kernel_lockdown | default(false) | bool)))) | ternary('true', 'false') }} = true ] || {
+                echo "ERROR: a GCP image is a managed CPU image or the owner-VM stage 0 (cpu_only; no other owner build)" >&2; exit 1; }
+              awk -v hash="$roothash" '
+                /^[[:space:]]*menuentry[[:space:]]/ { recovery = ($0 ~ /recovery mode/) }
+                /^[[:space:]]*linux[[:space:]]/ && !recovery {
+                  entries++
+                  root = 0
+                  pinned = 0
+                  for (i = 3; i <= NF; i++) {
+                    if ($i == "root=/dev/mapper/verity-root") root++
+                    if ($i == "verity.roothash=" hash) pinned++
+                  }
+                  if (root != 1 || pinned != 1) {
+                    print "ERROR: a stock grub.cfg entry lacks the verity root or hash the static line replaces: " $0 > "/dev/stderr"
+                    bad++
+                  }
+                }
+                END {
+                  if (!entries) { print "ERROR: the stock grub.cfg has no non-recovery linux entry" > "/dev/stderr"; bad++ }
+                  exit (bad ? 1 : 0)
+                }
+              ' "$cfg"
+              console_suffix="{{ ' console=ttyS0,115200n8' if (debug_build | default(false) | bool) else '' }}"
+              masks="systemd.mask=getty@tty1.service systemd.mask=serial-getty@ttyS0.service systemd.mask=serial-getty@hvc0.service systemd.mask=emergency.service systemd.mask=rescue.service"
+              line="root=/dev/mapper/verity-root verity.roothash=${roothash} fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro lockdown=integrity module.sig_enforce=1${console_suffix} ${masks}"
+              expected=$(mktemp)
+              trap 'rm -f -- "$static" "$expected"' EXIT
+              printf "set timeout=0\nset default=0\nmenuentry 'chutes' {\n\tlinux /vmlinuz-%s %s\n\tinitrd /initrd.img-%s\n}\n" \
+                "$release" "$line" "$release" > "$expected"
+              cmp -s "$expected" "$static" || {
+                echo "ERROR: the static GCP grub.cfg is not the template over the sidecar grammar and the masks:" >&2
+                cat -- "$static" >&2; exit 1; }
+              versioned=()
+              for path in "$boot"/vmlinuz-* "$boot"/initrd.img-*; do versioned+=("${path##*/}"); done
+              [ "${versioned[*]}" = "vmlinuz-${release} initrd.img-${release}" ] || {
+                echo "ERROR: the sealed /boot must carry exactly the ${release} kernel/initrd pair: ${versioned[*]}" >&2; exit 1; }
+              rm -f -- "$boot/grub/grubenv"
+              cat -- "$static" > "$cfg"
+              echo "static grub.cfg: linux /vmlinuz-${release} ${line}"
+            executable: /bin/bash
+          register: _vgcp_grub
+          changed_when: true
+
+        # No sealed grub.cfg may name a build-host loop device (its bytes would depend on the build host).
+        - name: Refuse a build-host loop device in the sealed grub.cfg (every class)
+          ansible.builtin.shell:
+            cmd: |
+              set -euo pipefail
+              cfg={{ (verity_boot_mount ~ '/grub/grub.cfg') | quote }}
+              [ -f "$cfg" ] || { echo "ERROR: the sealed /boot has no grub/grub.cfg: $cfg" >&2; exit 1; }
+              rc=0
+              grep -nF -- /dev/loop "$cfg" >&2 || rc=$?
+              case "$rc" in
+                0) echo "ERROR: the sealed grub.cfg names a build-host loop device (the lines above): its bytes would depend on the build host" >&2; exit 1 ;;
+                1) echo "the sealed grub.cfg names no build-host loop device" ;;
+                *) echo "ERROR: could not read the sealed grub.cfg: $cfg" >&2; exit 1 ;;
+              esac
+            executable: /bin/bash
+          changed_when: false
+
+        # --pin-lifetime-writes, as for the root (roles/deterministic-seal).
+        - name: Reconstruct the final boot filesystem, keeping its base-image label and UUID
+          ansible.builtin.shell: |
+            set -euo pipefail
+            boot_label=$(e2label {{ verity_boot | quote }})
+            python3 {{ repo_root | quote }}/guest-tools/scripts/reconstruct-rootfs.py \
+              --source {{ verity_boot_mount | quote }} \
+              --manifest {{ (final_img_path ~ '.boot-manifest.json') | quote }} \
+              --output {{ verity_boot_image | quote }} --work-dir {{ seal_work_dir | quote }} \
+              --epoch {{ verity_source_date_epoch }} --uuid-namespace {{ (vm_version ~ ':boot') | quote }} \
+              --filesystem-uuid "$(blkid -s UUID -o value {{ verity_boot | quote }})" \
+              --size-bytes "$(blockdev --getsize64 {{ verity_boot | quote }})" \
+              --label "$boot_label" --self-check --min-pass-separation 5 \
+              --pin-lifetime-writes
+          args:
+            executable: /bin/bash
+          register: _vboot_reconstruct
+          changed_when: true
+
+        # The boot passes stay serial and start at least 5 s apart; their times,
+        # both gaps and the floor wait are logged.
+        - name: Report the boot self-check passes (times, gaps, floor wait)
+          ansible.builtin.debug:
+            msg: "{{ _vboot_reconstruct.stderr_lines }}"
+
+        - name: Unmount /boot
+          ansible.builtin.mount:
+            path: "{{ verity_boot_mount }}"
+            state: unmounted
+
+        # As for the root partition: discard, sparse write, byte compare.
+        - name: Replace the boot partition with its reconstructed filesystem
+          ansible.builtin.shell:
+            cmd: |
+              set -euo pipefail
+              image={{ verity_boot_image | quote }}
+              partition={{ verity_boot | quote }}
+              blkdiscard -- "$partition"
+              dd if="$image" of="$partition" bs=4M conv=sparse,fsync status=none
+              cmp -- "$image" "$partition"
+            executable: /bin/bash
+          changed_when: true
+
+        - name: Detach the loop device before converting back (flush writes)
+          ansible.builtin.command: losetup -d {{ verity_loop }}
+          changed_when: true
+
+        - name: Assemble a fresh GPT disk from reconstructed partitions
+          ansible.builtin.command:
+            argv:
+              - python3
+              - "{{ repo_root }}/guest-tools/scripts/reassemble-disk.py"
+              - --source
+              - "{{ verity_raw_path }}"
+              - --output
+              - "{{ verity_raw_path }}.assembled"
+              - --uuid-namespace
+              - "{{ vm_version | string }}"
+          changed_when: true
+
+        - name: Convert the verity raw back to the qcow2 (only reached on success)
+          ansible.builtin.command: qemu-img convert -O qcow2 -o compat=1.1 {{ verity_raw_path }}.assembled {{ final_img_path }}.sealed.tmp
+          register: _vconvback
+          changed_when: _vconvback.rc == 0
+
+        - name: Atomically replace the completed sealed image
+          ansible.builtin.command:
+            argv: [mv, "{{ final_img_path }}.sealed.tmp", "{{ final_img_path }}"]
+          changed_when: true
+
+      always:
+        - name: Unmount any verity mounts (release the loop before detaching)
+          ansible.builtin.shell: |
+            sync
+            umount -R -l {{ verity_root_mount }} 2>/dev/null || true
+            umount -R -l {{ verity_boot_mount }} 2>/dev/null || true
+            exit 0
+          args:
+            executable: /bin/bash
+          changed_when: false
+
+        - name: Detach the loop device (if still attached)
+          ansible.builtin.command: losetup -d {{ verity_loop }}
+          changed_when: false
+          failed_when: false
+
+        - name: Remove disposable reconstruction and raw intermediates
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: absent
+          loop:
+            - "{{ verity_raw_path }}"
+            - "{{ verity_raw_path }}.assembled"
+            - "{{ verity_root_image }}"
+            - "{{ verity_boot_image }}"
+            - "{{ final_img_path }}.sealed.tmp"
+
+    - name: Report verity root hash
+      ansible.builtin.debug:
+        msg: "dm-verity root hash {{ verity_root_hash }} (written to {{ verity_roothash_path }})"

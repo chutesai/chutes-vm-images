@@ -1,0 +1,6 @@
+---
+# chutes-agent's nftables dependency; in place only when the pinned-runtime play did not run.
+- name: Install the native activation firewall dependency
+  ansible.builtin.apt:
+    name: nftables
+    state: present

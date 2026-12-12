@@ -1,0 +1,11 @@
+---
+# A GPU miss, before any guest change: the units enabled at the scratch boot, for the cut to compare.
+- name: Read the units enabled at the build guest's scratch boot
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - list-unit-files
+      - --state=enabled
+      - --no-legend
+  register: _build_checkpoint_enabled_start
+  changed_when: false

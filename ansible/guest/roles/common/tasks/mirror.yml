@@ -1,0 +1,78 @@
+---
+- name: Remove any stale apt-cacher-ng proxy config
+  ansible.builtin.file:
+    path: /etc/apt/apt.conf.d/01proxy
+    state: absent
+
+- name: Benchmark Ubuntu mirrors and select fastest
+  ansible.builtin.shell: |
+    best_mirror="archive.ubuntu.com"
+    best_speed=0
+    for mirror in \
+        au.archive.ubuntu.com \
+        nz.archive.ubuntu.com \
+        us.archive.ubuntu.com \
+        de.archive.ubuntu.com \
+        gb.archive.ubuntu.com \
+        archive.ubuntu.com; do
+      speed=$(curl -o /dev/null -s --connect-timeout 3 --max-time 8 \
+        -w "%{speed_download}" \
+        "http://${mirror}/ubuntu/dists/resolute/Release" 2>/dev/null \
+        | awk '{print int($1)}')
+      speed=${speed:-0}
+      if [ "$speed" -gt "$best_speed" ]; then
+        best_speed="$speed"
+        best_mirror="$mirror"
+      fi
+    done
+    echo "${best_mirror}"
+  register: benchmarked_mirror
+  changed_when: false
+  when: apt_mirror | length == 0
+
+- name: Set effective apt mirror URL fact
+  ansible.builtin.set_fact:
+    effective_apt_mirror_url: >-
+      {{
+        (
+          apt_mirror
+          if apt_mirror is match('^https?://')
+          else 'http://' ~ apt_mirror ~ '/ubuntu'
+        )
+        if apt_mirror | length > 0
+        else 'http://' ~ (benchmarked_mirror.stdout | trim) ~ '/ubuntu'
+      }}
+
+- name: Log selected mirror
+  ansible.builtin.debug:
+    msg: "{{ 'Using pinned apt snapshot: ' + effective_apt_mirror_url if apt_mirror | length > 0 else 'Auto-detected fastest apt mirror: ' + effective_apt_mirror_url }}"
+
+# With apt_fetch_base_url (checked by run-vm on the build host) the guest fetches the pinned snapshot
+# through it; otherwise effective_apt_fetch_url is effective_apt_mirror_url.
+- name: Require the build-time apt fetch URL run-vm checked
+  when: (apt_fetch_base_url | default('')) | length > 0
+  ansible.builtin.assert:
+    that:
+      - (hostvars[groups['host'] | first]['effective_apt_fetch_url'] | default('')) == apt_fetch_base_url
+    fail_msg: >-
+      apt_fetch_base_url {{ apt_fetch_base_url }} is not the value run-vm checked on the build host
+      ({{ hostvars[groups['host'] | first]['effective_apt_fetch_url'] | default('none: run-vm did not run') }}).
+
+- name: Set the build-time apt fetch URL fact
+  ansible.builtin.set_fact:
+    effective_apt_fetch_url: >-
+      {{ apt_fetch_base_url if (apt_fetch_base_url | default('')) | length > 0 else effective_apt_mirror_url }}
+
+- name: Update apt sources to use selected mirror
+  ansible.builtin.replace:
+    path: /etc/apt/sources.list.d/ubuntu.sources
+    regexp: 'https?://[^\s]+/ubuntu(?:/[0-9TZ]+)?'
+    replace: "{{ effective_apt_fetch_url }}"
+  failed_when: false
+
+- name: Update legacy sources.list if present
+  ansible.builtin.replace:
+    path: /etc/apt/sources.list
+    regexp: 'https?://[^\s]+/ubuntu(?:/[0-9TZ]+)?'
+    replace: "{{ effective_apt_fetch_url }}"
+  failed_when: false

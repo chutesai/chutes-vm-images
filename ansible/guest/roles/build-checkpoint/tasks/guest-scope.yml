@@ -1,0 +1,62 @@
+---
+# Development only, before any guest change: resolve the keyed variables and their files in the build
+# guest's scope (a guest-only variable can differ from the controller's). A miss commits this scope
+# with the entry; a hit refuses unless it matches. An empty apt_mirror is refused (the benchmark
+# choice could not be bound).
+- name: Read the variables the checkpoint key binds (the build guest's scope)
+  delegate_to: "{{ groups['host'] | first }}"
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - names
+  register: _build_checkpoint_guest_names
+  changed_when: false
+
+# A file variable the guest's plays do not define is passed empty, as the lookup passes an unset one.
+- name: Resolve them and their files for the build guest; a hit's entry must match
+  delegate_to: "{{ groups['host'] | first }}"
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+    _build_checkpoint_variables: "{{ _build_checkpoint_guest_names.stdout | from_json }}"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - guest-scope
+      - --phase
+      - "{{ 'hit' if (hostvars[groups['host'] | first]['build_checkpoint_hit'] | bool) else 'miss' }}"
+      - --store
+      - "{{ hostvars[groups['host'] | first]['build_checkpoint_manifest']['values']['build_checkpoint_store'] }}"
+      - --key
+      - "{{ hostvars[groups['host'] | first]['build_checkpoint_key'] }}"
+      - --file
+      - "guest_kernel_lock={{ guest_kernel_lock_path | default('') }}"
+      - --file
+      - "guest_kernel_bzimage={{ guest_kernel_bzimage_src | default('') }}"
+      - --file
+      - "builder_ssh_public_key={{ ssh_public_key_path | default('') | expanduser }}"
+      - --file
+      - "cpu_build_inputs_lock={{ cpu_build_inputs_lock_path | default('') }}"
+      - --file
+      - "guest_python_archive={{ guest_python_archive_src | default('') }}"
+      - --file
+      - "gpu_build_inputs_manifest={{ gpu_build_inputs_manifest_src | default('') }}"
+      - --file
+      - "nvevidence_python_archive={{ nvevidence_python_archive_src | default('') }}"
+    stdin: >-
+      {{ {'values': dict(_build_checkpoint_variables
+                         | zip(query('ansible.builtin.vars', *_build_checkpoint_variables,
+                                     default='__build_checkpoint_undefined__')))} | to_json }}
+  register: _build_checkpoint_guest_scope
+  changed_when: false
+
+- name: Keep the build guest's scope for the checkpoint cut
+  ansible.builtin.set_fact:
+    build_checkpoint_guest_scope: "{{ (_build_checkpoint_guest_scope.stdout | from_json).guest_scope }}"
+
+- name: Report the build guest's scope and its components
+  ansible.builtin.debug:
+    msg: "{{ (_build_checkpoint_guest_scope.stdout | from_json).lines }}"

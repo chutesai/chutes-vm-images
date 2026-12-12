@@ -1,0 +1,321 @@
+---
+# A miss: the checkpoint cut. Record the InRelease digests, mask the units and tmpfiles that write the
+# root on every boot, shut down, rename and hash the build disk, commit the store entry, then boot an
+# overlay over the staged copy as a hit does. A cut on another UTC day than the key's commits nothing.
+# GPU builds cut after their pinned-runtime play with the class's own unit sets.
+- name: Record the apt snapshot's InRelease digests at the checkpoint cut
+  delegate_to: "{{ groups['vm'] | first }}"
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -I
+      - -B
+      - -c
+      - >-
+        import glob, hashlib, json, os;
+        print(json.dumps({os.path.basename(p): hashlib.sha256(open(p, 'rb').read()).hexdigest()
+        for p in sorted(glob.glob('/var/lib/apt/lists/*InRelease'))}, sort_keys=True))
+  register: _build_checkpoint_inrelease_cut
+  changed_when: false
+
+- name: Keep the InRelease digests of the checkpoint cut
+  ansible.builtin.set_fact:
+    build_checkpoint_inrelease: "{{ _build_checkpoint_inrelease_cut.stdout | from_json }}"
+
+- name: Require InRelease digests at the checkpoint cut
+  ansible.builtin.assert:
+    that:
+      - build_checkpoint_inrelease | length > 0
+    fail_msg: The build guest holds no apt InRelease file at the checkpoint cut.
+
+# A GPU miss: every unit enabled since the scratch boot and never started must be in a GPU resume set
+# (the resume boot would start it); the tool re-derives and checks the set.
+- name: Read the units enabled since the build guest's scratch boot (a GPU miss)
+  when: gpu_artifact | default(false) | bool
+  delegate_to: "{{ groups['vm'] | first }}"
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -I
+      - -B
+      - -c
+      - >-
+        import json, subprocess, sys;
+        start = {line.split()[0] for line in json.loads(sys.stdin.read()).splitlines() if line.strip()};
+        cut = subprocess.run(['systemctl', 'list-unit-files', '--state=enabled', '--no-legend'],
+        capture_output=True, text=True, check=True).stdout;
+        new = sorted({line.split()[0] for line in cut.splitlines() if line.strip()} - start);
+        show = subprocess.run(['systemctl', 'show',
+        '--property=Id,ActiveState,ActiveEnterTimestampMonotonic,InactiveExitTimestampMonotonic,FragmentPath',
+        '--'] + new, capture_output=True, text=True, check=True).stdout if new else '';
+        print(json.dumps({'cut': cut, 'show': show}, sort_keys=True))
+    stdin: "{{ hostvars[groups['vm'] | first]['_build_checkpoint_enabled_start'].stdout | to_json }}"
+  register: _build_checkpoint_enabled_cut
+  changed_when: false
+
+- name: Require every unit enabled since the scratch boot to be in a GPU resume set
+  when: gpu_artifact | default(false) | bool
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - enabled-units
+      - --class
+      - gpu
+    stdin: >-
+      {{ {'start': hostvars[groups['vm'] | first]['_build_checkpoint_enabled_start'].stdout,
+          'cut': (_build_checkpoint_enabled_cut.stdout | from_json).cut,
+          'show': (_build_checkpoint_enabled_cut.stdout | from_json).show} | to_json }}
+  register: _build_checkpoint_enabled_report
+  changed_when: false
+
+- name: Report the units enabled since the scratch boot (a GPU miss)
+  when: gpu_artifact | default(false) | bool
+  ansible.builtin.debug:
+    msg: "{{ (_build_checkpoint_enabled_report.stdout | from_json).lines }}"
+
+# The class's resume unit sets (build-checkpoint.py units), which the tasks below show, mask, disable and check.
+- name: Read the class's resume unit sets
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - units
+      - --class
+      - "{{ 'gpu' if (gpu_artifact | default(false) | bool) else 'cpu' }}"
+  register: _build_checkpoint_unit_sets
+  changed_when: false
+
+# A resumed build boots once more than a scratch build, and that boot must leave no trace: mask the
+# units that write the root on every boot (unmask.yml restores them). The retired Docker units must
+# stay masked and never started.
+- name: Read the resume boot's writer units at the checkpoint cut
+  delegate_to: "{{ groups['vm'] | first }}"
+  ansible.builtin.command:
+    argv: >-
+      {{ ['systemctl', 'show',
+          '--property=Id,LoadState,UnitFileState,ActiveState,ActiveEnterTimestampMonotonic,InactiveExitTimestampMonotonic,FragmentPath',
+          '--'] + (_build_checkpoint_unit_sets.stdout | from_json).show }}
+  register: _build_checkpoint_units_cut
+  changed_when: false
+
+- name: Check the writer and retired units at the checkpoint cut
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - resume-units
+      - --phase
+      - cut
+      - --class
+      - "{{ (_build_checkpoint_unit_sets.stdout | from_json).class }}"
+    stdin: "{{ {'show': _build_checkpoint_units_cut.stdout} | to_json }}"
+  register: _build_checkpoint_units_checked
+  changed_when: false
+
+- name: Keep the writer units' enablement of the checkpoint cut
+  ansible.builtin.set_fact:
+    build_checkpoint_resume_units: "{{ _build_checkpoint_units_checked.stdout | from_json }}"
+
+- name: Mask the writer units persistently for the resume boot
+  delegate_to: "{{ groups['vm'] | first }}"
+  ansible.builtin.command:
+    argv: "{{ ['systemctl', 'mask', '--'] + (_build_checkpoint_unit_sets.stdout | from_json).masked }}"
+  changed_when: true
+
+# The GPU's disabled set (regular files in /etc/systemd/system, which systemctl mask refuses).
+- name: Disable the local writer units for the resume boot (GPU)
+  when: (_build_checkpoint_unit_sets.stdout | from_json).disabled | length > 0
+  delegate_to: "{{ groups['vm'] | first }}"
+  ansible.builtin.command:
+    argv: "{{ ['systemctl', 'disable', '--'] + (_build_checkpoint_unit_sets.stdout | from_json).disabled }}"
+  changed_when: true
+
+# Podman's tmpfiles.d has boot-only lines a scratch build never applies; a /dev/null override masks
+# them for the resume boot.
+- name: Read the resume boot's tmpfiles writers at the checkpoint cut
+  delegate_to: "{{ groups['vm'] | first }}"
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -I
+      - -B
+      - -c
+      - >-
+        import json, os, sys;
+        kind = lambda p: ('link:' + os.readlink(p)) if os.path.islink(p) else ('file' if os.path.isfile(p)
+        else ('absent' if not os.path.lexists(p) else 'other'));
+        print(json.dumps({'confs': {n: {d: kind('/' + d + '/tmpfiles.d/' + n) for d in ('usr/lib', 'etc', 'run')}
+        for n in sys.argv[1].split(',')}, 'traces': {t: os.path.lexists(t) for t in sys.argv[2].split(',')}},
+        sort_keys=True))
+      - podman.conf
+      - /var/lib/cni,/var/lib/containers
+  register: _build_checkpoint_tmpfiles_cut
+  changed_when: false
+
+# JSON goes to the tool through to_json: a bare .stdout template becomes a dict and reaches the tool as
+# its Python repr.
+- name: Check the tmpfiles writers and their boot-only paths at the checkpoint cut
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - resume-tmpfiles
+      - --phase
+      - cut
+    stdin: "{{ _build_checkpoint_tmpfiles_cut.stdout | from_json | to_json }}"
+  changed_when: false
+
+- name: Mask the tmpfiles writers persistently for the resume boot
+  delegate_to: "{{ groups['vm'] | first }}"
+  ansible.builtin.command:
+    argv: [ln, -s, --, /dev/null, /etc/tmpfiles.d/podman.conf]
+  changed_when: true
+
+- name: Shut the build guest down cleanly at the checkpoint cut
+  ansible.builtin.command:
+    argv: [virsh, shutdown, "{{ vm_name }}"]
+  changed_when: true
+
+- name: Wait for the build guest to stop at the checkpoint cut
+  ansible.builtin.command:
+    argv: [virsh, domstate, "{{ vm_name }}"]
+  register: _build_checkpoint_shutdown
+  retries: 150
+  delay: 2
+  until: _build_checkpoint_shutdown.stdout | trim == 'shut off'
+  changed_when: false
+
+- name: Stage, hash and commit the build disk to the checkpoint store
+  when: not (gpu_artifact | default(false) | bool)
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+    _build_checkpoint_staged: "{{ libvirt_image_dir }}/{{ vm_name }}-base.qcow2"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - commit
+      - --store
+      - "{{ build_checkpoint_store }}"
+      - --key
+      - "{{ build_checkpoint_key }}"
+      - --disk
+      - "{{ build_img_path }}"
+      - --staged
+      - "{{ _build_checkpoint_staged }}"
+      - --owner
+      - "{{ qemu_user }}"
+      - --group
+      - "{{ qemu_group }}"
+      - --identity
+      - "{{ final_img_path | splitext | first }}.build-identity.json"
+    stdin: >-
+      {{ {'manifest': build_checkpoint_manifest,
+          'inrelease_sha256': build_checkpoint_inrelease,
+          'resume_unit_enablement': build_checkpoint_resume_units,
+          'guest_scope': hostvars[groups['vm'] | first]['build_checkpoint_guest_scope']} | to_json }}
+  register: _build_checkpoint_commit
+  changed_when: true
+
+# A GPU build has no CPU build-identity sidecar: the creator is the checkout's commit and clean flag
+# with the verified, overlay-bearing, owner-free binding.
+- name: Stage, hash and commit the build disk to the checkpoint store (GPU)
+  when: gpu_artifact | default(false) | bool
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+    _build_checkpoint_staged: "{{ libvirt_image_dir }}/{{ vm_name }}-base.qcow2"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - commit
+      - --store
+      - "{{ build_checkpoint_store }}"
+      - --key
+      - "{{ build_checkpoint_key }}"
+      - --disk
+      - "{{ build_img_path }}"
+      - --staged
+      - "{{ _build_checkpoint_staged }}"
+      - --owner
+      - "{{ qemu_user }}"
+      - --group
+      - "{{ qemu_group }}"
+      - --gpu-binding
+      - "{{ final_img_path | splitext | first }}.build-binding.json"
+      - --gpu-binding-sha256
+      - "{{ gpu_build_binding_sha256 }}"
+      - --repo-root
+      - "{{ playbook_dir }}/../../.."
+      - --playbook-dir
+      - "{{ playbook_dir }}"
+      - --build-output-dir
+      - "{{ img_dir }}"
+    stdin: >-
+      {{ {'manifest': build_checkpoint_manifest,
+          'inrelease_sha256': build_checkpoint_inrelease,
+          'resume_unit_enablement': build_checkpoint_resume_units,
+          'guest_scope': hostvars[groups['vm'] | first]['build_checkpoint_guest_scope']} | to_json }}
+  register: _build_checkpoint_commit_gpu
+  changed_when: true
+
+- name: Create the build disk as an overlay over the staged checkpoint (resume)
+  vars:
+    _build_checkpoint_tool: "{{ playbook_dir }}/../../../guest-tools/scripts/build-checkpoint.py"
+    _build_checkpoint_staged: "{{ libvirt_image_dir }}/{{ vm_name }}-base.qcow2"
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ _build_checkpoint_tool }}"
+      - overlay
+      - --staged
+      - "{{ _build_checkpoint_staged }}"
+      - --disk
+      - "{{ build_img_path }}"
+      - --owner
+      - "{{ qemu_user }}"
+      - --group
+      - "{{ qemu_group }}"
+  register: _build_checkpoint_overlay
+  changed_when: true
+
+- name: Report the checkpoint cut
+  vars:
+    _build_checkpoint_result: >-
+      {{ (_build_checkpoint_commit_gpu if (gpu_artifact | default(false) | bool) else _build_checkpoint_commit).stdout
+         | from_json }}
+  ansible.builtin.debug:
+    msg:
+      - "BUILD-CHECKPOINT cut {{ _build_checkpoint_result.result }} key={{ build_checkpoint_key }} image_sha256 {{ _build_checkpoint_result.image_sha256 }} ({{ _build_checkpoint_result.seconds }} s){{ (' ' ~ _build_checkpoint_result.reason) if 'reason' in _build_checkpoint_result else '' }}"
+      - "BUILD-CHECKPOINT InRelease {{ build_checkpoint_inrelease | to_json }}"
+      - "BUILD-CHECKPOINT resume units masked (or disabled) for the resume boot, enablement at the checkpoint cut {{ build_checkpoint_resume_units | to_json }}"
+      - "BUILD-CHECKPOINT resume tmpfiles masked for the resume boot {{ _build_checkpoint_tmpfiles_cut.stdout }}"
+      - "BUILD-CHECKPOINT overlay {{ _build_checkpoint_overlay.stdout }}"
+
+- name: Boot the build guest over the staged checkpoint copy
+  ansible.builtin.command:
+    argv: [virsh, start, "{{ vm_name }}"]
+  changed_when: true
+
+- name: Wait for the build guest to run after the checkpoint cut
+  ansible.builtin.command:
+    argv: [virsh, domstate, "{{ vm_name }}"]
+  register: _build_checkpoint_running
+  retries: 60
+  delay: 2
+  until: _build_checkpoint_running.stdout | trim == 'running'
+  changed_when: false
+
+- name: Wait for the build guest's connection after the checkpoint cut
+  delegate_to: "{{ groups['vm'] | first }}"
+  ansible.builtin.wait_for_connection:
+    timeout: 600

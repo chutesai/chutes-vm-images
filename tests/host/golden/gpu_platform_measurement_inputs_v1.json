@@ -1,0 +1,442 @@
+{
+  "contract_sha256": "fe0ec67a01657959044a11597883da8ebfcda63d81cdc074050bd37b33ed3e96",
+  "documents": {
+    "b200-8gpu/b200-8gpu-8gpu-n00001111": {
+      "accel": "tcg",
+      "acpi_devices": [
+        "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
+        "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
+        "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
+        "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
+        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
+        "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
+        "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-rtxpro6000se=on,bus=rp1,addr=0x0",
+        "pcie-root-port,port=17,chassis=2,id=rp2,bus=pxb_numa0,addr=0x2,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-rtxpro6000se=on,bus=rp2,addr=0x0",
+        "pcie-root-port,port=18,chassis=3,id=rp3,bus=pxb_numa0,addr=0x3,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-rtxpro6000se=on,bus=rp3,addr=0x0",
+        "pcie-root-port,port=19,chassis=4,id=rp4,bus=pxb_numa0,addr=0x4,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-rtxpro6000se=on,bus=rp4,addr=0x0",
+        "pxb-pcie,bus_nr=160,id=pxb_numa1,numa_node=1,bus=pcie.0,addr=0x19",
+        "pcie-root-port,port=20,chassis=5,id=rp5,bus=pxb_numa1,addr=0x1,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-rtxpro6000se=on,bus=rp5,addr=0x0",
+        "pcie-root-port,port=21,chassis=6,id=rp6,bus=pxb_numa1,addr=0x2,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-rtxpro6000se=on,bus=rp6,addr=0x0",
+        "pcie-root-port,port=22,chassis=7,id=rp7,bus=pxb_numa1,addr=0x3,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-rtxpro6000se=on,bus=rp7,addr=0x0",
+        "pcie-root-port,port=23,chassis=8,id=rp8,bus=pxb_numa1,addr=0x4,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-rtxpro6000se=on,bus=rp8,addr=0x0"
+      ],
+      "cpu": "max,phys-bits=46",
+      "devices": [
+        "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
+        "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
+        "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
+        "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
+        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
+        "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
+        "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
+        "vfio-pci,host=0000:01:00.0,bus=rp1,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=17,chassis=2,id=rp2,bus=pxb_numa0,addr=0x2,hotplug=off",
+        "vfio-pci,host=0000:02:00.0,bus=rp2,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=18,chassis=3,id=rp3,bus=pxb_numa0,addr=0x3,hotplug=off",
+        "vfio-pci,host=0000:03:00.0,bus=rp3,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=19,chassis=4,id=rp4,bus=pxb_numa0,addr=0x4,hotplug=off",
+        "vfio-pci,host=0000:04:00.0,bus=rp4,addr=0x0,iommufd=iommufd0",
+        "pxb-pcie,bus_nr=160,id=pxb_numa1,numa_node=1,bus=pcie.0,addr=0x19",
+        "pcie-root-port,port=20,chassis=5,id=rp5,bus=pxb_numa1,addr=0x1,hotplug=off",
+        "vfio-pci,host=0000:05:00.0,bus=rp5,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=21,chassis=6,id=rp6,bus=pxb_numa1,addr=0x2,hotplug=off",
+        "vfio-pci,host=0000:06:00.0,bus=rp6,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=22,chassis=7,id=rp7,bus=pxb_numa1,addr=0x3,hotplug=off",
+        "vfio-pci,host=0000:07:00.0,bus=rp7,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=23,chassis=8,id=rp8,bus=pxb_numa1,addr=0x4,hotplug=off",
+        "vfio-pci,host=0000:08:00.0,bus=rp8,addr=0x0,iommufd=iommufd0"
+      ],
+      "drives": [
+        "file=/output/root.raw,if=none,id=virtio-disk0,cache=none,aio=threads,format=raw,readonly=on,file.locking=off",
+        "file=/output/config.raw,if=none,id=virtio-config,cache=none,format=raw,readonly=on",
+        "file=/output/scratch.raw,if=none,id=virtio-storage,cache=none,aio=threads,format=raw,discard=on,detect-zeroes=on"
+      ],
+      "fw_cfg": [
+        "name=opt/ovmf/X-PciMmio64Mb1,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb2,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb3,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb4,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb5,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb6,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb7,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb8,string=262144"
+      ],
+      "globals": [
+        "ICH9-LPC.enable_tco=off",
+        "apic-common.vapic=off"
+      ],
+      "machine": "pc-q35-10.2,kernel_irqchip=split,i8042=off,hpet=off,pit=off,sata=off,smbus=off,vmport=off,smm=off,pic=off",
+      "memory": "1990656M",
+      "netdevs": [
+        "hubport,id=n0,hubid=0"
+      ],
+      "numa": [
+        "node,nodeid=0,memdev=mem-node0",
+        "cpu,node-id=0,socket-id=0",
+        "node,nodeid=1,memdev=mem-node1",
+        "cpu,node-id=1,socket-id=1",
+        "dist,src=0,dst=1,val=21"
+      ],
+      "objects": [
+        "memory-backend-file,id=mem-node0,size=995328M,mem-path=/output/guest-memory-node0,reserve=off,discard-data=on",
+        "memory-backend-file,id=mem-node1,size=995328M,mem-path=/output/guest-memory-node1,reserve=off,discard-data=on",
+        "iommufd,id=iommufd0"
+      ],
+      "serial": "null",
+      "smbios": [
+        "type=4,manufacturer=Chutes,version=Intel-TDX-Virtual-CPU,processor-family=1,processor-id=1,max-speed=2000,current-speed=2000"
+      ],
+      "smp": "176,sockets=2,cores=88,threads=1"
+    },
+    "b300-8gpu/b300-8gpu-8gpu-n00001111": {
+      "accel": "tcg",
+      "acpi_devices": [
+        "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
+        "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
+        "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
+        "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
+        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
+        "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
+        "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
+        "pci-testdev,membar=524288M,membar-backed=off,x-rtxpro6000se=on,bus=rp1,addr=0x0",
+        "pcie-root-port,port=17,chassis=2,id=rp2,bus=pxb_numa0,addr=0x2,hotplug=off",
+        "pci-testdev,membar=524288M,membar-backed=off,x-rtxpro6000se=on,bus=rp2,addr=0x0",
+        "pcie-root-port,port=18,chassis=3,id=rp3,bus=pxb_numa0,addr=0x3,hotplug=off",
+        "pci-testdev,membar=524288M,membar-backed=off,x-rtxpro6000se=on,bus=rp3,addr=0x0",
+        "pcie-root-port,port=19,chassis=4,id=rp4,bus=pxb_numa0,addr=0x4,hotplug=off",
+        "pci-testdev,membar=524288M,membar-backed=off,x-rtxpro6000se=on,bus=rp4,addr=0x0",
+        "pxb-pcie,bus_nr=160,id=pxb_numa1,numa_node=1,bus=pcie.0,addr=0x19",
+        "pcie-root-port,port=20,chassis=5,id=rp5,bus=pxb_numa1,addr=0x1,hotplug=off",
+        "pci-testdev,membar=524288M,membar-backed=off,x-rtxpro6000se=on,bus=rp5,addr=0x0",
+        "pcie-root-port,port=21,chassis=6,id=rp6,bus=pxb_numa1,addr=0x2,hotplug=off",
+        "pci-testdev,membar=524288M,membar-backed=off,x-rtxpro6000se=on,bus=rp6,addr=0x0",
+        "pcie-root-port,port=22,chassis=7,id=rp7,bus=pxb_numa1,addr=0x3,hotplug=off",
+        "pci-testdev,membar=524288M,membar-backed=off,x-rtxpro6000se=on,bus=rp7,addr=0x0",
+        "pcie-root-port,port=23,chassis=8,id=rp8,bus=pxb_numa1,addr=0x4,hotplug=off",
+        "pci-testdev,membar=524288M,membar-backed=off,x-rtxpro6000se=on,bus=rp8,addr=0x0"
+      ],
+      "cpu": "max,phys-bits=46",
+      "devices": [
+        "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
+        "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
+        "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
+        "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
+        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
+        "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
+        "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
+        "vfio-pci,host=0000:01:00.0,bus=rp1,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=17,chassis=2,id=rp2,bus=pxb_numa0,addr=0x2,hotplug=off",
+        "vfio-pci,host=0000:02:00.0,bus=rp2,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=18,chassis=3,id=rp3,bus=pxb_numa0,addr=0x3,hotplug=off",
+        "vfio-pci,host=0000:03:00.0,bus=rp3,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=19,chassis=4,id=rp4,bus=pxb_numa0,addr=0x4,hotplug=off",
+        "vfio-pci,host=0000:04:00.0,bus=rp4,addr=0x0,iommufd=iommufd0",
+        "pxb-pcie,bus_nr=160,id=pxb_numa1,numa_node=1,bus=pcie.0,addr=0x19",
+        "pcie-root-port,port=20,chassis=5,id=rp5,bus=pxb_numa1,addr=0x1,hotplug=off",
+        "vfio-pci,host=0000:05:00.0,bus=rp5,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=21,chassis=6,id=rp6,bus=pxb_numa1,addr=0x2,hotplug=off",
+        "vfio-pci,host=0000:06:00.0,bus=rp6,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=22,chassis=7,id=rp7,bus=pxb_numa1,addr=0x3,hotplug=off",
+        "vfio-pci,host=0000:07:00.0,bus=rp7,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=23,chassis=8,id=rp8,bus=pxb_numa1,addr=0x4,hotplug=off",
+        "vfio-pci,host=0000:08:00.0,bus=rp8,addr=0x0,iommufd=iommufd0"
+      ],
+      "drives": [
+        "file=/output/root.raw,if=none,id=virtio-disk0,cache=none,aio=threads,format=raw,readonly=on,file.locking=off",
+        "file=/output/config.raw,if=none,id=virtio-config,cache=none,format=raw,readonly=on",
+        "file=/output/scratch.raw,if=none,id=virtio-storage,cache=none,aio=threads,format=raw,discard=on,detect-zeroes=on"
+      ],
+      "fw_cfg": [
+        "name=opt/ovmf/X-PciMmio64Mb1,string=524288",
+        "name=opt/ovmf/X-PciMmio64Mb2,string=524288",
+        "name=opt/ovmf/X-PciMmio64Mb3,string=524288",
+        "name=opt/ovmf/X-PciMmio64Mb4,string=524288",
+        "name=opt/ovmf/X-PciMmio64Mb5,string=524288",
+        "name=opt/ovmf/X-PciMmio64Mb6,string=524288",
+        "name=opt/ovmf/X-PciMmio64Mb7,string=524288",
+        "name=opt/ovmf/X-PciMmio64Mb8,string=524288"
+      ],
+      "globals": [
+        "ICH9-LPC.enable_tco=off",
+        "apic-common.vapic=off"
+      ],
+      "machine": "pc-q35-10.2,kernel_irqchip=split,i8042=off,hpet=off,pit=off,sata=off,smbus=off,vmport=off,smm=off,pic=off",
+      "memory": "2359296M",
+      "netdevs": [
+        "hubport,id=n0,hubid=0"
+      ],
+      "numa": [
+        "node,nodeid=0,memdev=mem-node0",
+        "cpu,node-id=0,socket-id=0",
+        "node,nodeid=1,memdev=mem-node1",
+        "cpu,node-id=1,socket-id=1",
+        "dist,src=0,dst=1,val=21"
+      ],
+      "objects": [
+        "memory-backend-file,id=mem-node0,size=1179648M,mem-path=/output/guest-memory-node0,reserve=off,discard-data=on",
+        "memory-backend-file,id=mem-node1,size=1179648M,mem-path=/output/guest-memory-node1,reserve=off,discard-data=on",
+        "iommufd,id=iommufd0"
+      ],
+      "serial": "null",
+      "smbios": [
+        "type=4,manufacturer=Chutes,version=Intel-TDX-Virtual-CPU,processor-family=1,processor-id=1,max-speed=2000,current-speed=2000"
+      ],
+      "smp": "188,sockets=2,cores=94,threads=1"
+    },
+    "h200-8gpu/h200-8gpu-8gpu-n00001111": {
+      "accel": "tcg",
+      "acpi_devices": [
+        "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
+        "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
+        "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
+        "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
+        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
+        "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
+        "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-h200=on,bus=rp1,addr=0x0",
+        "pcie-root-port,port=17,chassis=2,id=rp2,bus=pxb_numa0,addr=0x2,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-h200=on,bus=rp2,addr=0x0",
+        "pcie-root-port,port=18,chassis=3,id=rp3,bus=pxb_numa0,addr=0x3,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-h200=on,bus=rp3,addr=0x0",
+        "pcie-root-port,port=19,chassis=4,id=rp4,bus=pxb_numa0,addr=0x4,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-h200=on,bus=rp4,addr=0x0",
+        "pxb-pcie,bus_nr=160,id=pxb_numa1,numa_node=1,bus=pcie.0,addr=0x19",
+        "pcie-root-port,port=20,chassis=5,id=rp5,bus=pxb_numa1,addr=0x1,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-h200=on,bus=rp5,addr=0x0",
+        "pcie-root-port,port=21,chassis=6,id=rp6,bus=pxb_numa1,addr=0x2,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-h200=on,bus=rp6,addr=0x0",
+        "pcie-root-port,port=22,chassis=7,id=rp7,bus=pxb_numa1,addr=0x3,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-h200=on,bus=rp7,addr=0x0",
+        "pcie-root-port,port=23,chassis=8,id=rp8,bus=pxb_numa1,addr=0x4,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-h200=on,bus=rp8,addr=0x0",
+        "pxb-pcie,bus_nr=192,id=pxb_nvsw,numa_node=0,bus=pcie.0,addr=0x1a",
+        "pcie-root-port,port=24,chassis=9,id=rp9,bus=pxb_nvsw,addr=0x1,hotplug=off",
+        "pci-testdev,membar-backed=off,x-nvswitch-ls10=on,bus=rp9,addr=0x0",
+        "pcie-root-port,port=25,chassis=10,id=rp10,bus=pxb_nvsw,addr=0x2,hotplug=off",
+        "pci-testdev,membar-backed=off,x-nvswitch-ls10=on,bus=rp10,addr=0x0",
+        "pcie-root-port,port=26,chassis=11,id=rp11,bus=pxb_nvsw,addr=0x3,hotplug=off",
+        "pci-testdev,membar-backed=off,x-nvswitch-ls10=on,bus=rp11,addr=0x0",
+        "pcie-root-port,port=27,chassis=12,id=rp12,bus=pxb_nvsw,addr=0x4,hotplug=off",
+        "pci-testdev,membar-backed=off,x-nvswitch-ls10=on,bus=rp12,addr=0x0"
+      ],
+      "cpu": "max,phys-bits=46",
+      "devices": [
+        "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
+        "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
+        "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
+        "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
+        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
+        "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
+        "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
+        "vfio-pci,host=0000:01:00.0,bus=rp1,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=17,chassis=2,id=rp2,bus=pxb_numa0,addr=0x2,hotplug=off",
+        "vfio-pci,host=0000:02:00.0,bus=rp2,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=18,chassis=3,id=rp3,bus=pxb_numa0,addr=0x3,hotplug=off",
+        "vfio-pci,host=0000:03:00.0,bus=rp3,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=19,chassis=4,id=rp4,bus=pxb_numa0,addr=0x4,hotplug=off",
+        "vfio-pci,host=0000:04:00.0,bus=rp4,addr=0x0,iommufd=iommufd0",
+        "pxb-pcie,bus_nr=160,id=pxb_numa1,numa_node=1,bus=pcie.0,addr=0x19",
+        "pcie-root-port,port=20,chassis=5,id=rp5,bus=pxb_numa1,addr=0x1,hotplug=off",
+        "vfio-pci,host=0000:05:00.0,bus=rp5,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=21,chassis=6,id=rp6,bus=pxb_numa1,addr=0x2,hotplug=off",
+        "vfio-pci,host=0000:06:00.0,bus=rp6,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=22,chassis=7,id=rp7,bus=pxb_numa1,addr=0x3,hotplug=off",
+        "vfio-pci,host=0000:07:00.0,bus=rp7,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=23,chassis=8,id=rp8,bus=pxb_numa1,addr=0x4,hotplug=off",
+        "vfio-pci,host=0000:08:00.0,bus=rp8,addr=0x0,iommufd=iommufd0",
+        "pxb-pcie,bus_nr=192,id=pxb_nvsw,numa_node=0,bus=pcie.0,addr=0x1a",
+        "pcie-root-port,port=24,chassis=9,id=rp9,bus=pxb_nvsw,addr=0x1,hotplug=off",
+        "vfio-pci,host=0000:09:00.0,bus=rp9,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=25,chassis=10,id=rp10,bus=pxb_nvsw,addr=0x2,hotplug=off",
+        "vfio-pci,host=0000:0a:00.0,bus=rp10,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=26,chassis=11,id=rp11,bus=pxb_nvsw,addr=0x3,hotplug=off",
+        "vfio-pci,host=0000:0b:00.0,bus=rp11,addr=0x0,iommufd=iommufd0",
+        "pcie-root-port,port=27,chassis=12,id=rp12,bus=pxb_nvsw,addr=0x4,hotplug=off",
+        "vfio-pci,host=0000:0c:00.0,bus=rp12,addr=0x0,iommufd=iommufd0"
+      ],
+      "drives": [
+        "file=/output/root.raw,if=none,id=virtio-disk0,cache=none,aio=threads,format=raw,readonly=on,file.locking=off",
+        "file=/output/config.raw,if=none,id=virtio-config,cache=none,format=raw,readonly=on",
+        "file=/output/scratch.raw,if=none,id=virtio-storage,cache=none,aio=threads,format=raw,discard=on,detect-zeroes=on"
+      ],
+      "fw_cfg": [
+        "name=opt/ovmf/X-PciMmio64Mb1,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb2,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb3,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb4,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb5,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb6,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb7,string=262144",
+        "name=opt/ovmf/X-PciMmio64Mb8,string=262144"
+      ],
+      "globals": [
+        "ICH9-LPC.enable_tco=off",
+        "apic-common.vapic=off"
+      ],
+      "machine": "pc-q35-10.2,kernel_irqchip=split,i8042=off,hpet=off,pit=off,sata=off,smbus=off,vmport=off,smm=off,pic=off",
+      "memory": "1155072M",
+      "netdevs": [
+        "hubport,id=n0,hubid=0"
+      ],
+      "numa": [
+        "node,nodeid=0,memdev=mem-node0",
+        "cpu,node-id=0,socket-id=0",
+        "node,nodeid=1,memdev=mem-node1",
+        "cpu,node-id=1,socket-id=1",
+        "dist,src=0,dst=1,val=21"
+      ],
+      "objects": [
+        "memory-backend-file,id=mem-node0,size=577536M,mem-path=/output/guest-memory-node0,reserve=off,discard-data=on",
+        "memory-backend-file,id=mem-node1,size=577536M,mem-path=/output/guest-memory-node1,reserve=off,discard-data=on",
+        "iommufd,id=iommufd0"
+      ],
+      "serial": "null",
+      "smbios": [
+        "type=4,manufacturer=Chutes,version=Intel-TDX-Virtual-CPU,processor-family=1,processor-id=1,max-speed=2000,current-speed=2000"
+      ],
+      "smp": "124,sockets=2,cores=62,threads=1"
+    },
+    "rtxpro6000se-8gpu-008/rtxpro6000se-8gpu-008-1gpu-n0": {
+      "accel": "tcg",
+      "acpi_devices": [
+        "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
+        "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
+        "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
+        "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
+        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
+        "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
+        "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
+        "pci-testdev,membar=131072M,membar-backed=off,x-rtxpro6000se=on,bus=rp1,addr=0x0"
+      ],
+      "cpu": "max,phys-bits=46",
+      "devices": [
+        "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
+        "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
+        "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
+        "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
+        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
+        "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
+        "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
+        "vfio-pci,host=0000:01:00.0,bus=rp1,addr=0x0,iommufd=iommufd0"
+      ],
+      "drives": [
+        "file=/output/root.raw,if=none,id=virtio-disk0,cache=none,aio=threads,format=raw,readonly=on,file.locking=off",
+        "file=/output/config.raw,if=none,id=virtio-config,cache=none,format=raw,readonly=on",
+        "file=/output/scratch.raw,if=none,id=virtio-storage,cache=none,aio=threads,format=raw,discard=on,detect-zeroes=on"
+      ],
+      "fw_cfg": [
+        "name=opt/ovmf/X-PciMmio64Mb1,string=131072"
+      ],
+      "globals": [
+        "ICH9-LPC.enable_tco=off",
+        "apic-common.vapic=off"
+      ],
+      "machine": "pc-q35-10.2,kernel_irqchip=split,i8042=off,hpet=off,pit=off,sata=off,smbus=off,vmport=off,smm=off,pic=off",
+      "memory": "114688M",
+      "netdevs": [
+        "hubport,id=n0,hubid=0"
+      ],
+      "numa": [
+        "node,nodeid=0,memdev=mem-node0",
+        "cpu,node-id=0,socket-id=0",
+        "node,nodeid=1,memdev=mem-node1",
+        "cpu,node-id=1,socket-id=1",
+        "dist,src=0,dst=1,val=21"
+      ],
+      "objects": [
+        "memory-backend-file,id=mem-node0,size=57344M,mem-path=/output/guest-memory-node0,reserve=off,discard-data=on",
+        "memory-backend-file,id=mem-node1,size=57344M,mem-path=/output/guest-memory-node1,reserve=off,discard-data=on",
+        "iommufd,id=iommufd0"
+      ],
+      "serial": "null",
+      "smbios": [
+        "type=4,manufacturer=Chutes,version=Intel-TDX-Virtual-CPU,processor-family=1,processor-id=1,max-speed=2000,current-speed=2000"
+      ],
+      "smp": "14,sockets=2,cores=7,threads=1"
+    },
+    "rtxpro6000se-8gpu-008/rtxpro6000se-8gpu-008-1gpu-n1": {
+      "accel": "tcg",
+      "acpi_devices": [
+        "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
+        "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
+        "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
+        "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
+        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
+        "pxb-pcie,bus_nr=160,id=pxb_numa1,numa_node=1,bus=pcie.0,addr=0x19",
+        "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa1,addr=0x1,hotplug=off",
+        "pci-testdev,membar=131072M,membar-backed=off,x-rtxpro6000se=on,bus=rp1,addr=0x0"
+      ],
+      "cpu": "max,phys-bits=46",
+      "devices": [
+        "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
+        "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
+        "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
+        "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
+        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
+        "pxb-pcie,bus_nr=160,id=pxb_numa1,numa_node=1,bus=pcie.0,addr=0x19",
+        "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa1,addr=0x1,hotplug=off",
+        "vfio-pci,host=0000:01:00.0,bus=rp1,addr=0x0,iommufd=iommufd0"
+      ],
+      "drives": [
+        "file=/output/root.raw,if=none,id=virtio-disk0,cache=none,aio=threads,format=raw,readonly=on,file.locking=off",
+        "file=/output/config.raw,if=none,id=virtio-config,cache=none,format=raw,readonly=on",
+        "file=/output/scratch.raw,if=none,id=virtio-storage,cache=none,aio=threads,format=raw,discard=on,detect-zeroes=on"
+      ],
+      "fw_cfg": [
+        "name=opt/ovmf/X-PciMmio64Mb1,string=131072"
+      ],
+      "globals": [
+        "ICH9-LPC.enable_tco=off",
+        "apic-common.vapic=off"
+      ],
+      "machine": "pc-q35-10.2,kernel_irqchip=split,i8042=off,hpet=off,pit=off,sata=off,smbus=off,vmport=off,smm=off,pic=off",
+      "memory": "114688M",
+      "netdevs": [
+        "hubport,id=n0,hubid=0"
+      ],
+      "numa": [
+        "node,nodeid=0,memdev=mem-node0",
+        "cpu,node-id=0,socket-id=0",
+        "node,nodeid=1,memdev=mem-node1",
+        "cpu,node-id=1,socket-id=1",
+        "dist,src=0,dst=1,val=21"
+      ],
+      "objects": [
+        "memory-backend-file,id=mem-node0,size=57344M,mem-path=/output/guest-memory-node0,reserve=off,discard-data=on",
+        "memory-backend-file,id=mem-node1,size=57344M,mem-path=/output/guest-memory-node1,reserve=off,discard-data=on",
+        "iommufd,id=iommufd0"
+      ],
+      "serial": "null",
+      "smbios": [
+        "type=4,manufacturer=Chutes,version=Intel-TDX-Virtual-CPU,processor-family=1,processor-id=1,max-speed=2000,current-speed=2000"
+      ],
+      "smp": "14,sockets=2,cores=7,threads=1"
+    }
+  },
+  "schema": "chutes.gpu-platform-measurement-inputs-golden.v1",
+  "shapes": {
+    "b200-8gpu/b200-8gpu-8gpu-n00001111": {
+      "sha256": "c173cde0bf5f9c79d87becf2c20ef7335e4337d9fea4d77d079d8e4f22d057b8"
+    },
+    "b300-8gpu/b300-8gpu-8gpu-n00001111": {
+      "sha256": "c2ffb314d75bb8c81d215883935a23a9de4e99fa8dd978ee7587e9f4665eafff"
+    },
+    "h200-8gpu/h200-8gpu-8gpu-n00001111": {
+      "sha256": "d1eb1e1ccab5fdf09ca0e7ba97cba92ff668822e6144256197210bfd62e0889f"
+    },
+    "rtxpro6000se-8gpu-008/rtxpro6000se-8gpu-008-1gpu-n0": {
+      "sha256": "90c171f34ed31e5df5f00ad026a4ec6863cd2e54d447d0528cbe32b6931c4117"
+    },
+    "rtxpro6000se-8gpu-008/rtxpro6000se-8gpu-008-1gpu-n1": {
+      "sha256": "8739b33e466e3470e35f8d762ae9e2badc18b336c30105e5d061a95bcbb8b77e"
+    }
+  }
+}
