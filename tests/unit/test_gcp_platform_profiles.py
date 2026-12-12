@@ -86,13 +86,19 @@ ACPI4_LOGS = {
     "acpi4-tdx8.ccel": "22ad91ee0b3c8488b316901c9c398b8737abdbde51362b61a4b94e95c8141e39",
     "acpi4-tdx8-pd1.ccel": "36f60570382d297510741b50703fb0b84a0f4df01d0d2ff8cbc9e03f09b6eae0",
 }
-# acpi4 profile -> its stock boots of 2026-12-11 per VM zone (zone, boots). Google's host registry
-# lists every acpi4 host under us-central1-c, the hosts of the us-central1-a VMs included.
+# acpi4 profile -> its stock boots per VM zone (zone, boots), sorted by zone: those of 2026-12-11 and,
+# for c3-standard-8, the us-central1-a boots of 2026-12-12 (ACPI4_LATER). Google's host registry lists
+# every acpi4 host under us-central1-c, the hosts of the us-central1-a VMs included.
 ACPI4_OBSERVATIONS = {
     "tdx-c3-standard-4-acpi4": [("us-central1-a", 6), ("us-central1-c", 3)],
     "tdx-c3-standard-4-acpi4-pd1": [("us-central1-a", 2), ("us-central1-c", 3)],
-    "tdx-c3-standard-8-acpi4": [("us-central1-c", 3)],
-    "tdx-c3-standard-8-acpi4-pd1": [("us-central1-c", 3)],
+    "tdx-c3-standard-8-acpi4": [("us-central1-a", 2), ("us-central1-c", 3)],
+    "tdx-c3-standard-8-acpi4-pd1": [("us-central1-a", 1), ("us-central1-c", 3)],
+}
+# The acpi4 observations dated after 2026-12-11: (profile, zone) -> date
+ACPI4_LATER = {
+    ("tdx-c3-standard-8-acpi4", "us-central1-a"): "2026-12-12",
+    ("tdx-c3-standard-8-acpi4-pd1", "us-central1-a"): "2026-12-12",
 }
 # The firmware build (SP800-155 record) each ACPI generation's stock boots ran
 ACPI_VARIANT_FIRMWARE = {
@@ -1382,7 +1388,7 @@ def test_the_stock_records_name_each_log_with_its_kind_and_date():
                 pd2.add(observation["log_sha256"])
             elif record["subject"] in ACPI_VARIANT_SOURCES:
                 # the ACPI captures of 2026-10-27 (acpi2: the one-data-disk captures' boot of that day),
-                # acpi3's zone-a boots of 2026-10-29 and acpi4's boots of 2026-12-11: each zone's date
+                # acpi3's zone-a boots of 2026-10-29 and acpi4's boots of 2026-12-11/12: each zone's date
                 # is checked below
                 assert observation["kind"] == "stock-capture"
                 variants.setdefault(record["subject"], []).append(observation)
@@ -1411,7 +1417,7 @@ def test_the_stock_records_name_each_log_with_its_kind_and_date():
     # each variant's observations are its boots, each of its one committed log: acpi2's one
     # us-central1-a boot of 2026-10-27 (Google's May build 53c558fe); acpi3's us-central1-c boots
     # of 2026-10-27 and one us-central1-a boot of 2026-10-29, all on Google's build 624ac419;
-    # acpi4's boots of 2026-12-11, all on Google's build 0ab78da0
+    # acpi4's boots of 2026-12-11 and 2026-12-12, all on Google's build 0ab78da0
     assert set(variants) == set(ACPI_VARIANT_SOURCES)
     for subject, observations in variants.items():
         log_name, _machine, _topology, variant, count, _base = ACPI_VARIANT_SOURCES[
@@ -1422,9 +1428,9 @@ def test_the_stock_records_name_each_log_with_its_kind_and_date():
             hashlib.sha256(_log(log_name)).hexdigest()
         }
         if variant == "acpi4":
-            # the 2026-12-11 boots, zone by zone
+            # the boots zone by zone, each zone's date (2026-12-11 unless ACPI4_LATER names it)
             expected = [
-                (zone, "2026-12-11")
+                (zone, ACPI4_LATER.get((subject, zone), "2026-12-11"))
                 for zone, boots in ACPI4_OBSERVATIONS[subject]
                 for _ in range(boots)
             ]

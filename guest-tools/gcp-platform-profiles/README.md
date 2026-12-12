@@ -71,8 +71,8 @@ true) accepts a provisional profile or era and records `provisional` in its pred
 production-posture build refuses it.
 
 Every committed profile and the era `gce-2026-10` are **stock-qualified**, except
-`tdx-c3-standard-22` (its record holds no stock capture), `tdx-c3-standard-4-acpi2-pd1` and
-`tdx-c3-standard-8-acpi4[-pd1]` (one zone each), which are **provisional**. The stock boots ran
+`tdx-c3-standard-22` (its record holds no stock capture) and `tdx-c3-standard-4-acpi2-pd1` (one
+zone), which are **provisional**. The stock boots ran
 Canonical's `ubuntu-2404-noble-amd64-v20260918` in
 us-central1-a, -b and -c (TDX shapes and SEV-SNP `n2d-standard-2`/`-4`) and, for the era's default `dbx`,
 `rocky-linux-10-v20260910`, a public image with no initial Secure Boot state. Every observation's raw log
@@ -148,8 +148,9 @@ development build records it as provisional.
 The committed variants are `tdx-c3-standard-{4,8}-acpi3`, `tdx-c3-standard-{4,8}-acpi3-pd1`,
 `tdx-c3-standard-{4,8}-acpi4`, `tdx-c3-standard-{4,8}-acpi4-pd1` and `tdx-c3-standard-4-acpi2-pd1`.
 `acpi2` has no profile without a data disk and none for c3-standard-8, so a VM on such a host fails
-closed. The two c3-standard-8 `acpi4` profiles have stock captures from one zone, us-central1-c, so
-they are provisional and a production build leaves them out. An image's firmware index must list a
+closed. The `acpi4` profiles have stock captures from us-central1-a and us-central1-c VMs (the
+c3-standard-8 ones from us-central1-c on 2026-12-11 and us-central1-a on 2026-12-12; Google's host
+registry lists every `acpi4` host under us-central1-c). An image's firmware index must list a
 variant's firmware build before its MRTD is admitted (`acpi3`: `624ac419…`, `acpi4`: `0ab78da0…`).
 
 ## Re-deriving a profile or the era

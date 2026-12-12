@@ -26,6 +26,15 @@
       "observed_uefi_sha384": "0ab78da00e5151d57f7c06be9f39c9f3bb6727fc91ff98db84c8436daf89b34b8046cff496954428fea880eecf9af9fa",
       "stock_image": "ubuntu-2404-noble-amd64-v20260918",
       "zone": "us-central1-c"
+    },
+    {
+      "date": "2026-12-12",
+      "image_initial_state": "set",
+      "kind": "stock-capture",
+      "log_sha256": "36f60570382d297510741b50703fb0b84a0f4df01d0d2ff8cbc9e03f09b6eae0",
+      "observed_uefi_sha384": "0ab78da00e5151d57f7c06be9f39c9f3bb6727fc91ff98db84c8436daf89b34b8046cff496954428fea880eecf9af9fa",
+      "stock_image": "ubuntu-2404-noble-amd64-v20260918",
+      "zone": "us-central1-a"
     }
   ],
   "schema": "chutes.gcp-platform-stock-qualification.v1",

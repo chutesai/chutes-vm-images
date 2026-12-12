@@ -992,8 +992,8 @@ def test_development_posture_records_provisional_and_the_tdx_rows():
     )
     assert prediction["schema"] == model.PREDICTION_SCHEMA
     # each subject's derived status, recorded as the profile tool derives it, the ACPI host
-    # variants included (acpi3: two zones, stock-qualified; acpi4: c3-standard-4 two zones,
-    # c3-standard-8 one zone, provisional)
+    # variants included (acpi3: two zones, stock-qualified; acpi4: c3-standard-4 and c3-standard-8,
+    # two zones each, stock-qualified)
     assert prediction["qualification"] == {
         "era": "stock-qualified",
         "profiles": {
@@ -1002,7 +1002,7 @@ def test_development_posture_records_provisional_and_the_tdx_rows():
             "tdx-c3-standard-4-acpi4": "stock-qualified",
             "tdx-c3-standard-8": "stock-qualified",
             "tdx-c3-standard-8-acpi3": "stock-qualified",
-            "tdx-c3-standard-8-acpi4": "provisional",
+            "tdx-c3-standard-8-acpi4": "stock-qualified",
         },
     }
     assert prediction["qualification"]["era"] == (
@@ -1044,8 +1044,8 @@ def test_development_posture_records_provisional_and_the_tdx_rows():
 
 def test_each_row_carries_its_acpi_variants_templates_beside_its_own(tmp_path):
     """A development build predicts one RTMR0 template per committed ACPI variant of the row's
-    machine type and topology; a production build keeps the stock-qualified ones (acpi3, and
-    c3-standard-4's acpi4) and leaves out the provisional ones (acpi2-pd1, c3-standard-8's acpi4)."""
+    machine type and topology; a production build keeps the stock-qualified ones (acpi3 and acpi4)
+    and leaves out the provisional one (acpi2-pd1)."""
     rows = [(4, "c3-standard-4"), (8, "c3-standard-8"), (4, "c3-standard-4", "pd1")]
     development = _predict("tdx", posture=DEVELOPMENT, rows=rows)
     variants = {
@@ -1063,7 +1063,7 @@ def test_each_row_carries_its_acpi_variants_templates_beside_its_own(tmp_path):
             "tdx-c3-standard-4-acpi4-pd1",
         ],
     }
-    provisional = {"tdx-c3-standard-4-acpi2-pd1", "tdx-c3-standard-8-acpi4"}
+    provisional = {"tdx-c3-standard-4-acpi2-pd1"}
     for row in development["rows"]:
         for item in row["rtmr0_alternatives"]:
             variant = tool.load_profile(
@@ -1085,8 +1085,7 @@ def test_each_row_carries_its_acpi_variants_templates_beside_its_own(tmp_path):
             assert development["inputs"]["profiles"][variant["profile_id"]] == (
                 tool.document_sha256(variant)
             )
-            # acpi3 and c3-standard-4's acpi4 two zones (stock-qualified), acpi2-pd1 and
-            # c3-standard-8's acpi4 one zone (provisional)
+            # acpi3 and acpi4 two zones (stock-qualified), acpi2-pd1 one zone (provisional)
             assert development["qualification"]["profiles"][variant["profile_id"]] == (
                 "provisional"
                 if variant["profile_id"] in provisional
@@ -1100,7 +1099,7 @@ def test_each_row_carries_its_acpi_variants_templates_beside_its_own(tmp_path):
         for row in production["rows"]
     } == {
         (4, None): ["tdx-c3-standard-4-acpi3", "tdx-c3-standard-4-acpi4"],
-        (8, None): ["tdx-c3-standard-8-acpi3"],
+        (8, None): ["tdx-c3-standard-8-acpi3", "tdx-c3-standard-8-acpi4"],
         (4, "pd1"): ["tdx-c3-standard-4-acpi3-pd1", "tdx-c3-standard-4-acpi4-pd1"],
     }
     assert set(production["inputs"]["profiles"]) == {
@@ -1112,6 +1111,7 @@ def test_each_row_carries_its_acpi_variants_templates_beside_its_own(tmp_path):
         "tdx-c3-standard-4-acpi3-pd1",
         "tdx-c3-standard-4-acpi4",
         "tdx-c3-standard-4-acpi4-pd1",
+        "tdx-c3-standard-8-acpi4",
     }
     assert set(production["qualification"]["profiles"].values()) == {"stock-qualified"}
     # the production rows are the development rows without their provisional alternatives
@@ -1186,8 +1186,7 @@ def test_pd1_rows_are_keyed_by_vcpus_and_topology_over_their_own_profiles():
     ]
     assert both["rows"][:2] == alone["rows"]
     assert both["events"] == alone["events"]
-    # the pd1 profiles and their stock-qualified ACPI variants (acpi2-pd1 and c3-standard-8's
-    # acpi4-pd1, provisional, are left out)
+    # the pd1 profiles and their stock-qualified ACPI variants (acpi2-pd1, provisional, is left out)
     assert both["inputs"]["profiles"] == {
         **alone["inputs"]["profiles"],
         **{
@@ -1200,6 +1199,7 @@ def test_pd1_rows_are_keyed_by_vcpus_and_topology_over_their_own_profiles():
                 "tdx-c3-standard-4-acpi3-pd1",
                 "tdx-c3-standard-8-acpi3-pd1",
                 "tdx-c3-standard-4-acpi4-pd1",
+                "tdx-c3-standard-8-acpi4-pd1",
             )
         },
     }

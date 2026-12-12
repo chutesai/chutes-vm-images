@@ -117,8 +117,8 @@ PREDICTOR_SHA256 = {
     "gcp_prediction.py": "59451e261b7b7e33fea38ddf858c5eecf33a5daa8874e2115b057b90d0730de9",
     "gcp-platform-profile.py": "90240b4f248f9268fd8587aacc450cc6ba4bcb5b613c393019d70815c9ba1e5b",
 }
-# The pd1 ACPI variants a production build leaves out: one zone each (provisional).
-PROVISIONAL_PD1_VARIANTS = {"tdx-c3-standard-4-acpi2-pd1", "tdx-c3-standard-8-acpi4-pd1"}
+# The pd1 ACPI variant a production build leaves out: one zone (provisional).
+PROVISIONAL_PD1_VARIANTS = {"tdx-c3-standard-4-acpi2-pd1"}
 # The fourth ACPI generation's pd1 variants (Google's build 0ab78da0; GCP-ACPI2-QUAL-20261211),
 # committed after the recorded pd1 rows (d0t-9a874287-pd1-rows.json): each pd1 row's predicted
 # alternatives are the recorded ones with these inserted after the row's acpi3-pd1.
@@ -141,9 +141,9 @@ def _without_acpi4(rows):
 
 # The GCP provenance prediction fixtures, pinned the same way.
 FIXTURE_SHA256 = {
-    "gcp_predicted_provenance_tdx_v1.json": "f5eae013ef77547dea703f0586c2c4e1a0a391924ae036cff2ba0078b70e3b7b",
+    "gcp_predicted_provenance_tdx_v1.json": "a4397cf6cfcda52e379ddbef96a07d170b029c35e0ab2bd5c04c8053a25805d9",
     "gcp_predicted_provenance_snp_v1.json": "4608f3c8c160f238fd6d6e7e07c2e46baddd9dd885038e9bf5332b5a34e192a1",
-    "gcp_predicted_provenance_tdx_pd1_v1.json": "844cc7f96053ad29e026a3f89d37d6bcfff35d7465a13ebcd2f1baa58b2ecc07",
+    "gcp_predicted_provenance_tdx_pd1_v1.json": "eacada219cbb09905e96a6d2a9adf4342d33b29900dabfcc1d1ed1b8e9e5479f",
 }
 
 
@@ -478,8 +478,8 @@ def test_a_gcp_tdx_stage0_predicts_the_owner_vms_pd1_rows_only(
     assert prediction["secure_boot"] is False  # the TDX class posture
     assert prediction["posture"]["build_identity_kind"] == "owner-vm-stage0"
     # The ACPI host variants: a development stage 0 records each pd1 row's variants as exact RTMR0
-    # alternatives (acpi3-pd1 and c3-standard-4's acpi4-pd1 stock-qualified, acpi2-pd1 and
-    # c3-standard-8's acpi4-pd1 provisional); a production one leaves every variant that is not
+    # alternatives (acpi3-pd1 and acpi4-pd1 stock-qualified, acpi2-pd1 provisional); a production
+    # one leaves every variant that is not
     # stock-qualified out; then the pd1-detached boot-order variant of each that has one (acpi3's).
     assert [
         [alt["rtmr0_template"]["profile_id"] for alt in row["rtmr0_alternatives"]]
@@ -523,9 +523,9 @@ def test_a_gcp_tdx_stage0_predicts_the_owner_vms_pd1_rows_only(
     assert [row["rtmr0_reference"] for row in production["rows"]] == [
         row["rtmr0_reference"] for row in prediction["rows"]
     ]
-    # the production rows keep the stock-qualified acpi3-pd1 and c3-standard-4 acpi4-pd1 alternatives
-    # (and the stock-qualified pd1-detached ones), exactly the development ones, and leave out the
-    # provisional acpi2-pd1 and c3-standard-8 acpi4-pd1
+    # the production rows keep the stock-qualified acpi3-pd1 and acpi4-pd1 alternatives (and the
+    # stock-qualified pd1-detached ones), exactly the development ones, and leave out the
+    # provisional acpi2-pd1
     assert [
         [alt["rtmr0_template"]["profile_id"] for alt in row["rtmr0_alternatives"]]
         for row in production["rows"]
@@ -535,7 +535,11 @@ def test_a_gcp_tdx_stage0_predicts_the_owner_vms_pd1_rows_only(
             "tdx-c3-standard-4-acpi4-pd1",
             "tdx-c3-standard-4-acpi3-pd1-detached",
         ],
-        ["tdx-c3-standard-8-acpi3-pd1", "tdx-c3-standard-8-acpi3-pd1-detached"],
+        [
+            "tdx-c3-standard-8-acpi3-pd1",
+            "tdx-c3-standard-8-acpi4-pd1",
+            "tdx-c3-standard-8-acpi3-pd1-detached",
+        ],
     ]
     assert [row["rtmr0_alternatives"] for row in production["rows"]] == [
         [
@@ -846,14 +850,14 @@ def test_a_production_build_needs_stock_qualified_pd2_profiles(tmp_path):
         assert production["qualification"]["profiles"][
             f"tdx-c3-standard-{vcpus}-acpi3-pd2"
         ] == ("stock-qualified")
-    # the pd1 rows in production: acpi2-pd1 and c3-standard-8's acpi4-pd1 (provisional) are left out
+    # the pd1 rows in production: acpi2-pd1 (provisional) is left out
     assert [
         [alt["rtmr0_template"]["profile_id"] for alt in row["rtmr0_alternatives"]]
         for row in production["rows"]
         if row["topology"] == "pd1"
     ] == [
         ["tdx-c3-standard-4-acpi3-pd1", "tdx-c3-standard-4-acpi4-pd1"],
-        ["tdx-c3-standard-8-acpi3-pd1"],
+        ["tdx-c3-standard-8-acpi3-pd1", "tdx-c3-standard-8-acpi4-pd1"],
     ]
     # one zone each (provisional): production refuses, development records provisional
     root = tmp_path / "profiles"
@@ -1013,7 +1017,7 @@ def test_rows_carry_the_boot_order_variants_at_their_observed_values(posture):
     rows = {(row["vcpus"], row["topology"]): row for row in prediction["rows"]}
     draft = json.loads((PD2_FIXTURES / "a4-templates.json").read_text())
     acpi2 = ["tdx-c3-standard-4-acpi2-pd1"] if posture == "development" else []
-    acpi4_8 = ["tdx-c3-standard-8-acpi4-pd1"] if posture == "development" else []
+    acpi4_8 = ["tdx-c3-standard-8-acpi4-pd1"]   # stock-qualified (2026-12-12): both postures
     assert _ids(rows[(4, "pd1")]) == acpi2 + [
         "tdx-c3-standard-4-acpi3-pd1",
         "tdx-c3-standard-4-acpi4-pd1",
@@ -1096,7 +1100,7 @@ def test_production_leaves_out_a_boot_order_variant_that_is_not_stock_qualified(
     rows = {(row["vcpus"], row["topology"]): row for row in production["rows"]}
     assert "rtmr0_alternatives" not in rows[(4, "pd2")]
     assert _ids(rows[(8, "pd2")]) == ["tdx-c3-standard-8-acpi3-pd2-attached"]
-    assert _ids(rows[(8, "pd1")]) == ["tdx-c3-standard-8-acpi3-pd1"]
+    assert _ids(rows[(8, "pd1")]) == ["tdx-c3-standard-8-acpi3-pd1", "tdx-c3-standard-8-acpi4-pd1"]
     assert _ids(rows[(4, "pd1")]) == [
         "tdx-c3-standard-4-acpi3-pd1",
         "tdx-c3-standard-4-acpi4-pd1",
@@ -1201,7 +1205,7 @@ def test_every_rows_alternatives_pass_the_clients_rule(posture):
     prediction = _owner_predict(posture=posture)
     assert [_client_rule_problems(row) for row in prediction["rows"]] == [[]] * 4
     assert sum(len(_ids(row)) for row in prediction["rows"]) == (
-        9 if posture == "development" else 7
+        9 if posture == "development" else 8
     )
 
 

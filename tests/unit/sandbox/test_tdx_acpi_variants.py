@@ -15,8 +15,8 @@ create (``8=c3-standard-8:pd1``), predicted over ``tdx-c3-standard-8-pd1`` with 
 
 Hosts on Google's build 0ab78da0 serve a fourth ACPI generation (GCP-ACPI2-QUAL-20261211):
 ``tdx-c3-standard-4-acpi4`` is stock-qualified (us-central1-a and -c), so the sandbox row also
-carries it; ``tdx-c3-standard-8-acpi4-pd1`` has boots in one zone only and stays provisional, so a
-production build leaves it out of the shared row.
+carries it; ``tdx-c3-standard-8-acpi4-pd1`` is stock-qualified too (us-central1-c boots of 2026-12-11,
+a us-central1-a boot of 2026-12-12), so the shared row carries it beside acpi3-pd1.
 """
 
 from __future__ import annotations
@@ -178,7 +178,7 @@ def test_the_sandbox_builds_its_isolated_and_shared_rows_by_inventory_and_by_bui
 def test_the_shared_rows_profiles_are_stock_qualified_from_two_zones():
     """No new qualification for the shared TDX pin: the pd1 profile by stock captures in
     us-central1-a and us-central1-b, its ACPI host variant in us-central1-c and us-central1-a;
-    c3-standard-8's pd1 ACPI variants are acpi3 and the provisional acpi4."""
+    c3-standard-8's pd1 ACPI variants are acpi3 and acpi4, both stock-qualified."""
     statuses, errors = tool.verify(PROFILES_ROOT, PROFILE_LOGS)
     assert errors == []
     by_subject = {item["subject"]: item for item in statuses}
@@ -199,7 +199,7 @@ def test_the_shared_rows_profiles_are_stock_qualified_from_two_zones():
         ACPI3_PD1,
         ACPI4_PD1,
     ]
-    assert tool.qualification(PROFILES_ROOT, ACPI4_PD1)["status"] == "provisional"
+    assert tool.qualification(PROFILES_ROOT, ACPI4_PD1)["status"] == "stock-qualified"
 
 
 def test_the_acpi3_profile_of_the_sandbox_shape_derives_stock_qualified_from_two_zones(
@@ -240,10 +240,9 @@ def test_a_production_prediction_of_the_sandbox_row_lists_the_acpi3_template():
     row, shared = production["rows"]
     assert "topology" not in row and shared["topology"] == "pd1"
     assert _variant_ids(row) == [ACPI3, ACPI4]
-    # the shared row: its RTMR0 over the pd1 profile, with the acpi3-pd1 alternative (acpi4-pd1
-    # is provisional)
+    # the shared row: its RTMR0 over the pd1 profile, with the acpi3-pd1 and acpi4-pd1 alternatives
     assert shared["rtmr0_template"]["profile_id"] == PD1
-    assert _variant_ids(shared) == [ACPI3_PD1]
+    assert _variant_ids(shared) == [ACPI3_PD1, ACPI4_PD1]
     assert shared["rtmr0_reference"] != row["rtmr0_reference"]
     for register in ("rtmr1", "rtmr2", "rtmr3"):
         assert shared[register] == row[register]
@@ -253,6 +252,7 @@ def test_a_production_prediction_of_the_sandbox_row_lists_the_acpi3_template():
         ACPI4,
         PD1,
         ACPI3_PD1,
+        ACPI4_PD1,
     }
     assert set(production["qualification"]["profiles"].values()) == {"stock-qualified"}
     base = tool.load_profile(PROFILES_ROOT, "tdx-c3-standard-4")
@@ -285,16 +285,11 @@ def test_a_production_prediction_of_the_sandbox_row_lists_the_acpi3_template():
         template, CFV_MAY
     )
     assert alternative["rtmr0_reference"] != row["rtmr0_reference"]
-    # a development build of the same rows carries the same alternatives and, on the shared
-    # row, the provisional acpi4-pd1 after them (no other one-disk variant of c3-standard-4, no
-    # other pd1 variant of c3-standard-8)
+    # a development build of the same rows carries the same alternatives (no other one-disk
+    # variant of c3-standard-4, no other pd1 variant of c3-standard-8)
     development = _predict(dev_identity=True)
-    assert development["rows"][0] == production["rows"][0]
+    assert development["rows"] == production["rows"]
     assert _variant_ids(development["rows"][1]) == [ACPI3_PD1, ACPI4_PD1]
-    assert {
-        **development["rows"][1],
-        "rtmr0_alternatives": development["rows"][1]["rtmr0_alternatives"][:1],
-    } == production["rows"][1]
 
 
 def test_the_production_provenance_of_the_sandbox_row_signs_the_acpi3_alternative(
@@ -363,7 +358,7 @@ def test_one_sandbox_tdx_provenance_signs_both_shapes_and_their_acpi3_alternativ
     ] == [ACPI3, ACPI4]
     assert [
         item["profile_id"] for item in shared["values"]["gcp_rtmr0_alternatives"]
-    ] == [ACPI3_PD1]
+    ] == [ACPI3_PD1, ACPI4_PD1]
     assert shared["values"]["gcp_rtmr0_alternatives"] == [
         item["rtmr0_template"] for item in prediction["rows"][1]["rtmr0_alternatives"]
     ]
