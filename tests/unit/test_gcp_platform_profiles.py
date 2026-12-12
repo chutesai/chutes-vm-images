@@ -136,8 +136,13 @@ BOOT_ORDER_VARIANT_LOGS = {
     "a4-tdx8-pd2-attached.ccel": "13639328ff258d02806cc1f2502108152bcf06ea5de6c1c06d94a8518f659b9c",
     "a4-tdx4-pd1-detached.ccel": "1b3762f1282bb0a4164c4259497ed12e35957b1aecf3355db0706f2f28811970",
     "a4-tdx8-pd1-detached.ccel": "6294183251618a390f9ab9cb0ca4a09615fe94159f9e1f420d8a3fd7fbc4519a",
+    # acpi4 hosts (Google's build 0ab78da0), 2026-12-12: us-central1-c and us-east1-c, each boot's CCEL byte-identical
+    "ovml-tdx4-acpi4-pd1-detached.ccel": "08237f4ec05da43492a202e54aa608d955711e34fd22996f4a34d0026a3b7a56",
+    "ovml-tdx8-acpi4-pd1-detached.ccel": "e8cd91e3050150a9839b8fd1ebd3010e833a101532bf093422758d392c3eacf0",
 }
 # boot-order variant -> (log, machine type, layout, its create-time source profile, observations)
+# (its ACPI generation is its profile id's: acpi3 on Google's build 624ac419, boots of 2026-11-01; acpi4 on 0ab78da0, 2026-12-12)
+BOOT_ORDER_VARIANT_DATES = {"acpi3": "2026-11-01", "acpi4": "2026-12-12"}
 BOOT_ORDER_VARIANT_SOURCES = {
     "tdx-c3-standard-4-acpi3-pd2-attached": (
         "a4-tdx4-pd2-attached.ccel",
@@ -167,7 +172,28 @@ BOOT_ORDER_VARIANT_SOURCES = {
         "tdx-c3-standard-8-acpi3-pd1",
         [("us-central1-a",), ("us-central1-c",)],
     ),
+    "tdx-c3-standard-4-acpi4-pd1-detached": (
+        "ovml-tdx4-acpi4-pd1-detached.ccel",
+        "c3-standard-4",
+        "pd1-detached",
+        "tdx-c3-standard-4-acpi4-pd1",
+        [("us-central1-c",)] * 2 + [("us-east1-c",)] * 2,
+    ),
+    "tdx-c3-standard-8-acpi4-pd1-detached": (
+        "ovml-tdx8-acpi4-pd1-detached.ccel",
+        "c3-standard-8",
+        "pd1-detached",
+        "tdx-c3-standard-8-acpi4-pd1",
+        [("us-central1-c",)] * 2 + [("us-east1-c",)] * 2,
+    ),
 }
+
+
+def _acpi_generation(profile_id):
+    """acpi<n> of tdx-<machine>-acpi<n>-<layout>."""
+    return next(part for part in profile_id.split("-") if part.startswith("acpi"))
+
+
 # variant profile -> (log, machine type, topology, variant, observations, base profile)
 ACPI_VARIANT_SOURCES = {
     "tdx-c3-standard-4-acpi2-pd1": (
@@ -835,7 +861,7 @@ def test_capture_reproduces_each_boot_order_variant_byte_for_byte(tmp_path, prof
     out = tmp_path / "profile.json"
     arguments = ["capture", "profile", "--log", str(FIXTURES / log_name)]
     arguments += ["--machine-type", machine_type, "--era", ERA, "--topology", layout]
-    arguments += ["--acpi-variant", "acpi3", "--out", str(out)]
+    arguments += ["--acpi-variant", _acpi_generation(profile_id), "--out", str(out)]
     assert gpp.main(arguments) == 0
     assert (
         out.read_bytes()
@@ -852,7 +878,7 @@ def test_a_boot_order_variant_is_its_create_time_profile_but_for_bootorder(profi
     source = gpp.load_profile(PROFILES_ROOT, source_id)
     variant = gpp.load_profile(PROFILES_ROOT, profile_id)
     gpp.check_boot_order_variant(source, variant)
-    assert variant["topology"] == layout and variant["acpi_variant"] == "acpi3"
+    assert variant["topology"] == layout and variant["acpi_variant"] == _acpi_generation(profile_id)
     if layout == "pd2-attached":
         assert set(variant) - set(source) == {"boot0004"}
         assert set(source) - set(variant) == {"boot0003"}
@@ -862,14 +888,11 @@ def test_a_boot_order_variant_is_its_create_time_profile_but_for_bootorder(profi
         assert set(variant) == set(source)
         assert gpp.BOOT_ORDERS[layout] == (4, 1, 2, 0)
     # a variant of another source, a changed option or another ACPI generation is refused
-    other = gpp.load_profile(
-        PROFILES_ROOT,
-        (
-            source_id.replace("acpi3-pd2", "acpi3-pd1").replace("pd1", "pd2")
-            if layout == "pd1-detached"
-            else source_id.replace("pd2", "pd1")
-        ),
-    )
+    # (acpi4 has no committed pd2 profile: its pd1-detached variant is checked against the boot-disk-only profile)
+    other_id = source_id.replace("pd1", "pd2") if layout == "pd1-detached" else source_id.replace("pd2", "pd1")
+    if not (PROFILES_ROOT / "profiles" / f"{other_id}.json").is_file():
+        other_id = source_id.rsplit("-pd1", 1)[0]
+    other = gpp.load_profile(PROFILES_ROOT, other_id)
     with pytest.raises(gpp.ProfileError, match="no boot-order variant"):
         gpp.check_boot_order_variant(other, variant)
     with pytest.raises(gpp.ProfileError, match="no boot-order variant"):
@@ -1373,9 +1396,10 @@ def test_the_stock_records_name_each_log_with_its_kind_and_date():
                 assert observation["date"] == "2026-10-03"
                 seen.add(observation["log_sha256"])
             elif record["subject"] in BOOT_ORDER_VARIANT_SOURCES:
-                # the boot-order variants' stock boots of 2026-11-01 in zones a and c
+                # the boot-order variants' stock boots: acpi3's of 2026-11-01 in zones a and c, acpi4's of
+                # 2026-12-12 in us-central1-c and us-east1-c
                 assert observation["kind"] == "stock-capture"
-                assert observation["date"] == "2026-11-01"
+                assert observation["date"] == BOOT_ORDER_VARIANT_DATES[_acpi_generation(record["subject"])]
                 boot_order.setdefault(record["subject"], []).append(observation)
             elif record["subject"] in PD2_PROFILE_SOURCES:
                 # the us-central1-a stock boot per shape (2026-10-31) and the us-central1-c one
@@ -1411,8 +1435,8 @@ def test_the_stock_records_name_each_log_with_its_kind_and_date():
         assert {item["log_sha256"] for item in observations} == {
             hashlib.sha256(_log(log_name)).hexdigest()
         }
-        assert {item["observed_uefi_sha384"][:8] for item in observations} == {
-            "624ac419"
+        assert {item["observed_uefi_sha384"][:16] for item in observations} == {
+            ACPI_VARIANT_FIRMWARE[_acpi_generation(subject)]
         }
     # each variant's observations are its boots, each of its one committed log: acpi2's one
     # us-central1-a boot of 2026-10-27 (Google's May build 53c558fe); acpi3's us-central1-c boots

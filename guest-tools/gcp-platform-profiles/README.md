@@ -108,8 +108,10 @@ bytes (and so its digest), so only `BootOrder` differs from the create-time layo
 | `pd1-detached` | created `pd2`, the volume detached, booted without it | `0004,0001,0002,0000` | `boot0002` |
 
 The four layouts are closed: re-attaching after a detach gives `pd2` again, detaching an attached-later
-volume gives `pd1`. The boot-order variants are profiled for the `acpi3` hosts only
-(`tdx-c3-standard-{4,8}-acpi3-{pd2-attached,pd1-detached}`); other hosts fail closed with these layouts.
+volume gives `pd1`. The boot-order variants are profiled for the `acpi3` hosts
+(`tdx-c3-standard-{4,8}-acpi3-{pd2-attached,pd1-detached}`) and, for `pd1-detached`, the `acpi4` hosts
+(`tdx-c3-standard-{4,8}-acpi4-pd1-detached`, stock boots of 2026-12-12 in us-central1-c and us-east1-c on
+Google's build 0ab78da0); other hosts fail closed with these layouts.
 An owner VM's stage-0 prediction carries each as an RTMR0 alternative (a `pd2` row's `pd2-attached`, a
 `pd1` row's `pd1-detached` beside the ACPI alternative it varies). A base profile's boot-order variant is
 refused, `gcp-predict-measurements.py` itself never predicts one, and a production posture leaves out any

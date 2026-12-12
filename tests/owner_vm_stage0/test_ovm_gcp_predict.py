@@ -480,7 +480,8 @@ def test_a_gcp_tdx_stage0_predicts_the_owner_vms_pd1_rows_only(
     # The ACPI host variants: a development stage 0 records each pd1 row's variants as exact RTMR0
     # alternatives (acpi3-pd1 and acpi4-pd1 stock-qualified, acpi2-pd1 provisional); a production
     # one leaves every variant that is not
-    # stock-qualified out; then the pd1-detached boot-order variant of each that has one (acpi3's).
+    # stock-qualified out; then the pd1-detached boot-order variant of each that has one (acpi3's and, since
+    # 2026-12-12, acpi4's).
     assert [
         [alt["rtmr0_template"]["profile_id"] for alt in row["rtmr0_alternatives"]]
         for row in prediction["rows"]
@@ -490,11 +491,13 @@ def test_a_gcp_tdx_stage0_predicts_the_owner_vms_pd1_rows_only(
             "tdx-c3-standard-4-acpi3-pd1",
             "tdx-c3-standard-4-acpi4-pd1",
             "tdx-c3-standard-4-acpi3-pd1-detached",
+            "tdx-c3-standard-4-acpi4-pd1-detached",
         ],
         [
             "tdx-c3-standard-8-acpi3-pd1",
             "tdx-c3-standard-8-acpi4-pd1",
             "tdx-c3-standard-8-acpi3-pd1-detached",
+            "tdx-c3-standard-8-acpi4-pd1-detached",
         ],
     ]
     assert all(
@@ -534,11 +537,13 @@ def test_a_gcp_tdx_stage0_predicts_the_owner_vms_pd1_rows_only(
             "tdx-c3-standard-4-acpi3-pd1",
             "tdx-c3-standard-4-acpi4-pd1",
             "tdx-c3-standard-4-acpi3-pd1-detached",
+            "tdx-c3-standard-4-acpi4-pd1-detached",
         ],
         [
             "tdx-c3-standard-8-acpi3-pd1",
             "tdx-c3-standard-8-acpi4-pd1",
             "tdx-c3-standard-8-acpi3-pd1-detached",
+            "tdx-c3-standard-8-acpi4-pd1-detached",
         ],
     ]
     assert [row["rtmr0_alternatives"] for row in production["rows"]] == [
@@ -1022,12 +1027,18 @@ def test_rows_carry_the_boot_order_variants_at_their_observed_values(posture):
         "tdx-c3-standard-4-acpi3-pd1",
         "tdx-c3-standard-4-acpi4-pd1",
         "tdx-c3-standard-4-acpi3-pd1-detached",
+        "tdx-c3-standard-4-acpi4-pd1-detached",
     ]
     assert _ids(rows[(8, "pd1")]) == [
         "tdx-c3-standard-8-acpi3-pd1",
         *acpi4_8,
         "tdx-c3-standard-8-acpi3-pd1-detached",
+        "tdx-c3-standard-8-acpi4-pd1-detached",
     ]
+    # the acpi4 pd1-detached variants (2026-12-12): stock-qualified (us-central1-c and us-east1-c), so both postures
+    # sign them; no stage-0 VM has booted them yet, so they carry no observed value here
+    for profile_id in ("tdx-c3-standard-4-acpi4-pd1-detached", "tdx-c3-standard-8-acpi4-pd1-detached"):
+        assert prediction["qualification"]["profiles"][profile_id] == "stock-qualified"
     assert _ids(rows[(4, "pd2")]) == ["tdx-c3-standard-4-acpi3-pd2-attached"]
     assert _ids(rows[(8, "pd2")]) == ["tdx-c3-standard-8-acpi3-pd2-attached"]
     seen = {}
@@ -1100,11 +1111,17 @@ def test_production_leaves_out_a_boot_order_variant_that_is_not_stock_qualified(
     rows = {(row["vcpus"], row["topology"]): row for row in production["rows"]}
     assert "rtmr0_alternatives" not in rows[(4, "pd2")]
     assert _ids(rows[(8, "pd2")]) == ["tdx-c3-standard-8-acpi3-pd2-attached"]
-    assert _ids(rows[(8, "pd1")]) == ["tdx-c3-standard-8-acpi3-pd1", "tdx-c3-standard-8-acpi4-pd1"]
+    # (the acpi4 pd1-detached variants keep their two zones: still signed)
+    assert _ids(rows[(8, "pd1")]) == [
+        "tdx-c3-standard-8-acpi3-pd1",
+        "tdx-c3-standard-8-acpi4-pd1",
+        "tdx-c3-standard-8-acpi4-pd1-detached",
+    ]
     assert _ids(rows[(4, "pd1")]) == [
         "tdx-c3-standard-4-acpi3-pd1",
         "tdx-c3-standard-4-acpi4-pd1",
         "tdx-c3-standard-4-acpi3-pd1-detached",
+        "tdx-c3-standard-4-acpi4-pd1-detached",
     ]
     assert (
         "tdx-c3-standard-4-acpi3-pd2-attached"
@@ -1146,9 +1163,9 @@ def test_every_template_of_a_machine_type_is_distinct():
         for t in [row["rtmr0_template"]]
         + [alt["rtmr0_template"] for alt in row.get("rtmr0_alternatives", [])]
     ]
-    # c3-4 pd1: base, acpi2, acpi3, acpi4, acpi3-detached; c3-8 pd1: base, acpi3, acpi4,
-    # acpi3-detached; each pd2 row: acpi3-pd2 and acpi3-pd2-attached
-    assert len(keys) == len(set(keys)) == 5 + 4 + 2 + 2
+    # c3-4 pd1: base, acpi2, acpi3, acpi4, acpi3-detached, acpi4-detached; c3-8 pd1: base, acpi3, acpi4,
+    # acpi3-detached, acpi4-detached; each pd2 row: acpi3-pd2 and acpi3-pd2-attached
+    assert len(keys) == len(set(keys)) == 6 + 5 + 2 + 2
     rows = json.loads(json.dumps(prediction["rows"]))
     rows[2]["rtmr0_alternatives"].append(
         {"rtmr0_template": dict(rows[0]["rtmr0_alternatives"][1]["rtmr0_template"])}
@@ -1205,7 +1222,7 @@ def test_every_rows_alternatives_pass_the_clients_rule(posture):
     prediction = _owner_predict(posture=posture)
     assert [_client_rule_problems(row) for row in prediction["rows"]] == [[]] * 4
     assert sum(len(_ids(row)) for row in prediction["rows"]) == (
-        9 if posture == "development" else 8
+        11 if posture == "development" else 10
     )
 
 
