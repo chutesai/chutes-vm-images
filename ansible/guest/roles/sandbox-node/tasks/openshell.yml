@@ -12,7 +12,7 @@
       - (gcp_prediction_rows | first) == '4=c3-standard-4'
       - (chutes_ingress_slot_tcp | default('')) == ''
       - sandbox_openshell_denied_names | difference(sandbox_platform_endpoint_names) | length == 0
-      # The variant takes its own release label (e.g. 1.25.2-os1), so none of its measurement
+      # The variant takes its own release label (e.g. 1.25.3-os1), so none of its measurement
       # names equals the standard image's. Its inventory sets the label on the build host
       # (localhost), which this play on the build VM reads.
       - (hostvars['localhost'].vm_version | string) is search('-os[0-9]+$')

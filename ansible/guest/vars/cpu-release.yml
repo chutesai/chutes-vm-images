@@ -17,7 +17,7 @@ podman_amd64_deb_sha256: "bc8fbe3c31f0904550a9e6cb32363643fd34ad9b78553fda233b50
 # ansible/guest/VERSION (cpu-<VERSION>.json). The sandbox class (inventories with sandbox_node) has
 # its own release label, sandbox_release, and the lock of that label; its inventories set vm_version
 # to it (the OpenShell variant's with an -os<N> suffix).
-sandbox_release: "1.25.2"
+sandbox_release: "1.25.3"
 cpu_build_inputs_lock_path: "{{ playbook_dir }}/../../../guest-tools/build-inputs/cpu-{{ sandbox_release if (sandbox_node | default(false) | bool) else (lookup('ansible.builtin.file', playbook_dir ~ '/../VERSION') | trim) }}.json"
 # run-vm grows the base cloud image by this much (about 5.5 GiB of sealed root content plus room for
 # the build). The dm-verity role fails a build with less than 2 GiB free after its last install.

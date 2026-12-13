@@ -100,7 +100,7 @@ With the committed locks:
 
 Release labels: the CPU-family images carry `ansible/guest/VERSION` (1.22.5) unless their inventory
 sets one; the site inventories set `1.14.0+vms13`. The GPU guest is the 1.14.0 line, the sandbox
-class carries `sandbox_release` (1.25.2) and a stage 0 its `owner_vm_stage0_release` (`s0-...`).
+class carries `sandbox_release` (1.25.3) and a stage 0 its `owner_vm_stage0_release` (`s0-...`).
 
 The site's managed images carry no guest login (no account with passwordless sudo on the guest's
 own sshd), and its chute guests keep their container scratch's integrity tags in guest memory. Any

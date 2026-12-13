@@ -298,7 +298,7 @@ def test_the_shared_shape_images_take_a_new_release_label():
     version = yaml.safe_load((GUEST / "vars/cpu-release.yml").read_text("utf-8"))[
         "sandbox_release"
     ]
-    assert version == "1.25.2"
+    assert version == "1.25.3"
     step1 = json.loads((REPO / "tests/fixtures/sandbox_pin_set_v2.json").read_bytes())
     step1_names = {
         pin["measurement_name"]
@@ -314,10 +314,10 @@ def test_the_shared_shape_images_take_a_new_release_label():
         )
     }
     assert new == {
-        "cpu-gcp-tdx-1.25.2-4vcpu",
-        "cpu-gcp-tdx-1.25.2-8vcpu-pd1",
-        "cpu-gcp-snp-milan-1.25.2-4vcpu",
-        "cpu-gcp-snp-milan-1.25.2-32vcpu",
+        "cpu-gcp-tdx-1.25.3-4vcpu",
+        "cpu-gcp-tdx-1.25.3-8vcpu-pd1",
+        "cpu-gcp-snp-milan-1.25.3-4vcpu",
+        "cpu-gcp-snp-milan-1.25.3-32vcpu",
     }
     assert not step1_names & new
     m5a_names = {
