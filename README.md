@@ -98,7 +98,7 @@ With the committed locks:
 | CPU BYOVM, bare-metal TDX and SEV-SNP | `inventory.cpu.yml`, `inventory.snp.yml` with `playbooks/cpu-byovm.yml` | Built by its owner from their application and inputs. The SEV-SNP build stops at its launch measurement unless it passes `-e snp_measure_tool_lock=<declared lock>` |
 | GPU BYOVM, bare-metal TDX | `inventory.tdx-vms-gpu.yml` through `gpu-artifact-workflow.py build --owner-vm` | Built by its owner from their application and inputs |
 
-Release labels: the CPU-family images carry `ansible/guest/VERSION` (1.22.5) unless their inventory
+Release labels: the CPU-family images carry `ansible/guest/VERSION` (1.22.6) unless their inventory
 sets one; the site inventories set `1.14.0+vms13`. The GPU guest is the 1.14.0 line, the sandbox
 class carries `sandbox_release` (1.25.3) and a stage 0 its `owner_vm_stage0_release` (`s0-...`).
 

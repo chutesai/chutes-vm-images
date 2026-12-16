@@ -6,6 +6,19 @@
     name: attestation-service
     state: stopped
 
+# Starting the service during the build runs attestation-service-init, whose setup-tls-certs.sh
+# mounts the per-boot certificate tmpfs on the directory. Stop the init unit and unmount the tmpfs
+# (its key goes with it) before the removal, which otherwise fails with "Device or resource busy".
+- name: Stop attestation service init
+  ansible.builtin.systemd:
+    name: attestation-service-init
+    state: stopped
+
+- name: Unmount the per-boot certificate tmpfs
+  ansible.posix.mount:
+    path: /etc/attestation-service/certs
+    state: unmounted
+
 - name: Remove temporary certificates
   ansible.builtin.file:
     path: /etc/attestation-service/certs

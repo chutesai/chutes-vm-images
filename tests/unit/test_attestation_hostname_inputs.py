@@ -289,3 +289,29 @@ def test_no_image_carries_a_certificate_setting_or_key_material():
     assert all("rescue" not in task and "block" not in task for task in scrub)
     seal = (roles / "dm-verity/tasks/main.yml").read_text()
     assert '[ -n "$(find "$root/etc/attestation-service/certs" -mindepth 1 -print -quit)" ]' in seal
+
+
+def test_the_build_scrub_unmounts_the_certificate_tmpfs_before_removing_the_directory():
+    """A build that starts the service runs the init unit, which mounts the certificate tmpfs: the
+    scrub stops both units and unmounts the tmpfs before it removes the directory."""
+    scrub = yaml.safe_load(
+        (_ROLE.parent / "cleanup-orchestration/tasks/cleanup-attestation-service.yml").read_text()
+    )
+    steps = []
+    for task in scrub:
+        if "ansible.builtin.systemd" in task:
+            steps.append(("stop", task["ansible.builtin.systemd"]["name"]))
+            assert task["ansible.builtin.systemd"]["state"] == "stopped"
+        elif "ansible.posix.mount" in task:
+            steps.append(("unmount", task["ansible.posix.mount"]["path"]))
+            assert task["ansible.posix.mount"]["state"] == "unmounted"
+        elif "ansible.builtin.file" in task:
+            steps.append(("remove", task["ansible.builtin.file"]["path"]))
+            assert task["ansible.builtin.file"]["state"] == "absent"
+    assert steps == [
+        ("stop", "attestation-service"),
+        ("stop", "attestation-service-init"),
+        ("unmount", "/etc/attestation-service/certs"),
+        ("remove", "/etc/attestation-service/certs"),
+    ]
+    assert 'CERT_DIR="/etc/attestation-service/certs"' in _SCRIPT.read_text()
