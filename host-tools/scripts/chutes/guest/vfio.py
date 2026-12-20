@@ -2,6 +2,7 @@
 
 import concurrent.futures
 import os
+import re
 import subprocess
 import time
 
@@ -145,8 +146,19 @@ def has_stale_vfio_devices(devices: list[str]) -> bool:
     return any(_get_bound_driver(bdf) == "vfio-pci" for bdf in devices)
 
 
-def _d_state_pci_tasks() -> list[str]:
-    """Return cmdlines of D-state vfio unbind or nvidia-gpu-tools tasks."""
+# The unbind writer ``_sysfs_write`` starts (``sudo bash -c "echo <bdf> > .../unbind"``).
+_VFIO_UNBIND_WRITER = re.compile(
+    r"(?:^|\s)-c echo \S+ > /sys/bus/pci/drivers/vfio-pci/unbind$"
+)
+
+
+def in_flight_pci_tasks() -> list[str]:
+    """Return cmdlines of unfinished vfio-pci unbinds and D-state nvidia-gpu-tools tasks.
+
+    An unbind writer counts in any state but a zombie: ``vfio_pci_remove`` waits for the
+    device's last user in an interruptible sleep (state S) while it holds the device lock, and
+    the device's ``driver`` link is already gone by then, so only the writer shows it.
+    """
     try:
         result = subprocess.run(
             ["ps", "-eo", "stat,args"],
@@ -160,23 +172,24 @@ def _d_state_pci_tasks() -> list[str]:
         return []
     tasks: list[str] = []
     for line in result.stdout.splitlines():
-        if not line.startswith("D"):
-            continue
-        if "nvidia-gpu-tools" in line or "vfio-pci/unbind" in line:
+        stat, _, args = line.strip().partition(" ")
+        if _VFIO_UNBIND_WRITER.search(args.strip()) and not stat.startswith("Z"):
+            tasks.append(line.strip())
+        elif stat.startswith("D") and "nvidia-gpu-tools" in args:
             tasks.append(line.strip())
     return tasks
 
 
 def pci_operations_wedged() -> bool:
-    """Return True if PCI sysfs or nvidia-gpu-tools ops are stuck in D state.
+    """Return True if a vfio-pci unbind is unfinished or nvidia-gpu-tools is stuck in D state.
 
-    Further SBR or CC-mode commands then hang too until the host reboots.
+    An SBR or CC-mode command on such a device blocks behind its device lock.
     """
-    return bool(_d_state_pci_tasks())
+    return bool(in_flight_pci_tasks())
 
 
 def wait_pci_operations_idle(timeout_secs: float = 90.0) -> bool:
-    """Wait for in-flight vfio/gpu-tools D-state tasks; True when none remain.
+    """Wait for unfinished vfio unbinds and D-state gpu-tools tasks; True when none remain.
 
     A timed-out unbind subprocess can still complete in the kernel shortly after.
     """

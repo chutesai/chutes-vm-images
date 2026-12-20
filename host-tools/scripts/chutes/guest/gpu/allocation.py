@@ -2522,17 +2522,21 @@ def _reset_planned_lease_subset(
     if pci_operations_wedged():
         raise GpuAllocationFailure(
             "pci_operations_wedged",
-            "D-state PCI operation prevents lease-subset reset",
+            "an unfinished vfio-pci unbind or D-state PCI operation prevents "
+            "lease-subset reset",
         )
     # vfio-pci releases a CC-mode GPU only after its close-time reset, which with a 128 GiB BAR can
-    # exceed the default 45 s window: allow 180 s, then accept a late completion.
+    # exceed the default 45 s window: allow 180 s, then accept a late completion. The driver link
+    # goes before vfio-pci waits for the device's last user (an exiting TD holds it until it is
+    # destroyed), so a late completion is one whose unbind writer has also returned.
     failed = unbind_stale_vfio_devices(
         bdfs, per_device_timeout=LEASE_UNBIND_TIMEOUT_SECS
     )
     if failed:
         deadline = time.monotonic() + LEASE_UNBIND_LATE_GRACE_SECS
-        while time.monotonic() < deadline and any(
-            _get_bound_driver(bdf) == "vfio-pci" for bdf in bdfs
+        while time.monotonic() < deadline and (
+            any(_get_bound_driver(bdf) == "vfio-pci" for bdf in bdfs)
+            or pci_operations_wedged()
         ):
             time.sleep(1)
         failed = sum(1 for bdf in bdfs if _get_bound_driver(bdf) == "vfio-pci")
@@ -3437,7 +3441,8 @@ def reset_assigned_group(
     if pci_operations_wedged():
         raise GpuAllocationFailure(
             "pci_operations_wedged",
-            "D-state PCI operation prevents group-scoped reset",
+            "an unfinished vfio-pci unbind or D-state PCI operation prevents "
+            "group-scoped reset",
         )
     failed = unbind_stale_vfio_devices(bdfs)
     if failed or not wait_pci_operations_idle(timeout_secs=90):
