@@ -27,7 +27,7 @@ all:
           ansible_connection: local
           # The sandbox release label: vars/cpu-release.yml's sandbox_release with -os1. A host var on
           # purpose: an inventory host var outranks group_vars/all.yml.
-          vm_version: "1.25.4-os1"
+          vm_version: "1.25.5-os1"
 
   vars:
     ansible_user: "{{ lookup('env', 'USER') }}"
