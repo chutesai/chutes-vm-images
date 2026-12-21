@@ -23,16 +23,18 @@ TEMPLATES = {
 # The RTX PRO 6000 TDX profile's two 1-GPU entries (on the emulated board of
 # ``host-tools/scripts/chutes/guest/board-model.26.04.json``) and their aggregate, as the producer
 # computes them with ``--committed-only``; a measurement-input builder change must reproduce them
-# byte for byte.
+# byte for byte. They include the dump CPU's vendor token (``PLATFORM_QEMU_PREDICTOR_DUMP_CPU``);
+# their 112 GiB stays below QEMU's AMD 1 TiB RAM move, so the token changes their QEMU input and
+# not their dumped tables.
 RTXPRO_TDX_1GPU_AGGREGATE = (
-    "88346c411f4554ab28cc3009d741d36d5547ce68b0c35504086d9686a667a0a8"
+    "25a1287c0bd05d8d51ebef1117078b948b5bac9cce3b1e1b4b99d1de34a8d813"
 )
 RTXPRO_TDX_1GPU_ENTRIES = {
     f"{RTXPRO_TDX}/{RTXPRO_TDX}-1gpu-n0": {
-        "sha256": "90c171f34ed31e5df5f00ad026a4ec6863cd2e54d447d0528cbe32b6931c4117"
+        "sha256": "603e5a476853d432110ae8e3b320aabf3692fccacbb4ab8f7f94d94fb1ea1eca"
     },
     f"{RTXPRO_TDX}/{RTXPRO_TDX}-1gpu-n1": {
-        "sha256": "8739b33e466e3470e35f8d762ae9e2badc18b336c30105e5d061a95bcbb8b77e"
+        "sha256": "00c8f37a6ddc92e354201bf10e279d8937c40c795db2fee872c06c11a3d796a2"
     },
 }
 

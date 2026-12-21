@@ -35,7 +35,16 @@ from chutes.guest.tdx_profiles import load_tdx_launch_contract
 
 # QEMU CPU of every TDX platform shape; each launch passes its own machine type.
 PLATFORM_QEMU_CPU = "host,-avx10"
+# The predictor CPU the L0 launch artifacts and the launch contract pin.
 PLATFORM_QEMU_PREDICTOR_CPU = "max,phys-bits=46"
+# The CPU of a TDX shape's offline ACPI/SMBIOS dump. Under TCG, QEMU's "max" CPU defaults to
+# AuthenticAMD. For an AMD vCPU whose highest guest address reaches the HyperTransport hole at
+# 0xFD00000000, QEMU moves the RAM above 4 GiB to 1 TiB. On q35 that highest address is the end of
+# the RAM above 4 GiB plus the 32 GiB 64-bit PCI hole, so this happens from about 978 GiB of guest
+# RAM. It moves the SRAT memory ranges and the SMBIOS type 19 ranges, and RTMR0 measures both. A
+# TD's vCPU is always GenuineIntel, so the dump names that vendor. Below that size the vendor
+# changes neither table.
+PLATFORM_QEMU_PREDICTOR_DUMP_CPU = f"{PLATFORM_QEMU_PREDICTOR_CPU},vendor=GenuineIntel"
 # The SEV-SNP GPU guest's CPU (the signed provenance's ``cpu``, never derived from the host) and
 # its ``sev-snp-guest`` policy.
 PLATFORM_SNP_QEMU_CPU = "EPYC-v4,phys-bits=48"
@@ -1064,7 +1073,7 @@ def build_platform_gpu_qemu_sections(
         cpu = PLATFORM_SNP_QEMU_PREDICTOR_CPU if measurement else PLATFORM_SNP_QEMU_CPU
     else:
         smp = platform_smp_topology(shape.vcpus)
-        cpu = PLATFORM_QEMU_PREDICTOR_CPU if measurement else PLATFORM_QEMU_CPU
+        cpu = PLATFORM_QEMU_PREDICTOR_DUMP_CPU if measurement else PLATFORM_QEMU_CPU
     sections = {
         "machine": machine,
         "memory": memory,
