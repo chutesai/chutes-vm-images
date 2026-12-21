@@ -466,6 +466,25 @@ def test_gpu_platform_predictor_fails_on_missing_shape_metadata(tmp_path, monkey
         predictor.build_matrix(args)
 
 
+def test_gpu_platform_predictor_refuses_a_dump_cpu_other_than_the_predictor_cpu_as_intel(
+    tmp_path, monkeypatch
+):
+    # Metadata and validator both from a builder whose dump CPU dropped the vendor: the shapes
+    # agree, the published predictor_cpu link does not.
+    from chutes.guest import gpu_launch
+
+    monkeypatch.setattr(
+        gpu_launch,
+        "PLATFORM_QEMU_PREDICTOR_DUMP_CPU",
+        gpu_launch.PLATFORM_QEMU_PREDICTOR_CPU,
+    )
+    _contract, _active, _metadata_dir, _output, argv = _platform_fixture(tmp_path)
+    _fake_platform_measure(monkeypatch)
+
+    with pytest.raises(ValueError, match="predictor CPU as GenuineIntel"):
+        predictor.build_matrix(predictor.parse_args(argv))
+
+
 def test_gpu_platform_predictor_rejects_miner_metadata_and_miner_cmdline(
     tmp_path, monkeypatch
 ):

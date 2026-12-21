@@ -28,7 +28,7 @@
         "pcie-root-port,port=23,chassis=8,id=rp8,bus=pxb_numa1,addr=0x4,hotplug=off",
         "pci-testdev,membar=262144M,membar-backed=off,x-rtxpro6000se=on,bus=rp8,addr=0x0"
       ],
-      "cpu": "max,phys-bits=46",
+      "cpu": "max,phys-bits=46,vendor=GenuineIntel",
       "devices": [
         "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
@@ -123,7 +123,7 @@
         "pcie-root-port,port=23,chassis=8,id=rp8,bus=pxb_numa1,addr=0x4,hotplug=off",
         "pci-testdev,membar=524288M,membar-backed=off,x-rtxpro6000se=on,bus=rp8,addr=0x0"
       ],
-      "cpu": "max,phys-bits=46",
+      "cpu": "max,phys-bits=46,vendor=GenuineIntel",
       "devices": [
         "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
@@ -227,7 +227,7 @@
         "pcie-root-port,port=27,chassis=12,id=rp12,bus=pxb_nvsw,addr=0x4,hotplug=off",
         "pci-testdev,membar-backed=off,x-nvswitch-ls10=on,bus=rp12,addr=0x0"
       ],
-      "cpu": "max,phys-bits=46",
+      "cpu": "max,phys-bits=46,vendor=GenuineIntel",
       "devices": [
         "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
@@ -316,7 +316,7 @@
         "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
         "pci-testdev,membar=131072M,membar-backed=off,x-rtxpro6000se=on,bus=rp1,addr=0x0"
       ],
-      "cpu": "max,phys-bits=46",
+      "cpu": "max,phys-bits=46,vendor=GenuineIntel",
       "devices": [
         "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
@@ -374,7 +374,7 @@
         "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa1,addr=0x1,hotplug=off",
         "pci-testdev,membar=131072M,membar-backed=off,x-rtxpro6000se=on,bus=rp1,addr=0x0"
       ],
-      "cpu": "max,phys-bits=46",
+      "cpu": "max,phys-bits=46,vendor=GenuineIntel",
       "devices": [
         "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
@@ -424,19 +424,19 @@
   "schema": "chutes.gpu-platform-measurement-inputs-golden.v1",
   "shapes": {
     "b200-8gpu/b200-8gpu-8gpu-n00001111": {
-      "sha256": "c173cde0bf5f9c79d87becf2c20ef7335e4337d9fea4d77d079d8e4f22d057b8"
+      "sha256": "aa94e9d99a8a868905c48bb226613ab8c7273e36bc6712268735605a9f146752"
     },
     "b300-8gpu/b300-8gpu-8gpu-n00001111": {
-      "sha256": "c2ffb314d75bb8c81d215883935a23a9de4e99fa8dd978ee7587e9f4665eafff"
+      "sha256": "df0ee7c5cb18f57ccc15ae8532f50b100b52c87a9df3e7e657244aa85a0340f6"
     },
     "h200-8gpu/h200-8gpu-8gpu-n00001111": {
-      "sha256": "d1eb1e1ccab5fdf09ca0e7ba97cba92ff668822e6144256197210bfd62e0889f"
+      "sha256": "f4c5c39ad3f0eac6ba5d2f948fedf06365520f94fbe3a5888b9b9ce9247986fe"
     },
     "rtxpro6000se-8gpu-008/rtxpro6000se-8gpu-008-1gpu-n0": {
-      "sha256": "90c171f34ed31e5df5f00ad026a4ec6863cd2e54d447d0528cbe32b6931c4117"
+      "sha256": "603e5a476853d432110ae8e3b320aabf3692fccacbb4ab8f7f94d94fb1ea1eca"
     },
     "rtxpro6000se-8gpu-008/rtxpro6000se-8gpu-008-1gpu-n1": {
-      "sha256": "8739b33e466e3470e35f8d762ae9e2badc18b336c30105e5d061a95bcbb8b77e"
+      "sha256": "00c8f37a6ddc92e354201bf10e279d8937c40c795db2fee872c06c11a3d796a2"
     }
   }
 }

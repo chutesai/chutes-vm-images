@@ -18,6 +18,8 @@ from unittest.mock import MagicMock, patch
 import chutes.guest.__main__ as guest_main
 import pytest
 from chutes.guest.gpu_launch import (
+    PLATFORM_QEMU_PREDICTOR_CPU,
+    PLATFORM_QEMU_PREDICTOR_DUMP_CPU,
     PLATFORM_SNP_QEMU_CPU,
     PLATFORM_SNP_QEMU_PREDICTOR_CPU,
     GpuLaunchIdentity,
@@ -299,14 +301,22 @@ def _argv_without_board(argv: list[str]) -> list[str]:
 
 
 def _sections_without_board(sections: dict) -> dict:
-    """Measurement sections with the board's options and globals taken out (asserted present)."""
+    """Measurement sections with the board's options and globals taken out (asserted present).
+
+    The dump CPU's vendor token is taken out too (asserted present): the snapshot records the CPU
+    without it, and below QEMU's AMD 1 TiB RAM move (from about 978 GiB of RAM, asserted not
+    reached) the token changes no dumped table.
+    """
 
     assert sections["machine"].count(BOARD_OPTIONS) == 1
     assert sections["globals"] == BOARD_GLOBALS
+    assert sections["cpu"] == PLATFORM_QEMU_PREDICTOR_DUMP_CPU
+    assert int(sections["memory"].removesuffix("M")) < 978 * 1024
     return {
         **sections,
         "machine": sections["machine"].replace(BOARD_OPTIONS, "", 1),
         "globals": [],
+        "cpu": PLATFORM_QEMU_PREDICTOR_CPU,
     }
 
 

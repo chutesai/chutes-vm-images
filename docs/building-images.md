@@ -52,11 +52,11 @@ a failed build.
 `ansible/guest/playbooks/cpu-tee-vm.yml` builds the CPU and storage guests, on bare metal and on
 Google Cloud. `ansible/guest/vars/cpu-release.yml` pins the Ubuntu 26.04 cloud image
 (`release-20260823`), the kernel `7.0.0-30.30` and Podman `5.7.0+ds2-3build1` by digest. The CPU
-build-input lock `guest-tools/build-inputs/cpu-1.22.6.json` pins the CPython 3.13 archive, the Go
+build-input lock `guest-tools/build-inputs/cpu-1.22.7.json` pins the CPython 3.13 archive, the Go
 toolchain and the guest-kernel build lock. It leaves the `chutes-mount` helper `not-declared`, so a
 managed build with `private_mounts` (off by default) refuses to build.
 
-The CPU-family images take their release label (`vm_version`) from `ansible/guest/VERSION` (1.22.6)
+The CPU-family images take their release label (`vm_version`) from `ansible/guest/VERSION` (1.22.7)
 unless the inventory sets one, as the site inventories do (below).
 
 ### Inventories
@@ -212,7 +212,7 @@ an overlay that sets a pipeline argument ([development-builds.md](development-bu
 these:
 
 - `vm_version == 1.14.0`, the GPU line's version, which the workflow passes (`ansible/guest/VERSION`
-  is the CPU line's 1.22.6);
+  is the CPU line's 1.22.7);
 - the Ubuntu 26.04 base and `apt_mirror == https://snapshot.ubuntu.com/ubuntu/20260901T000000Z`;
 - `debug_build` false, `force_dm_verity`, `verity_external_scratch`, `rtmr3_gpu_platform_only` (TDX)
   and `no_cache == 'true'`;
