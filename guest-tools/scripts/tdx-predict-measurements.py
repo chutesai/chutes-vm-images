@@ -470,6 +470,13 @@ def _validate_gpu_platform_metadata(
             "GPU predictor metadata differs from the shared platform "
             "topology builder"
         )
+    # The dump runs the environment's predictor_cpu (the value the provenance publishes) as the
+    # TD's vendor: chutes.guest.gpu_launch.PLATFORM_QEMU_PREDICTOR_DUMP_CPU.
+    if qemu.get("cpu") != f"{environment['predictor_cpu']},vendor=GenuineIntel":
+        raise ValueError(
+            "GPU predictor metadata does not dump the environment's predictor CPU "
+            "as GenuineIntel"
+        )
     expected_direct = {
         "kernel": str(kernel.resolve()),
         "initrd": str(initrd.resolve()),
