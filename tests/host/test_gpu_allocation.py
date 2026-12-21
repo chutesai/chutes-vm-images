@@ -388,3 +388,64 @@ def test_qemu_absence_scan_rejects_only_assigned_vfio_devices(tmp_path):
     assert owners[0]["matched_cdevs"] == ["/dev/vfio/devices/vfio7"]
     assert owners[0]["matched_bdfs"] == [BDFS[0]]
     assert owners[0]["iommufd"] is True
+
+
+def test_lease_reset_runs_no_sbr_behind_an_unbind_still_waiting_for_the_td(
+    tmp_path, monkeypatch
+):
+    """The driver link goes before vfio-pci waits for the device's last user, so a timed-out
+    unbind of a device an exiting TD still holds reads "unbound". The late grace waits for the
+    writer instead and the reset then fails closed: no nvidia-gpu-tools behind the held device
+    lock, where it would block until the TD is gone."""
+
+    from chutes.guest.gpu import allocation
+
+    device = {
+        "bdf": "0000:19:00.0",
+        "reset_domain": "sbr:0000:17:01.0",
+        "iommu_group": 7,
+        "upstream_bridge": "0000:17:01.0",
+        "original_driver": "vfio-pci",
+    }
+    subset = {"group": {"devices": [device], "nvswitches": [], "ancillary_devices": []}}
+    writer = {"in_flight": False}
+    clock = {"now": 0.0}
+
+    def unbind(bdfs, **_kwargs):
+        # The per-device window expired; the write still blocks in the kernel.
+        writer["in_flight"] = True
+        return len(bdfs)
+
+    def advance(seconds):
+        clock["now"] += seconds
+
+    task = "S bash -c echo 0000:19:00.0 > /sys/bus/pci/drivers/vfio-pci/unbind"
+    commands = []
+    monkeypatch.setattr(vfio, "unbind_stale_vfio_devices", unbind)
+    monkeypatch.setattr(vfio, "_get_bound_driver", lambda _bdf: None)
+    monkeypatch.setattr(
+        vfio, "in_flight_pci_tasks", lambda: [task] if writer["in_flight"] else []
+    )
+    monkeypatch.setattr(vfio.time, "time", lambda: clock["now"])
+    monkeypatch.setattr(vfio.time, "sleep", advance)
+    monkeypatch.setattr(allocation.time, "monotonic", lambda: clock["now"])
+    monkeypatch.setattr(allocation.time, "sleep", advance)
+
+    with pytest.raises(GpuAllocationFailure) as failure:
+        allocation._reset_planned_lease_subset(
+            subset,
+            plan=["--reset-with-sbr", "--reset-after-ppcie-mode-switch"],
+            profile=None,
+            reset_domains={"sbr:0000:17:01.0": "0000:19:00.0"},
+            sysfs_root=tmp_path,
+            runner=lambda command, **_kwargs: commands.append(command),
+            gpu_tools="/usr/local/bin/nvidia-gpu-tools",
+            tenancy=None,
+            fabric_partition=None,
+            fabric_client=None,
+        )
+
+    assert failure.value.code == "vfio_unbind_ambiguous"
+    assert commands == []
+    # the whole late grace and the idle wait were spent on the unfinished writer
+    assert clock["now"] >= allocation.LEASE_UNBIND_LATE_GRACE_SECS + 90

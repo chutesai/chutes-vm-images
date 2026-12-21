@@ -171,9 +171,10 @@ def _prepare_devices(
     all_devices.extend(ib_devices)
     if pci_operations_wedged():
         raise RuntimeError(
-            "PCI operations are wedged (uninterruptible D-state tasks from a "
-            "previous vfio unbind or nvidia-gpu-tools run). SBR cannot run in "
-            "this state — reboot the host, then retry the launch."
+            "PCI operations are unfinished (a vfio-pci unbind still waiting for "
+            "its device, or nvidia-gpu-tools in uninterruptible D state). SBR "
+            "cannot run until they finish; if they do not, reboot the host, then "
+            "retry the launch."
         )
 
     if check_fabric_manager:
@@ -190,16 +191,18 @@ def _prepare_devices(
             print("  Waiting for in-flight vfio unbind(s) to finish...")
             if not wait_pci_operations_idle(timeout_secs=90):
                 raise RuntimeError(
-                    "vfio-pci unbind wedged the PCI subsystem (D-state tasks). "
-                    "SBR cannot run until the host is rebooted."
+                    "a vfio-pci unbind did not finish (its device is still held, "
+                    "or the PCI subsystem is wedged). SBR cannot run until it "
+                    "finishes or the host is rebooted."
                 )
 
         needs_sbr = unbind_failed > 0 or has_stale_vfio_devices(all_devices)
         if needs_sbr:
             if pci_operations_wedged():
                 raise RuntimeError(
-                    "vfio-pci unbind wedged the PCI subsystem (D-state tasks). "
-                    "SBR cannot run until the host is rebooted."
+                    "a vfio-pci unbind did not finish (its device is still held, "
+                    "or the PCI subsystem is wedged). SBR cannot run until it "
+                    "finishes or the host is rebooted."
                 )
             print(
                 "  Some devices could not be unbound — escalating to GPU reset "

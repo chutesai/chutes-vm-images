@@ -7,6 +7,7 @@ from chutes.guest.vfio import (
     _get_bound_driver,
     bind_explicit_devices_to_vfio,
     has_stale_vfio_devices,
+    in_flight_pci_tasks,
     pci_operations_wedged,
     unbind_stale_vfio_devices,
     wait_pci_operations_idle,
@@ -178,6 +179,40 @@ def test_pci_operations_wedged_detects_gpu_tools(mock_run):
 )
 def test_pci_operations_wedged_false_when_no_d_state_pci_tasks(mock_run):
     assert not pci_operations_wedged()
+
+
+def _ps(stdout):
+    return patch(
+        "subprocess.run",
+        return_value=type("R", (), {"returncode": 0, "stdout": stdout})(),
+    )
+
+
+def test_an_unbind_waiting_for_the_devices_last_user_counts_in_any_state():
+    """vfio_pci_remove waits for an exiting TD in an interruptible sleep (S) with the device
+    lock held, after the driver link is gone; an SBR started then blocks behind it."""
+
+    waiting = (
+        "STAT COMMAND\n"
+        "S    sudo bash -c echo 0000:19:00.0 > /sys/bus/pci/drivers/vfio-pci/unbind\n"
+        "S    /usr/bin/bash -c echo 0000:19:00.0 > /sys/bus/pci/drivers/vfio-pci/unbind\n"
+    )
+    with _ps(waiting):
+        assert pci_operations_wedged()
+        assert len(in_flight_pci_tasks()) == 2
+
+
+def test_an_exited_unbind_writer_a_running_gpu_tool_and_a_viewer_do_not_count():
+    idle = (
+        "STAT COMMAND\n"
+        "Z    bash -c echo 0000:19:00.0 > /sys/bus/pci/drivers/vfio-pci/unbind\n"
+        "S    /usr/local/bin/nvidia-gpu-tools --query-ppcie-mode --gpu-bdf=0000:19:00.0\n"
+        "Ss   /usr/lib/systemd/systemd-journald\n"
+        "S+   grep vfio-pci/unbind\n"
+        "S    watch ps -eo stat,args | grep vfio-pci/unbind\n"
+    )
+    with _ps(idle):
+        assert not pci_operations_wedged()
 
 
 @patch("chutes.guest.vfio.pci_operations_wedged", side_effect=[True, True, False])
