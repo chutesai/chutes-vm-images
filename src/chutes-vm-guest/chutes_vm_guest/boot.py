@@ -8,6 +8,7 @@ import stat
 import subprocess
 from pathlib import Path
 
+from chutes_vm_guest import INTEGRATION_VERSION
 from chutes_vm_guest.claims import canonical, parse_exact_signed_vm_claims
 
 _STARTUP_STAGES = frozenset(
@@ -27,9 +28,17 @@ _STARTUP_STAGES = frozenset(
         "service.ssh.start",
         "service.ssh.ready",
         "service.ssh.failed",
+        "gpu.devices",
+        "gpu.driver",
+        "gpu.bound",
+        "gpu.persistence",
+        "gpu.links",
         "gpu.inventory",
         "gpu.fabric",
         "gpu.identity",
+        "gpu.ecc",
+        "gpu.nvswitch",
+        "gpu.cc_state",
         "gpu.evidence",
         "gpu.evidence_binding",
         "gpu.cdi",
@@ -108,7 +117,7 @@ def consume_config(directory, measured):
         )
     mounts=json.loads(base64.b64decode(read_regular(root/"chutes-byovm-mounts-b64").strip(),validate=True))
     if not isinstance(mounts,list) or len(mounts)>16 or hashlib.sha256(canonical(mounts)).hexdigest()!=claims["mount_declarations_sha256"]:raise ValueError("mount declarations differ from signed claims")
-    if claims["guest_integration_version"]!="1.0.0":raise ValueError("unsupported guest integration")
+    if claims["guest_integration_version"]!=INTEGRATION_VERSION:raise ValueError("unsupported guest integration")
     if claims["ssh_enabled"] is not measured["ssh_enabled"]:raise ValueError("SSH capability differs from measured guest")
     # Config transport can select networking; it cannot replace URL, CA or launch trust anchors.
     token=read_regular(root/"chutes-launch-reservation",1024).decode().strip()

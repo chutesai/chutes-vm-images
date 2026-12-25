@@ -227,13 +227,6 @@ async def _collect(nonce, *, cert_path=CERT_PATH, token_binding=None):
     ``None`` compares no owner: reserved for the in-process statement producer.
     """
 
-    from chutes_agent.gpu_workload_claims import expected_guest_device_view
-    from chutes_agent.registration import (
-        _actual_gpu_inventory,
-        _gpu_evidence,
-        _gpu_fabric_evidence,
-    )
-
     from chutes_guest_services.providers.base import compute_cert_pubkey_hash
 
     claims = await asyncio.to_thread(_read_claims)
@@ -263,6 +256,24 @@ async def _collect(nonce, *, cert_path=CERT_PATH, token_binding=None):
             raise RuntimeError(
                 "GPU owner placement differs from the signed owner intent"
             )
+    document = await evidence_document(claims, before, nonce)
+    if await asyncio.to_thread(_binding) != before:
+        raise RuntimeError("GPU owner placement changed while collecting evidence")
+    return document
+
+
+async def evidence_document(claims, binding, nonce) -> dict:
+    """The owner document of one placement: fresh evidence of exactly the claimed devices, under a nonce
+    made of the caller's and the listener's TLS key (the binding's). The caller admits the request.
+    """
+
+    from chutes_agent.gpu_workload_claims import expected_guest_device_view
+    from chutes_agent.registration import (
+        _actual_gpu_inventory,
+        _gpu_evidence,
+        _gpu_fabric_evidence,
+    )
+
     devices = expected_guest_device_view(claims)
     actual = await asyncio.to_thread(_actual_gpu_inventory)
     if actual != [(item["guest_pci_slot"], item["gpu_uuid"]) for item in devices]:
@@ -270,7 +281,9 @@ async def _collect(nonce, *, cert_path=CERT_PATH, token_binding=None):
             "current GPU inventory differs from the measured launch shape"
         )
     gpu_nonce = hashlib.sha256(
-        b"chutes-gpu-owner-v1\0" + bytes.fromhex(nonce) + bytes.fromhex(digest)
+        b"chutes-gpu-owner-v1\0"
+        + bytes.fromhex(nonce)
+        + bytes.fromhex(binding["cert_spki_sha256"])
     ).hexdigest()
     # GPUs and switches from ONE fabric run under gpu_nonce for a
     # protected-pcie record; every other placement collects GPU-only and serves [].
@@ -284,13 +297,11 @@ async def _collect(nonce, *, cert_path=CERT_PATH, token_binding=None):
             claims["server_id"], gpu_nonce, claims["gpu_uuids"]
         )
         nvswitch_evidence = []
-    if await asyncio.to_thread(_binding) != before:
-        raise RuntimeError("GPU owner placement changed while collecting evidence")
     return {
         "schema": "chutes.gpu-owner-evidence.v1",
         "nonce": nonce,
         "gpu_nonce": gpu_nonce,
-        "placement_binding": before,
+        "placement_binding": binding,
         "gpu": {
             "count": len(claims["gpu_uuids"]),
             "identifiers": sorted(set(claims["gpu_identifiers"])),

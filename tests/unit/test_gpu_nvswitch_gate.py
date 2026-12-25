@@ -129,6 +129,7 @@ class Gate:
         monkeypatch.setattr(
             registration_module, "_gpu_fabric_evidence", self._fabric_evidence
         )
+        self.ecc = ("Enabled", "Enabled")
         self.cc_reads = gpu_cc_state_fakes.install(
             monkeypatch, mode=mode, nvswitch_count=count or None
         )
@@ -152,6 +153,14 @@ class Gate:
             return "\n".join(
                 f"{uuid}, {state}, {status}"
                 for uuid, (state, status) in snapshot.items()
+            )
+        if argv[:2] == [
+            "nvidia-smi",
+            "--query-gpu=uuid,ecc.mode.current,ecc.mode.pending",
+        ]:
+            return "\n".join(
+                f"{uuid}, {self.ecc[0]}, {self.ecc[1]}"
+                for uuid in self.claims["gpu_uuids"]
             )
         if argv == ["systemctl", "start", "--no-block", "nvidia-fabricmanager.service"]:
             self.events.append(("fm-start",))
@@ -221,6 +230,7 @@ STAGES = [
     "gpu.inventory",
     "gpu.fabric",
     "gpu.identity",
+    "gpu.ecc",
     "gpu.nvswitch",
     "gpu.cc_state",
     "gpu.evidence",
@@ -508,3 +518,65 @@ def test_the_guest_fm_rule_keys_on_the_measured_mode(
     if not passes:
         assert gate.stages[-1] == "gpu.identity"
     assert gate.snapshots[0][1] is (manager[-1] == "active")
+
+
+# --- ECC: a GPU keeps its mode across guests ---------------------------------------------------
+
+
+@pytest.mark.parametrize("mode", ["none", "protected-pcie"])
+@pytest.mark.parametrize(
+    "ecc",
+    [("Disabled", "Enabled"), ("Enabled", "Disabled"), ("[N/A]", "[N/A]")],
+    ids=["off", "off-at-the-next-reset", "unreadable"],
+)
+def test_a_gpu_without_ecc_stops_the_containers_guest_before_any_evidence(
+    tmp_path, monkeypatch, capsys, mode, ecc
+):
+    ready = (
+        {"fabric": (COMPLETED,), "manager": ("active",)}
+        if mode == "protected-pcie"
+        else {}
+    )
+    gate = Gate(tmp_path, monkeypatch, mode, **ready)
+    gate.ecc = ecc
+    assert gate.run() == 1
+    assert gate.stages[-1] == "gpu.ecc"
+    assert gate.count("evidence") == 0
+    said = capsys.readouterr().err
+    unreadable = ecc == ("[N/A]", "[N/A]")
+    assert ("ECC is not on for device" in said) is not unreadable
+    assert ("can't be read" in said) is unreadable
+
+
+def test_one_gpu_without_ecc_or_missing_from_the_answer_is_enough():
+    uuids = [f"GPU-0000000{index}-0000-4000-8000-000000000000" for index in range(8)]
+    rows = [f"{uuid}, Enabled, Enabled" for uuid in uuids]
+    gpu_devices.require_ecc("\n".join(rows) + "\n", uuids)
+    with pytest.raises(gpu_devices.GpuDeviceGateError, match=uuids[-1]) as missing:
+        gpu_devices.require_ecc("\n".join(rows[:-1]), uuids)
+    assert missing.value.gpu_uuids == (uuids[-1],)
+    assert not isinstance(missing.value, gpu_devices.GpuEccOffError)
+    rows[5] = f"{uuids[5]}, Enabled, Disabled"
+    with pytest.raises(gpu_devices.GpuDeviceGateError, match=uuids[5]):
+        gpu_devices.require_ecc("\n".join(rows), uuids)
+    with pytest.raises(gpu_devices.GpuDeviceGateError, match="malformed"):
+        gpu_devices.require_ecc(f"{uuids[0]}, Enabled", uuids[:1])
+
+
+def test_only_a_mode_that_was_read_is_off_and_every_such_gpu_is_named():
+    uuids = [f"GPU-0000000{index}-0000-4000-8000-000000000000" for index in range(8)]
+    modes = {uuid: "Enabled, Enabled" for uuid in uuids}
+    modes[uuids[1]], modes[uuids[2]] = "[N/A], [N/A]", "Enabled, [Unknown Error]"
+
+    def ask():
+        gpu_devices.require_ecc("\n".join(f"{uuid}, {mode}" for uuid, mode in modes.items()), uuids)
+
+    with pytest.raises(gpu_devices.GpuDeviceGateError) as unreadable:
+        ask()
+    assert not isinstance(unreadable.value, gpu_devices.GpuEccOffError)
+    assert unreadable.value.gpu_uuids == (uuids[1], uuids[2])
+    # A GPU that is off counts more than one that gave no answer.
+    modes[uuids[5]], modes[uuids[7]] = "Disabled, Disabled", "Enabled, Disabled"
+    with pytest.raises(gpu_devices.GpuEccOffError) as off:
+        ask()
+    assert off.value.gpu_uuids == (uuids[5], uuids[7])

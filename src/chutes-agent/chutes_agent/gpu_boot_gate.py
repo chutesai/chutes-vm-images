@@ -146,6 +146,14 @@ DEBUG_CONSOLE_TOKEN = "console=ttyS0,115200n8"  # nosec B105
 EFI_NORUNTIME_TOKEN = "efi=noruntime"  # nosec B105
 PLATFORM_TABLES_KEY = "chutes.platform_tables="  # nosec B105
 PLATFORM_TABLES_MAX_MEMBERS = 16
+# The kernel lock of an owner VM's stage 0, after efi=noruntime (roles/dm-verity renders the same words).
+# The measured caller requires it; every other GPU image boots without it.
+KERNEL_LOCK_TOKENS = (  # nosec B105
+    "lockdown=integrity",
+    "module.sig_enforce=1",
+    "module_blacklist=vfio,uio,nouveau",
+    "sysctl.kernel.kexec_load_disabled=1",
+)
 _PLATFORM_TABLES_MEMBER_RE = re.compile(r"^[0-9a-f]{96}$")
 
 # Installed by a gpu_guest_serial_journal build; its presence must equal the measured
@@ -277,7 +285,11 @@ def platform_tables_token(token: str) -> str:
 
 
 def parse_kernel_mode(
-    command_line: str, *, tee_type: str, debug_console: bool
+    command_line: str,
+    *,
+    tee_type: str,
+    debug_console: bool,
+    kernel_lock: tuple[str, ...] = (),
 ) -> tuple[str, str]:
     """Mode and verity root hash of the exact measured command line.
 
@@ -286,6 +298,7 @@ def parse_kernel_mode(
     ``... management_mode=<mode> efi=noruntime[ console]``; SEV-SNP ``...
     management_mode=platform efi=noruntime chutes.platform_tables=<set>[ console]`` with
     exactly one well-formed token, whose membership the checking firmware decided.
+    ``kernel_lock`` are the tokens the caller's image has after ``efi=noruntime``.
     """
 
     if not isinstance(debug_console, bool):
@@ -313,6 +326,7 @@ def parse_kernel_mode(
         *verity_cmdline_tokens(roots[0]),
         f"management_mode={modes[0]}",
         EFI_NORUNTIME_TOKEN,
+        *kernel_lock,
     ]
     if tee_type == "sev-snp":
         named = [
@@ -575,6 +589,7 @@ def verify_boot(
     absence_root: Path = Path("/"),
     now: datetime | None = None,
     device_root: Path = Path("/"),
+    kernel_lock: tuple[str, ...] = (),
 ) -> tuple[str, dict[str, Any], dict[str, str]]:
     source, tee_type = _measured_source_and_tee(source_manifest_path, device_root)
     diagnostics = source["diagnostics"]
@@ -582,6 +597,7 @@ def verify_boot(
         command_line,
         tee_type=tee_type,
         debug_console=diagnostics["debug_console"],
+        kernel_lock=kernel_lock,
     )
     if mode != "platform":
         raise GpuBootGateError(

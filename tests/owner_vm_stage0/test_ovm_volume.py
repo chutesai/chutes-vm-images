@@ -10,6 +10,7 @@ import contextlib
 import errno
 import os
 import stat
+import time
 
 import pytest
 from chutes_owner_vm_stage0 import record as rec
@@ -80,7 +81,7 @@ def device(tmp_path, size=96 * MIB, data=None):
     return path
 
 
-def owner_volume(path, runner, mapper_dir=None, sys_block=None):
+def owner_volume(path, runner, mapper_dir=None, sys_block=None, **options):
     async def resolve(stack):
         fd = os.open(path, os.O_RDWR)
         stack.callback(os.close, fd)
@@ -91,6 +92,7 @@ def owner_volume(path, runner, mapper_dir=None, sys_block=None):
         run_command=runner,
         mapper_dir=mapper_dir or path.parent,
         sys_block=sys_block or path.parent / "no-sys-block",
+        **options,
     )
 
 
@@ -149,6 +151,87 @@ async def test_format_is_the_policys_argv_with_the_key_on_stdin(tmp_path, runner
     assert stdin == b"k" * 32
     assert all(b"k" * 32 not in arg.encode() for arg in argv)
     volume.release()
+
+
+@pytest.mark.asyncio
+async def test_several_writers_do_the_tag_wipe_on_a_mapping_of_their_own(
+    tmp_path, runner, monkeypatch
+):
+    volume = owner_volume(device(tmp_path), runner, format_writers=8)
+    await volume.acquire()
+    view, filled = vol.VolumeView("luks2", Copy()), []
+    closed = []
+    monkeypatch.setattr(Copy, "close", lambda _self: closed.append(True), raising=False)
+
+    async def inspect():
+        return view
+
+    def fill(fd, writers, progress):
+        filled.append((os.pread(fd, 4, 0), writers))
+        progress(50)
+
+    mapped = tmp_path / "mapped"
+    mapped.write_bytes(b"dat")
+    monkeypatch.setattr(volume, "inspect", inspect)
+    monkeypatch.setattr(
+        volume, "_mapper_fd", lambda name, flags: os.open(mapped, os.O_RDONLY)
+    )
+    monkeypatch.setattr(vol, "fill", fill)
+    heard = []
+    await volume.format(bytearray(b"k" * 32), heard.append)
+    (made, key), (opened, again), (shut, _none) = runner.calls
+    assert "--integrity" in made and "--integrity-no-wipe" in made
+    assert opened[:2] == ["cryptsetup", "open"] and opened[-1] == vol.FILL_MAPPER
+    # The validated copy of the header in memory, as at every open; no journal for zeros.
+    assert opened[opened.index("--header") + 1] == Copy.path
+    assert "--integrity-no-journal" in opened
+    assert shut == ["cryptsetup", "close", vol.FILL_MAPPER]
+    assert key == again == b"k" * 32
+    assert filled == [(b"dat", 8)] and heard == [50] and closed == [True]
+    volume.release()
+
+
+@pytest.mark.parametrize("size", [4096, MIB, 9 * MIB + 4096, 64 * MIB])
+@pytest.mark.parametrize("writers", [2, 8])
+def test_the_fill_writes_every_sector_and_the_first_block_first(
+    tmp_path, monkeypatch, size, writers
+):
+    disk = tmp_path / "disk"
+    disk.write_bytes(b"\xff" * size)
+    real, offsets, synced = os.pwrite, [], []
+
+    def pwrite(fd, data, offset):
+        offsets.append(offset)
+        return real(fd, data, offset)
+
+    monkeypatch.setattr(vol.os, "pwrite", pwrite)
+    monkeypatch.setattr(vol.os, "fsync", lambda _fd: synced.append(len(offsets)))
+    heard = []
+    with open(disk, "r+b") as handle:
+        vol.fill(handle.fileno(), writers, heard.append)
+    assert disk.read_bytes() == bytes(size)
+    # A start that is cut off later finds an empty record region and formats again.
+    assert offsets[0] == 0 and synced == [1, len(offsets)]
+    assert len(set(offsets)) == len(offsets)
+    assert heard == sorted(set(heard)) and heard[-1] == 100
+
+
+def test_a_failed_write_ends_the_fill(tmp_path, monkeypatch):
+    disk = tmp_path / "disk"
+    disk.write_bytes(bytes(32 * MIB))
+    real, written = os.pwrite, []
+
+    def pwrite(fd, data, offset):
+        written.append(offset)
+        if offset == 9 * MIB:
+            raise OSError(errno.EIO, "disk")
+        time.sleep(0.001)
+        return real(fd, data, offset)
+
+    monkeypatch.setattr(vol.os, "pwrite", pwrite)
+    with open(disk, "r+b") as handle, pytest.raises(OSError, match="disk"):
+        vol.fill(handle.fileno(), 4, lambda _percent: None)
+    assert len(written) < 32  # the other writers stop
 
 
 class Copy:

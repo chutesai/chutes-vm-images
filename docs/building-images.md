@@ -51,7 +51,7 @@ a failed build.
 
 `ansible/guest/playbooks/cpu-tee-vm.yml` builds the CPU and storage guests, on bare metal and on
 Google Cloud. `ansible/guest/vars/cpu-release.yml` pins the Ubuntu 26.04 cloud image
-(`release-20260823`), the kernel `7.0.0-30.30` and Podman `5.7.0+ds2-3build1` by digest. The CPU
+(`release-20260823`), the kernel `7.0.0-30.30` (owner images: `owner_kernel`, below) and Podman `5.7.0+ds2-3build1` by digest. The CPU
 build-input lock `guest-tools/build-inputs/cpu-1.22.9.json` pins the CPython 3.13 archive, the Go
 toolchain and the guest-kernel build lock. It leaves the `chutes-mount` helper `not-declared`, so a
 managed build with `private_mounts` (off by default) refuses to build.
@@ -231,7 +231,7 @@ these:
   and its digest, and the image installs it at `/etc/chutes-gpu/build-binding.json`, so the sealed
   root names the source manifest, the build inputs and any overlay. A direct `ansible-playbook`
   build supplies its own preimage;
-- the NVIDIA driver `595.71.05-1ubuntu1`, the container toolkit `1.19.1-1`, and the GPU inventories'
+- the NVIDIA driver `595.112.13-1ubuntu1`, the container toolkit `1.19.1-1`, and the GPU inventories'
   validator identity and managed-control origin.
 
 | Input | Role |
@@ -330,13 +330,17 @@ NO_CACHE=true PYTHONDONTWRITEBYTECODE=1 ansible-playbook -i inventory.snp-gcp.ym
 NO_CACHE=true PYTHONDONTWRITEBYTECODE=1 ansible-playbook -i inventory.tdx-gcp.yml playbooks/owner-vm-stage0.yml -e @inputs.yml   # GCP TDX
 ```
 
+`-e owner_vm_stage0_gpu=true` on the bare-metal TDX command builds the stage 0 of a VM with NVIDIA GPUs
+([owner-vm.md](owner-vm.md#a-vm-with-nvidia-gpus)). It boots the locked line of the GPU owner images
+([cpu-byovm.md](cpu-byovm.md)), and the build predicts no measurements for it: `tdx-predict-measurements.py --role gpu --owner-vm` does, once per GPU shape.
+
 `PYTHONDONTWRITEBYTECODE=1` keeps Ansible from writing bytecode under `ansible/guest`, which the build
 identity would record as an unclean tree and a production stage 0 refuses (see the
 [build command](#build-command)).
 
 Every play carries the owner class (`owner_vm_stage0`, `chutes_byovm`, `chutes_owner_kernel_lockdown`,
 `cpu_only`, `owner_connect: false`, `verity_external_scratch: true`, `debug_build: false`) and its own
-`build_env` (`owner-vm-stage0-tdx`, `-snp`, `-gcp-snp` or `-gcp-tdx`), so outputs never share a
+`build_env` (`owner-vm-stage0-tdx`, `-gpu-tdx`, `-snp`, `-gcp-snp` or `-gcp-tdx`), so outputs never share a
 managed class's directory. Before the build VM starts, the first play refuses:
 
 - a release name that does not match `s0-...`, or a backend other than bare metal or GCP (an
@@ -357,6 +361,7 @@ managed class's directory. Before the build VM starts, the first play refuses:
 | `chutes_managed_control_url`, `chutes_vm_api_ca_src` | bare metal | the Chutes validator's origin and CA for the attested client (registration, heartbeat, `ready`, `seal`) |
 | `chutes_vm_launch_key_id`, `chutes_validator_pubkey_src` | bare metal | the validator launch key that signs the launch claims on the config disk |
 | `guest_python_archive_src` | all | the locked CPython archive (its digest comes from the lock) |
+| `nvevidence_python_archive_src` | a GPU stage 0 | the CPython 3.12 archive of NVIDIA's evidence runtime (its digest comes from the GPU guest's lock) |
 | `apt_mirror` | all | the pinned apt snapshot (the seed is part of the measured root) |
 | `apt_fetch_base_url` | all (optional) | a build-time mirror of that snapshot; the build fetches through it and seals `apt_mirror`; not a build input |
 | `owner_vm_stage0_channel` | all | `development` (the default) or `production` ([production builds](#production-builds)) |
@@ -435,8 +440,7 @@ asserts, the CPython archive and the [trust inputs](#trust-inputs):
   `chutes_vm_launch_key_epoch`;
 - `guest_python_archive_src` with its `guest_python_archive_sha256`;
 - optionally the measured `chutes_vm_ssh_enabled`, which must match the signed artifact's
-  capability, and `chutes_owner_kernel_lockdown`
-  ([kernel lockdown](cpu-byovm.md#kernel-lockdown)).
+  capability. The kernel lock is on ([kernel lockdown](cpu-byovm.md#kernel-lockdown)).
 
 ### GPU owner image
 
@@ -495,7 +499,7 @@ named after `vm_version` (`ansible/guest/VERSION` unless the inventory sets a re
 | `<V>.qcow2`, `<V>.qcow2.sha256` | finalize + dm-verity + checksum step | the sealed image |
 | `<V>.qcow2.roothash` | dm-verity role | verity root hash (also in the command line) |
 | `<V>.vmlinuz`, `<V>.initrd` (+ `.sha256`) | dm-verity role | direct-boot kernel and the scrubbed initramfs |
-| `<V>.tdx-cmdline` / `<V>.snp-cmdline` (each + `.sha256`) | dm-verity role | the exact [measured command line](measurements.md#measured-command-line), e.g. `root=/dev/mapper/verity-root verity.roothash=<hash> fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro` (GPU platform sidecars append ` management_mode=platform efi=noruntime`; managed CPU images, and a CPU owner image built with `chutes_owner_kernel_lockdown: true`, append the managed kernel tokens ` lockdown=integrity module.sig_enforce=1` right after `ro`, never a GPU image; debug builds then append ` console=ttyS0,115200n8`) |
+| `<V>.tdx-cmdline` / `<V>.snp-cmdline` (each + `.sha256`) | dm-verity role | the exact [measured command line](measurements.md#measured-command-line), e.g. `root=/dev/mapper/verity-root verity.roothash=<hash> fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro` (GPU platform sidecars append ` management_mode=platform efi=noruntime`; managed CPU images, and a CPU owner image unless built with `chutes_owner_kernel_lockdown: false`, append the managed kernel tokens ` lockdown=integrity module.sig_enforce=1` right after `ro`, never a GPU image; debug builds then append ` console=ttyS0,115200n8`) |
 | `<V>.rtmr3` | dm-verity role (`rtmr3-predict.py`) | predicted RTMR3 including the root-hash extend |
 | `<V>.tdx-measurements.json` | `tdx-predict-measurements.py` | the predicted matrix (1/2/4/8 vCPU × 8/16/32/64 GiB) for `--role cpu\|storage` |
 | `<V>.build-identity.json` | `cpu-build-identity.py` (first play, managed builds only) | the [build identity](measurements.md#build-identity) (`chutes.cpu-build-identity` v1) the provenance embeds as `build_identity` |

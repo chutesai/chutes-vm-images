@@ -717,6 +717,12 @@ def build_owner_gpu_measurement(args: argparse.Namespace) -> dict[str, Any]:
                     mac="52:54:00:12:34:56",
                     tap="measurement",
                 ),
+                # A whole board's NVSwitches, as gpu-prediction-inputs.py names them.
+                nvswitch_bdfs=[
+                    f"0000:{shape.gpu_count + i:02x}:00.0"
+                    for i in range(1, len(shape.guest_nvswitch_slot_map) + 1)
+                ],
+                expected_guest_nvswitch_slots=list(shape.guest_nvswitch_slot_map),
             ),
         },
         "direct": {

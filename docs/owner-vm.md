@@ -24,6 +24,7 @@ signed list of stage-0 releases Chutes publishes.
 |---|---|
 | Build composition | `ansible/guest/playbooks/owner-vm-stage0.yml` |
 | Stage-0 units, settings, masks, allowlist assertion | `ansible/guest/roles/owner-vm-stage0/` |
+| The NVIDIA driver of a GPU stage 0 | `ansible/guest/roles/owner-vm-stage0-gpu/` |
 | The owner-OS seed (Ubuntu 26.04) | `ansible/guest/roles/owner-vm-seed/` |
 | The stage-0 service | `src/chutes-owner-vm-stage0/chutes_owner_vm_stage0/` |
 | Tests | `tests/owner_vm_stage0/` |
@@ -105,6 +106,63 @@ seal (the owner OS compiles its own at run time). It is sealed as a deterministi
 `owner-root`) at `/usr/share/chutes-owner-vm/seed.ext4` with `seed.json`, inside the measured verity
 root, and the seed builder (`mmdebstrap` and what its install added) is purged from the stage-0
 root.
+
+## A VM with NVIDIA GPUs
+
+A GPU stage 0 (`owner_vm_stage0_gpu=true`, bare metal TDX) is an image of its own. It carries one NVIDIA
+driver release, the one whose modules Ubuntu signed for the stage-0 kernel (role defaults
+`owner_vm_stage0_gpu_modules`), so it can differ from the GPU guest's:
+
+- **Kernel modules** `nvidia` and `nvidia-uvm` as Ubuntu built and signed them, so `module.sig_enforce=1` stays on
+  and no module is built or signed here. A new stage-0 kernel needs its own module package and driver release.
+- **Programs, libraries and GPU firmware** of the same release, unpacked from NVIDIA's packages (pinned by digest)
+  into the one directory `/usr/lib/chutes-nvidia`.
+- **The measured GPU record** `/etc/chutes-gpu/artifact-source.json`, as in the GPU guest: the GPU profiles of the
+  platform contract, the driver release and the launch key. Its presence makes the image a GPU stage 0.
+- **NVIDIA's evidence runtime** of the GPU guest (`/opt/chutes-nvevidence`).
+
+The GPUs are proven before anyone sends a key:
+
+1. **The boot gate** verifies the signed launch of a GPU lease (`chutes.gpu-workload-launch-claims.v2`) against this
+   boot's kernel command line and root and against the measured record. The owner-VM rules are the CPU ones; the OS
+   volume may have up to 1 TB with one GPU and 4 TB with more.
+2. **`owner-vm-gpu.service`** loads the driver, creates the device nodes and starts `nvidia-persistenced` (with
+   NVSwitches also the Fabric Manager, and waits for the links). Then it runs the device gate of the GPU guest: the
+   claimed GPUs in their slots, ECC on, the profile's confidential mode, every NVSwitch locked, evidence collected.
+   The serial console names the step that runs, and nothing else. A step that fails is told to the Chutes validator
+   by its code (`gpu_missing`, `gpu_driver_failed`, `gpu_links_down`, `gpu_mode_wrong`, `gpu_ecc_off`,
+   `gpu_ecc_unreadable`, `gpu_evidence_failed`, `gpu_registration_failed`), then the VM resets. A failure of the boot gate has no code.
+   The steps end two minutes before the launch does and after 24 minutes at most, so the validator hears the code before
+   it ends the launch itself. The boot gate notes how old the launch is, and from then on only the monotonic clock
+   counts. The steps always get seven minutes, because the gate's clock can be wrong within the launch's times.
+3. **The registration** sends the evidence of GPUs and NVSwitches to the Chutes validator. It is repeated while the
+   launch is valid when the validator does not answer. Once it is done the GPUs accept work.
+4. **The owner's client** reads fresh evidence on `/gpu/owner-evidence` ([protocol](owner-vm-protocol.md#listeners-and-messages))
+   before its claim.
+
+The first claim formats the disk, which writes integrity tags over all of it. On a GPU VM eight writers do that, the phase
+names each tenth percent, and the heartbeat tells the validator when the disk is prepared (`disk`: `preparing`, `ready`).
+
+At the handover the owner's system gets the directory read-only at the same path. Two
+units in `/run` cross the soft-reboot (three with NVSwitches, the Fabric Manager's too): `chutes-nvidia-persistenced.service` keeps running, because a GPU in
+confidential mode needs a reset once its last user closes it, and `chutes-nvidia-setup.service` runs `ldconfig` and
+describes the GPUs for containers (`/run/cdi/nvidia.yaml`). The directory's mount stays through a soft-reboot of the
+owner's system. In an image with `lvm2`, `blk-availability.service` unmounts every device-mapper mount when it stops, so
+a drop-in in `/run` makes its stop do nothing.
+
+**The owner's system** needs no NVIDIA package: `nvidia-smi` is on the `PATH` (`/usr/local/bin`) and programs find
+`libcuda.so.1` and the other libraries. Stage 0 writes two things into the root, `/etc/ld.so.conf.d/00-chutes-nvidia.conf`
+and that link, and only when they are missing; a root that takes neither (a full disk) still starts.
+
+- **Another NVIDIA driver in the image** stays installed and unused: the libraries of `/usr/lib/chutes-nvidia` come
+  first, whatever version the image has, and its `nvidia-persistenced` and `nvidia-fabricmanager` are masked for the
+  boot. A program that sets its own library path to the image's old driver finds a version that doesn't match.
+- **Containers** get the GPUs with `--device nvidia.com/gpu=all`. Docker before 28.2 needs
+  `{"features": {"cdi": true}}` in `/etc/docker/daemon.json`. Podman run as root with a user range of its own
+  (`--userns`, `--uidmap`) isn't supported with the GPUs.
+
+The owner's root has the driver's full rights: it can change the GPU's settings and reach its registers through
+the driver. The kernel lockdown does not prevent that.
 
 ## Protocol
 

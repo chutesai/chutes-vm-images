@@ -1,9 +1,10 @@
 """The GPU guide's HGX sub-baseboard section.
 
 ``docs/tee-gpu-vm-guide.md`` carries exactly one "HGX sub-baseboard placements" section, after
-the SEV-SNP section. It states that every sub-baseboard profile (``fabric_tenancy`` ``spt`` or
-``partitioned``) is ``inactive`` and that the host launcher refuses a launch on them, which holds
-only while every such profile of the committed contract is ``inactive``.
+the SEV-SNP section. It states that the H200 ``spt`` tile ``h200-8gpu-spt`` is the active profile
+and that every other sub-baseboard profile (``fabric_tenancy`` ``spt`` or ``partitioned``) is
+``inactive`` and refused by the host launcher, which holds only while the committed contract says
+so.
 """
 
 from __future__ import annotations
@@ -30,14 +31,18 @@ def _section() -> str:
     return " ".join(section.split())
 
 
-def test_the_section_states_every_sub_baseboard_profile_is_inactive_and_refused():
+def test_the_section_states_the_active_spt_tile_and_refuses_the_others():
     section = _section()
     assert "single-GPU `spt` tiles of H200, B200 and B300" in section
     assert "Blackwell `partitioned` 2-, 4- and 8-GPU partitions" in section
-    assert "All are `inactive`: the host launcher refuses a launch on them." in section
+    assert "`h200-8gpu-spt` is active in the committed contract" in section
+    assert (
+        "All the others are `inactive`: the host launcher refuses a launch on them."
+        in section
+    )
 
 
-def test_every_sub_baseboard_profile_of_the_contract_is_inactive():
+def test_every_other_sub_baseboard_profile_of_the_contract_is_inactive():
     profiles = json.loads(CONTRACT.read_text(encoding="utf-8"))["profiles"]
     tenancy = {
         profile["profile_id"]: (profile["fabric_tenancy"], profile["status"])
@@ -53,4 +58,6 @@ def test_every_sub_baseboard_profile_of_the_contract_is_inactive():
         "b200-8gpu-part",
         "b300-8gpu-part",
     }
-    assert {status for _, status in tenancy.values()} == {"inactive"}
+    assert {name for name, (_, status) in tenancy.items() if status == "active"} == {
+        "h200-8gpu-spt"
+    }

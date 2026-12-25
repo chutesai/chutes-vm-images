@@ -295,7 +295,7 @@ LIVE_SUPPORT_PACKAGES = (
     ("libnvidia-egl-xcb1", "1.0.5-1ubuntu1"),
     ("libnvidia-egl-xlib1", "1.0.5-1ubuntu1"),
     ("dkms", "1:3.4.3-1ubuntu1"),
-    ("libxnvctrl0", "595.71.05-1ubuntu1"),
+    ("libxnvctrl0", "595.112.13-1ubuntu1"),
 )
 
 
@@ -678,7 +678,7 @@ def test_persistenced_config_writes_the_override_once_every_gpu_is_bound(
         PERSISTENCED_REQUIRE_CONFIG
         + "\n[Service]\nExecStart=\n"
         + f"ExecStart=/usr/bin/nvidia-persistenced {flag} --verbose\n"
-        + "TimeoutStartSec=300\n"
+        + "TimeoutStartSec=600\n"
     )
     assert f"NVIDIA driver bound to 2 GPU function(s): {GPU_A} {GPU_B}" in result.stdout
     assert PERSISTENCED_CONFIG_SCRIPT.read_bytes() == shipped

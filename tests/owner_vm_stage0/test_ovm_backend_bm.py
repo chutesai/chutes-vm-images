@@ -367,6 +367,10 @@ async def test_heartbeat_ready_and_seal_bodies(launch, monkeypatch):
         "inactive",
         3,
     )
+    # An unlock that runs is told: the validator then ends no wait.
+    await backend.heartbeat(None, True, "preparing")
+    assert sent[-1][1]["app_unit_state"] == "activating"
+    assert "disk" not in sent[-1][1]  # a CPU VM's validator may not know the field
     entry = {"name": "os", "mounted": True}
     await backend.ready(entry)
     assert sent[-1] == (
@@ -416,8 +420,8 @@ async def test_the_heartbeat_loop_never_stops_stage0_and_ends_when_sealed(
     backend = backend_bm.BareMetalBackend(settings, verified)
     beats = []
 
-    async def heartbeat(refusal):
-        beats.append(refusal)
+    async def heartbeat(refusal, working, disk):
+        beats.append((refusal, working, disk))
         if len(beats) == 1:
             raise OSError("api down")
         backend.sealed = True
@@ -427,8 +431,8 @@ async def test_the_heartbeat_loop_never_stops_stage0_and_ends_when_sealed(
 
     monkeypatch.setattr(backend, "heartbeat", heartbeat)
     monkeypatch.setattr(backend_bm.asyncio, "sleep", no_sleep)
-    await backend.heartbeat_loop(lambda: "luks_policy")
-    assert beats == ["luks_policy", "luks_policy"]
+    await backend.heartbeat_loop(lambda: "luks_policy", lambda: True, lambda: "ready")
+    assert beats == [("luks_policy", True, "ready")] * 2
 
 
 def test_the_owner_volume_is_the_declared_scsi_serial(launch, monkeypatch):

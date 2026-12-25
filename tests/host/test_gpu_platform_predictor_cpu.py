@@ -116,7 +116,7 @@ def test_the_dump_cpu_is_the_pinned_predictor_cpu_as_genuine_intel():
 
 
 def test_the_8gpu_shapes_past_the_amd_ram_move_dump_as_genuine_intel(tmp_path):
-    # The committed H200 shape and the golden producer's 8-GPU templates (the B200 fixture shape
+    # The committed 8-GPU H200 shape and the golden producer's 8-GPU templates (the B200 fixture shape
     # and the B300 candidate) have at least 978 GiB of RAM, where an AMD dump moves the RAM above
     # 4 GiB to 1 TiB.
     spec = importlib.util.spec_from_file_location(
@@ -124,7 +124,12 @@ def test_the_8gpu_shapes_past_the_amd_ram_move_dump_as_genuine_intel(tmp_path):
     )
     producer = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(producer)
-    entries = producer.committed_entries() + producer.template_entries(tmp_path)
+    entries = [
+        (profile, shape)
+        for profile, shape in producer.committed_entries()
+        + producer.template_entries(tmp_path)
+        if shape.gpu_count == 8
+    ]
     assert {profile.profile_id for profile, _shape in entries} == {
         "b200-8gpu",
         "b300-8gpu",

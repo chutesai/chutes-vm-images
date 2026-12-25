@@ -20,7 +20,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, Sequence
 
 import yaml  # type: ignore[import-untyped]
 from chutes_agent import gpu_cc_state
@@ -57,7 +57,23 @@ _UUID_RE = re.compile(
 
 
 class GpuDeviceGateError(RuntimeError):
-    pass
+    """``gpu_uuids``: the claimed GPUs that the check names, where it can tell."""
+
+    def __init__(self, *args: object, gpu_uuids: Sequence[str] = ()) -> None:
+        super().__init__(*args)
+        self.gpu_uuids = tuple(gpu_uuids)
+
+
+class GpuEccOffError(GpuDeviceGateError):
+    """The driver read the ECC mode of a claimed GPU, and it is off now or at the next reset."""
+
+
+class GpuDriverVersionError(GpuDeviceGateError):
+    """The driver that runs is not the image's."""
+
+
+class GpuFabricError(GpuDeviceGateError):
+    """The links between the GPUs, or the manager of them, are not as the measured profile says."""
 
 
 def _run(
@@ -143,7 +159,8 @@ def fabric_manager_state(
     runner: Callable[..., subprocess.CompletedProcess] = subprocess.run,
 ) -> str:
     """The raw ``systemctl is-active`` word of nvidia-fabricmanager. An inactive state is a valid
-    answer (only ``protected-pcie`` runs the guest FM), so only execution failures raise."""
+    answer (only ``protected-pcie`` runs the guest FM), so only execution failures raise.
+    """
 
     try:
         result = runner(
@@ -215,7 +232,8 @@ def registered_fabric_deviation(
 ) -> Optional[str]:
     """The deviation, if any, under a ``none`` record: a claimed GPU that is not PCIe-only (unknown
     models included) must not report its NVLink fabric registration complete, since a single-GPU
-    passthrough host runs no Fabric Manager. The refusal names the GPU and the raw values."""
+    passthrough host runs no Fabric Manager. The refusal names the GPU and the raw values.
+    """
 
     models = {item["uuid"]: _normalized_model(item["model"]) for item in inventory}
     for uuid in gpu_uuids:
@@ -438,9 +456,11 @@ def validate_devices(
             (item["guest_pci_slot"], item["gpu_uuid"]) for item in expected_view
         ]
         if actual != expected:
+            seen = {item["uuid"] for item in inventory}
             raise GpuDeviceGateError(
                 "visible NVIDIA guest-slot/UUID inventory differs from the "
-                "signed workload slot map"
+                "signed workload slot map",
+                gpu_uuids=[uuid for uuid in claims["gpu_uuids"] if uuid not in seen],
             )
     else:
         actual_bdfs = [item["bdf"] for item in inventory]
@@ -451,7 +471,7 @@ def validate_devices(
             )
     expected_driver = source_manifest["nvidia_driver_version"]
     if any(item["driver_version"] != expected_driver for item in inventory):
-        raise GpuDeviceGateError(
+        raise GpuDriverVersionError(
             "visible NVIDIA driver differs from the measured artifact source identity"
         )
     # Per-workload claims name the profile ``profile_id``, V1 claims ``gpu_profile_id``.
@@ -482,22 +502,57 @@ def validate_devices(
         raise GpuDeviceGateError("measured GPU profile carries no valid multi-GPU mode")
     if mode == "protected-pcie":
         if not fabric_manager_active:
-            raise GpuDeviceGateError("NVIDIA Fabric Manager is not active")
+            raise GpuFabricError("NVIDIA Fabric Manager is not active")
     elif fabric_manager_active:
-        raise GpuDeviceGateError(
+        raise GpuFabricError(
             "NVIDIA Fabric Manager is active but the measured profile "
             f"(multi-GPU mode {mode}) must run without it"
         )
     if mode in {"protected-pcie", "nvle"}:
         deviation = fabric_deviation(fabric_state, claims["gpu_uuids"])
         if deviation is not None:
-            raise GpuDeviceGateError(deviation)
+            raise GpuFabricError(deviation)
     else:
         deviation = registered_fabric_deviation(
             fabric_state, claims["gpu_uuids"], inventory
         )
         if deviation is not None:
-            raise GpuDeviceGateError(deviation)
+            raise GpuFabricError(deviation)
+
+
+def require_ecc(output: str, gpu_uuids: list[str]) -> None:
+    """Every claimed GPU runs with ECC on and keeps it on at its next reset.
+
+    ``output`` is ``nvidia-smi``'s UUID, current and pending ECC mode. A GPU keeps the mode across
+    resets and guests, and root in a guest may change it, so an earlier guest could have left it off.
+    """
+
+    modes: dict[str, tuple[str, str]] = {}
+    off, unreadable = [], []
+    for line in output.splitlines():
+        if not line.strip():
+            continue
+        fields = [field.strip() for field in line.split(",")]
+        if len(fields) != 3:
+            raise GpuDeviceGateError("nvidia-smi returned a malformed ECC mode")
+        modes[canonical_uuid(fields[0])] = (fields[1], fields[2])
+    for uuid in gpu_uuids:
+        current, pending = modes.get(uuid, ("", ""))
+        text = f"device {uuid}: current {current!r}, pending {pending!r}"
+        if "Disabled" in (current, pending):
+            off.append((uuid, text))
+        elif (current, pending) != ("Enabled", "Enabled"):
+            unreadable.append((uuid, text))
+    if off:
+        raise GpuEccOffError(
+            "ECC is not on for " + "; ".join(text for _, text in off),
+            gpu_uuids=[uuid for uuid, _ in off],
+        )
+    if unreadable:
+        raise GpuDeviceGateError(
+            "the ECC mode can't be read: " + "; ".join(text for _, text in unreadable),
+            gpu_uuids=[uuid for uuid, _ in unreadable],
+        )
 
 
 async def collect_boot_evidence(
@@ -509,7 +564,8 @@ async def collect_boot_evidence(
     nvswitch_count: int = 0,
 ) -> list[dict[str, Any]]:
     """Collect the boot evidence under ``boot_nonce`` (a smoke test; nothing verifies it here):
-    GPUs and switches for ``protected-pcie``, GPUs only otherwise. Returns the GPU items."""
+    GPUs and switches for ``protected-pcie``, GPUs only otherwise. Returns the GPU items.
+    """
 
     from chutes_agent.registration import _gpu_evidence, _gpu_fabric_evidence
 
@@ -892,12 +948,105 @@ def load_verified_state(path: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     return claims, source
 
 
+def check_devices(
+    claims: dict[str, Any],
+    source_manifest: dict[str, Any],
+    *,
+    stage: Callable[[str], None],
+    fabric_reader: Optional[Callable[..., tuple]] = None,
+    ecc: bool = False,
+) -> str:
+    """Every check of the visible GPUs against the signed claims and the measured record, then the boot
+    evidence; the nonce of that evidence. ``fabric_reader`` takes the place of ``await_fabric`` in a
+    guest that starts its Fabric Manager itself (an owner VM's stage 0). ``ecc`` also requires ECC on
+    every GPU (``require_ecc``)."""
+
+    stage("gpu.inventory")
+    inventory = parse_nvidia_inventory(
+        _run(
+            [
+                "nvidia-smi",
+                "--query-gpu=pci.bus_id,uuid,driver_version,name",
+                "--format=csv,noheader",
+            ]
+        )
+    )
+    stage("gpu.fabric")
+    # One deadline, counted from here, bounds the fabric and switch polls.
+    cc_mode, cc_switches = gpu_cc_state.measured_fabric_posture(claims, source_manifest)
+    fabric_started = _monotonic()
+    fabric, fabric_active = (fabric_reader or await_fabric)(
+        cc_mode, claims["gpu_uuids"], started=fabric_started
+    )
+    stage("gpu.identity")
+    validate_devices(
+        claims,
+        source_manifest,
+        inventory,
+        fabric,
+        fabric_manager_active=fabric_active,
+    )
+    if ecc:
+        stage("gpu.ecc")
+        require_ecc(
+            _run(
+                [
+                    "nvidia-smi",
+                    "--query-gpu=uuid,ecc.mode.current,ecc.mode.pending",
+                    "--format=csv,noheader",
+                ]
+            ),
+            claims["gpu_uuids"],
+        )
+    stage("gpu.nvswitch")
+    check_guest_nvswitches(claims, cc_mode, cc_switches, started=fabric_started)
+    # The record's CC posture (switch state or per-GPU NVLE state) is checked before any evidence.
+    stage("gpu.cc_state")
+    cc_reading = gpu_cc_state.read_guest_cc_state(
+        multi_gpu_mode=cc_mode,
+        nvswitch_count=cc_switches,
+        gpu_uuids=claims["gpu_uuids"],
+    )
+    gpu_cc_state.require_expected_cc_state(
+        cc_reading,
+        multi_gpu_mode=cc_mode,
+        nvswitch_count=cc_switches,
+        gpu_uuids=claims["gpu_uuids"],
+    )
+    stage("gpu.evidence")
+    # A per-boot random nonce the host never learns (never the
+    # host-known claims_sha256); the evidence stays in the guest.
+    boot_nonce = secrets.token_hex(32)
+    evidence = asyncio.run(
+        collect_boot_evidence(
+            claims["server_id"],
+            boot_nonce,
+            claims["gpu_uuids"],
+            multi_gpu_mode=cc_mode,
+            nvswitch_count=cc_switches,
+        )
+    )
+    stage("gpu.evidence_binding")
+    if claims.get("schema") in WORKLOAD_CLAIMS_SCHEMAS:
+        bind_workload_evidence(claims, evidence, _nvml_index_uuids())
+    else:
+        validate_evidence(claims, evidence)
+    return boot_nonce
+
+
 def main(
     argv: list[str] | None = None,
     *,
     report_stage: Callable[[str], None] | None = None,
 ) -> int:
+    from chutes_agent import gpu_start_failure
+
+    step = "gpu.launch"
+
     def stage(name: str) -> None:
+        nonlocal step
+        step = name
+        gpu_start_failure.note(step)
         if report_stage is not None:
             report_stage(name)
 
@@ -923,70 +1072,13 @@ def main(
         default=Path("/run/chutes-gpu/device-readiness.json"),
     )
     args = parser.parse_args(argv)
+    gpu_start_failure.note(step)
     try:
         envelope_document = json.loads(args.verified_state.read_text(encoding="ascii"))
         claims, _claims_sha256 = parse_verified_launch_state(envelope_document)
         source_manifest = json.loads(args.source_manifest.read_text(encoding="ascii"))
-        stage("gpu.inventory")
-        inventory = parse_nvidia_inventory(
-            _run(
-                [
-                    "nvidia-smi",
-                    "--query-gpu=pci.bus_id,uuid,driver_version,name",
-                    "--format=csv,noheader",
-                ]
-            )
-        )
-        stage("gpu.fabric")
-        # One deadline, counted from here, bounds the fabric and switch polls.
-        cc_mode, cc_switches = gpu_cc_state.measured_fabric_posture(
-            claims, source_manifest
-        )
-        fabric_started = _monotonic()
-        fabric, fabric_active = await_fabric(
-            cc_mode, claims["gpu_uuids"], started=fabric_started
-        )
-        stage("gpu.identity")
-        validate_devices(
-            claims,
-            source_manifest,
-            inventory,
-            fabric,
-            fabric_manager_active=fabric_active,
-        )
-        stage("gpu.nvswitch")
-        check_guest_nvswitches(claims, cc_mode, cc_switches, started=fabric_started)
-        # The record's CC posture (switch state or per-GPU NVLE state) is checked before any evidence.
-        stage("gpu.cc_state")
-        cc_reading = gpu_cc_state.read_guest_cc_state(
-            multi_gpu_mode=cc_mode,
-            nvswitch_count=cc_switches,
-            gpu_uuids=claims["gpu_uuids"],
-        )
-        gpu_cc_state.require_expected_cc_state(
-            cc_reading,
-            multi_gpu_mode=cc_mode,
-            nvswitch_count=cc_switches,
-            gpu_uuids=claims["gpu_uuids"],
-        )
-        stage("gpu.evidence")
-        # A per-boot random nonce the host never learns (never the
-        # host-known claims_sha256); the evidence stays in the guest.
-        boot_nonce = secrets.token_hex(32)
-        evidence = asyncio.run(
-            collect_boot_evidence(
-                claims["server_id"],
-                boot_nonce,
-                claims["gpu_uuids"],
-                multi_gpu_mode=cc_mode,
-                nvswitch_count=cc_switches,
-            )
-        )
-        stage("gpu.evidence_binding")
-        if claims.get("schema") in WORKLOAD_CLAIMS_SCHEMAS:
-            bind_workload_evidence(claims, evidence, _nvml_index_uuids())
-        else:
-            validate_evidence(claims, evidence)
+        # A GPU keeps its ECC mode, and the root of a VM that had it before may have turned it off.
+        boot_nonce = check_devices(claims, source_manifest, stage=stage, ecc=True)
         stage("gpu.cdi")
         require_clean_cdi_directories(args.cdi_output)
         generated = args.readiness_output.with_name("nvidia-generated.yaml")
@@ -1008,10 +1100,15 @@ def main(
         json.JSONDecodeError,
         ValueError,
     ) as exc:
+        gpu_start_failure.note(step, exc)
         print(f"GPU device/CDI gate failed: {exc}", file=sys.stderr)
         return 1
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Run as a program this file is another module than the one the rest imports, with error classes of its
+    # own, and ``failure_code`` would not know them.
+    from chutes_agent.gpu_devices import main as run
+
+    raise SystemExit(run())

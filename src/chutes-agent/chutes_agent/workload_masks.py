@@ -9,9 +9,9 @@ masks are computed from the guest's sysfs at placement time:
   carries ``:`` (PCI roots, ``LNXSYSTM:00``). ``notmpcopyup`` is required: copying up a PCI
   function directory fails or freezes its configuration space.
 
-A compute type of exactly ``"gpu"`` gets no masks (NVML and NCCL read the PCI topology); any other
-value gets the CPU set. A path the forms cannot carry raises before ``podman create``. ``extra``
-adds container-root masks; ``form="tmpfs"`` (gVisor's runsc ignores ``mask=``) turns every existing
+A compute type of exactly ``"gpu"`` gets no device masks (NVML and NCCL read the PCI topology); any
+other value gets the CPU set. A path the forms cannot carry raises before ``podman create``. ``extra``
+adds container-root masks, on a GPU placement too; ``form="tmpfs"`` (gVisor's runsc ignores ``mask=``) turns every existing
 ``/sys`` mask into an empty read-only tmpfs.
 """
 
@@ -86,15 +86,17 @@ def workload_mask_args(
     """
     if form not in MASK_FORMS:
         raise ValueError(f"the mask form is one of {MASK_FORMS}")
-    if compute_type == "gpu":
-        return []
     root = Path(SYS_ROOT if sys_root is None else sys_root)
     if any(":" in path or path.startswith("/") for path in extra):
         raise ValueError("an extra mask is a colon-free path relative to /sys")
-    relative = set(_SYS_MASKS) | _pci_roots(root) | set(extra)
-    if (root / _ACPI_TREE).exists():
-        relative.add(_ACPI_TREE)
-    colon_free = set(_PROC_MASKS)
+    if compute_type == "gpu":
+        if not extra:
+            return []
+        relative, colon_free = set(extra), set()
+    else:
+        relative, colon_free = set(_SYS_MASKS) | _pci_roots(root) | set(extra), set(_PROC_MASKS)
+        if (root / _ACPI_TREE).exists():
+            relative.add(_ACPI_TREE)
     colon_named = set()
     for path in relative:
         container_path = f"/sys/{path}"

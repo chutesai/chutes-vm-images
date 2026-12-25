@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import json
 import os
@@ -30,6 +31,17 @@ from chutes_guest_common.runtime_statement import (
 
 NONCES = OrderedDict()
 ADMISSION = asyncio.Semaphore(2)
+
+# How long a statement is valid, from before its evidence is collected.
+STATEMENT_SECONDS = 120
+# With GPUs: NVIDIA's driver sets up one GPU session at a time, and the evidence waits in the same
+# line. Eight H200 took 12 to 16 s, and up to 62 s while programs opened them. So the statement is
+# valid longer, and a request behind another one waits this long before it is told to ask again: with
+# the 110 s of its own collection it still ends within the 190 s that the validator waits.
+GPU_STATEMENT_SECONDS = 240
+GPU_TURN_SECONDS = 60
+# The limit of one collection.
+COLLECT_SECONDS = 110
 # GPU dev-diagnostic sources (GPU images only).
 ARTIFACT_SOURCE_PATH = Path("/etc/chutes-gpu/artifact-source.json")
 SERIAL_JOURNAL_DROPIN = Path(
@@ -182,6 +194,53 @@ def dev_flags(config):
     return sorted(flags)
 
 
+def _has_gpus(runner) -> bool:
+    return bool(getattr(runner, "_gpu_claims", None))
+
+
+def _valid_until(runner, issued) -> str:
+    seconds = GPU_STATEMENT_SECONDS if _has_gpus(runner) else STATEMENT_SECONDS
+    return (issued + timedelta(seconds=seconds)).isoformat()
+
+
+@contextlib.asynccontextmanager
+async def _turn(runner, nonce):
+    """The lifecycle lock for one collection. With GPUs the wait for it is bounded, and the runner
+    knows that a collection holds it, so its heartbeat goes out without the lock."""
+    lock = runner._lifecycle_lock
+    if not _has_gpus(runner):
+        async with lock:
+            yield
+        return
+    try:
+        await asyncio.wait_for(lock.acquire(), GPU_TURN_SECONDS)
+    except asyncio.TimeoutError:
+        # Nothing was collected for this nonce: the same request may come again.
+        NONCES.pop(nonce, None)
+        raise ValueError("EVIDENCE_BUSY") from None
+    runner._collecting_evidence = True
+    try:
+        yield
+    finally:
+        runner._collecting_evidence = False
+        lock.release()
+
+
+async def _collect_bounded(runner, nonce, config_id):
+    """One collection within its limit. With GPUs the owner's direct questions are answered by another
+    process, and a collection waits for that one's proof. When the limit ends it there, it says so
+    as a collection does that never got its turn: the same request may come again."""
+    limit = asyncio.timeout(COLLECT_SECONDS)
+    try:
+        async with limit:
+            return await _collect_locked(runner, nonce, config_id)
+    except TimeoutError:
+        if not (limit.expired() and _has_gpus(runner)):
+            raise
+        NONCES.pop(nonce, None)
+        raise ValueError("EVIDENCE_BUSY") from None
+
+
 async def collect_runtime_evidence(runner, nonce, config_id=None):
     if not isinstance(nonce, str) or not re.fullmatch(r"[0-9a-f]{64}", nonce):
         raise ValueError("NONCE_INVALID")
@@ -200,11 +259,10 @@ async def collect_runtime_evidence(runner, nonce, config_id=None):
         waits = getattr(runner, "_image_keys", None)
         awaiting = waits.awaiting_launch(config_id) if waits is not None else None
         if awaiting is not None and not getattr(runner, "_containers", None):
-            async with asyncio.timeout(110):
+            async with asyncio.timeout(COLLECT_SECONDS):
                 return await _collect_awaiting(runner, nonce, awaiting)
-        async with runner._lifecycle_lock:
-            async with asyncio.timeout(110):
-                return await _collect_locked(runner, nonce, config_id)
+        async with _turn(runner, nonce):
+            return await _collect_bounded(runner, nonce, config_id)
 
 
 # The statement of a placement awaiting its image key names no workload process (its container
@@ -249,7 +307,7 @@ async def _collect_awaiting(runner, nonce, launch):
         "schema": "chutes.runtime-statement.v1",
         "version": 1,
         "issued_at": issued.isoformat(),
-        "expires_at": (issued + timedelta(seconds=120)).isoformat(),
+        "expires_at": _valid_until(runner, issued),
         "caller_nonce": nonce,
         "platform": platform_identity(runner, tee),
         "workload": {
@@ -358,7 +416,7 @@ async def _collect_locked(runner, nonce, config_id):
         "schema": "chutes.runtime-statement.v1",
         "version": 1,
         "issued_at": issued.isoformat(),
-        "expires_at": (issued + timedelta(seconds=120)).isoformat(),
+        "expires_at": _valid_until(runner, issued),
         "caller_nonce": nonce,
         "platform": platform_identity(runner, tee),
         "workload": {

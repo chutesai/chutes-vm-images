@@ -102,7 +102,15 @@ def test_the_guest_venv_is_pinned_to_its_lock_in_the_policy():
     rendered = [t for t in install if "requirements-main.lock" in str(t)]
     assert any("--require-hashes" in str(task) for task in rendered)
     text = (STAGE0 / "tasks/main.yml").read_text()
-    assert 'pinned_venvs: "{{ owner_vm_stage0_pinned_venvs }}"' in text
+    policy = " ".join(text.split("      pinned_venvs: >-\n")[1].split("power_key_units")[0].split())
+    assert policy.startswith(
+        "{{ owner_vm_stage0_pinned_venvs + (owner_vm_stage0_pinned_venvs_gpu if (owner_vm_stage0_gpu |"
+    )
+    # A GPU stage 0's evidence runtime is held to its own lock.
+    (evidence,) = defaults["owner_vm_stage0_pinned_venvs_gpu"]
+    install = (GUEST / "roles/guest-services/tasks/install-nvevidence-cli.yml").read_text()
+    for path in (evidence["path"], evidence["lock"]):
+        assert f"/{path}" in install
     assert defaults["owner_vm_stage0_secret_scan_dirs"] == [
         "etc",
         "opt",

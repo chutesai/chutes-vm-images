@@ -169,7 +169,10 @@ def test_stage0_takes_its_modules_from_the_pinned_kernel_package_and_checks_them
     assert script["executable"] == "/usr/bin/python3"
     assert os.access(SCRIPT, os.X_OK)
     # The same list is the allowlist assertion's (checked again at the end of the build guest).
-    assert 'kernel_modules: "{{ owner_vm_stage0_kernel_modules }}"' in text
+    policy = " ".join(text.split("      kernel_modules: >-\n")[1].split("pinned_venvs")[0].split())
+    assert policy.startswith(
+        "{{ owner_vm_stage0_kernel_modules + (['nvidia', 'nvidia_uvm'] if (owner_vm_stage0_gpu |"
+    )
 
 
 @pytest.mark.parametrize(

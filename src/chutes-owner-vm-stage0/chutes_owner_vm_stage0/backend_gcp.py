@@ -152,6 +152,7 @@ class GcpBackend:
     claim_key_set_sha256: Optional[str] = None
     identity_name = "owner-vm-stage0"
     sealed = False
+    gpu = False
 
     def __init__(
         self,
@@ -219,7 +220,7 @@ class GcpBackend:
     def netplan(self) -> None:
         network.write_netplan(network.netplan_for_gcp())
 
-    async def heartbeat_loop(self, refusal_of) -> None:
+    async def heartbeat_loop(self, refusal_of, working_of=None, disk_of=None) -> None:
         return None
 
     async def ready(self, mount_entry: dict) -> None:

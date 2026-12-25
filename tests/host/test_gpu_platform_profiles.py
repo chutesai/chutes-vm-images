@@ -32,15 +32,18 @@ def _write_contract(tmp_path, document, name="contract.json"):
     return path
 
 
-# The shipped GPU platform contract. It admits only the protected-pcie H200 TDX profile
-# ``h200-8gpu`` (one 8-GPU shape for an HGX H200 host with 128 threads and 2 TiB) and keeps the
+# The shipped GPU platform contract. For an HGX H200 host with 128 threads and 2 TiB it admits the
+# protected-pcie TDX profile ``h200-8gpu`` (one 8-GPU shape) and the single-GPU profile
+# ``h200-8gpu-spt`` (one GPU per TD, one shape per half of the board), and keeps the
 # generic RTX, the RTX PRO 6000 TDX profile ``rtxpro6000se-8gpu-008`` (inactive), B200, the nvle B300
-# and the five fabric-tenancy identities inactive; no profile is listed unsupported. The wire
+# and the other four fabric-tenancy identities inactive; no profile is listed unsupported. The wire
 # fixture keeps its own bytes.
 SHIPPED_CONTRACT_SHA256 = (
-    "a3535784e65dca1f622aed50a32e5fc0fc3d7da2fa3372f8ab0680c5e3a3535d"
+    "8b5763136a39dd5efce1a3b09a06597b27f54cac820fb313133aea929e1f6ff5"
 )
 ACTIVE_PROFILE_ID = "h200-8gpu"
+# One host image serves both: eight GPUs in one TD, or one GPU per TD.
+ACTIVE_PROFILE_IDS = ("h200-8gpu", "h200-8gpu-spt")
 # The contract as it shipped while ``rtxpro6000se-8gpu-008`` was the active profile (its two 1-GPU
 # shapes), byte-frozen: the RTX PRO 6000 TDX tests below read that profile from this copy.
 RTXPRO_1GPU_CONTRACT = (
@@ -103,7 +106,7 @@ def test_shipped_platform_contract_posture_is_pinned():
     assert contract.digest_sha256 == SHIPPED_CONTRACT_SHA256
     statuses = {profile.profile_id: profile.status for profile in contract.profiles}
     assert statuses == {
-        profile_id: "active" if profile_id == ACTIVE_PROFILE_ID else "inactive"
+        profile_id: "active" if profile_id in ACTIVE_PROFILE_IDS else "inactive"
         for profile_id in (
             "b200-8gpu",
             "b200-8gpu-part",

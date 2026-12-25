@@ -79,7 +79,8 @@ OWNER_ROOT = "root=/dev/mapper/verity-root"
 # SYSTEMD_PROC_CMDLINE before /proc/cmdline, so any SYSTEMD_ word is refused (init/main.c).
 OWNER_INIT_ENVIRONMENT = "SYSTEMD_"
 # An owner line must be exactly a line the owner image build emits (the dm-verity role's measured-line
-# printf): two CPU lines (with or without OWNER_CMDLINE_LOCKDOWN) and one GPU line, never a console token.
+# printf): the plain line, on CPU the one with OWNER_CMDLINE_LOCKDOWN, and the one with
+# OWNER_CMDLINE_SEALED, never a console token.
 OWNER_CMDLINE_CPU = (
     "root=/dev/mapper/verity-root verity.roothash={roothash} fastboot panic=1 "
     "systemd.import_credentials=no systemd.ssh_auto=no ro"
@@ -90,6 +91,10 @@ OWNER_CMDLINE_GPU = (
     "efi=noruntime"
 )
 OWNER_CMDLINE_LOCKDOWN = " lockdown=integrity module.sig_enforce=1"
+OWNER_CMDLINE_SEALED = (
+    " lockdown=integrity module.sig_enforce=1 module_blacklist=vfio,uio,nouveau "
+    "sysctl.kernel.kexec_load_disabled=1"
+)
 
 
 def owner_cmdline_words(cmd):
@@ -130,10 +135,12 @@ def owner_cmdline_override(word):
 
 
 def owner_cmdline_lines(compute_type, roothash):
+    """The plain line, on CPU the one with the lockdown pair, and last the sealed one."""
     if compute_type == "gpu":
-        return [OWNER_CMDLINE_GPU.format(roothash=roothash)]
+        line = OWNER_CMDLINE_GPU.format(roothash=roothash)
+        return [line, line + OWNER_CMDLINE_SEALED]
     line = OWNER_CMDLINE_CPU.format(roothash=roothash)
-    return [line, line + OWNER_CMDLINE_LOCKDOWN]
+    return [line, line + OWNER_CMDLINE_LOCKDOWN, line + OWNER_CMDLINE_SEALED]
 
 
 STATIC_GPU_QUALIFICATION = "chutes.gpu-static-qualification"

@@ -8,6 +8,7 @@ Listeners (one per-boot TLS key from ``chutes_vm_guest.service.generate_identity
 (GCP SEV-SNP only)
 8443 ``/owner-vm/v1/event-log`` ``/status``    none                  the event log
 8443 ``/vm/identity`` (bare metal)             claim token           the signed launch claims
+8443 ``/gpu/owner-evidence`` (GPU stage 0)     claim token           NVIDIA's evidence of the GPUs
 8444 ``/owner-vm/v1/{volume,claim,keys,        claim token (+ OCK    claim, keys, commit
 progress,result,commit,rescue-commit}``        on claim/keys/commit)
 8444 ``/owner-vm/v2/volumes``                  claim token           data-volume discovery
@@ -48,6 +49,7 @@ from typing import Any, Callable, Optional
 from chutes_owner_vm_stage0 import (
     data_volume,
     events,
+    gpu_launch,
     handover,
     image,
     integrate,
@@ -167,6 +169,11 @@ class Processing:
     fs_check: Optional[str] = None
 
 
+FORMAT_PHASE = "formatting the volume (integrity tags over the whole disk)"
+# The disk of a GPU VM is large, and its GPUs wait for the first format.
+GPU_FORMAT_WRITERS = 8
+
+
 class Stage0:
     def __init__(
         self,
@@ -222,6 +229,8 @@ class Stage0:
         self.task: Optional[asyncio.Task] = None
         self.after: Optional[asyncio.Task] = None
         self.phase = "waiting for a claim"
+        # GPU VMs: "preparing" while a first claim formats the disk, "ready" from then on (the heartbeat).
+        self.disk: Optional[str] = None
         self.result: Optional[dict] = None
         self.result_sha256: Optional[str] = None
         self.mount_entry: Optional[dict] = None
@@ -252,6 +261,11 @@ class Stage0:
 
     def latest_refusal(self) -> Optional[str]:
         return self.refusal if self.refusal in protocol.REFUSAL_CODES else None
+
+    def unlocking(self) -> bool:
+        """Whether the owner's unlock runs now, a first install of a large image included."""
+        over_ssh = self.phrase.task if self.phrase is not None else None
+        return any(task and not task.done() for task in (self.task, over_ssh))
 
     # --- the claim token (every 8444 route and /vm/identity) ---
 
@@ -527,10 +541,11 @@ class Stage0:
             await volume.close()
         self._set(
             failure,
-            "formatting the volume (integrity tags over the whole disk)",
+            FORMAT_PHASE,
             "luks_policy",
         )
-        await volume.format(keys.volume_key)
+        self.disk = "preparing"
+        await volume.format(keys.volume_key, self._format_progress)
         fresh = await volume.inspect()
         if fresh.state != "luks2":
             fresh.close()
@@ -549,6 +564,10 @@ class Stage0:
         if record is not None:
             raise Refusal("volume_initialised")
         return fresh
+
+    def _format_progress(self, percent: int) -> None:
+        if percent % 10 == 0:  # the owner's client prints each new phase
+            self._set_phase(f"{FORMAT_PHASE}: {percent} %")
 
     async def _counters_or_none(self, rescue_mode: bool):
         """The record step's filesystem counters. An unreadable superblock refuses an unlock
@@ -578,6 +597,7 @@ class Stage0:
         recovery: Optional[dict] = None
         if claim.mode == "first_claim":
             view = await self._first_claim_volume(claim, keys, view, failure)
+            self.disk = "ready"
             read = 0
             if read < keys.generation_floor:
                 raise Refusal("generation_stale")
@@ -591,6 +611,7 @@ class Stage0:
             # volume key opens it (else key_rejected, with nothing read), which proves ownership.
             await volume.open(view.copy, keys.volume_key)
             await volume.map_root()
+            self.disk = "ready"
             self._set(failure, "reading the generation record", "volume_foreign")
             try:
                 record = await asyncio.to_thread(volume.read_record)
@@ -1030,6 +1051,28 @@ def attestation_app(stage0: Stage0, *, tee_type: str, cert_path: str, gcp: bool)
         except LookupError:
             raise HTTPException(404, "no identity route on this backend") from None
 
+    if stage0.backend.gpu:
+        from chutes_guest_services.exceptions import AttestationException
+
+        @app.get("/gpu/owner-evidence")
+        async def gpu_owner_evidence(
+            nonce: str, authorization: str = Header(default="")
+        ):
+            try:
+                stage0.admit(authorization)
+                return await gpu_launch.evidence(
+                    stage0.backend.claims, stage0.spki_sha256, nonce
+                )
+            except Refusal as refusal:
+                return _refusal_response(refusal)
+            except ValueError:
+                raise HTTPException(400, "canonical 32-byte nonce required") from None
+            except (AttestationException, RuntimeError, OSError, TimeoutError) as exc:
+                LOG.warning("GPU evidence not collected: %s", type(exc).__name__)
+                raise HTTPException(
+                    409, "the GPU evidence is not available; retry"
+                ) from None
+
     return RequestBodyLimit(app)
 
 
@@ -1186,7 +1229,10 @@ async def serve(settings: dict) -> None:
         release=settings["release"],
         backend=backend,
         event_log=make_event_log(settings),
-        owner_volume=vol.OwnerVolume(resolve=backend.resolve_volume),
+        owner_volume=vol.OwnerVolume(
+            resolve=backend.resolve_volume,
+            format_writers=GPU_FORMAT_WRITERS if backend.gpu else 1,
+        ),
         spki_sha256=spki,
         boot_id=boot_id(),
         token_keys=tok.load_keys(settings["claim_token_key_directory"]),
@@ -1223,7 +1269,11 @@ async def serve(settings: dict) -> None:
         server(owner_app(stage0), OWNER_PORT),
     ]
     serving = [asyncio.create_task(s.serve()) for s in servers]
-    heartbeat = asyncio.create_task(backend.heartbeat_loop(stage0.latest_refusal))
+    heartbeat = asyncio.create_task(
+        backend.heartbeat_loop(
+            stage0.latest_refusal, stage0.unlocking, lambda: stage0.disk
+        )
+    )
     try:
         # A stop (SIGTERM) ends both listeners and the heartbeat never outlives them: a stop timeout
         # would fire FailureAction=reboot-force and turn the host's graceful Stop into a relaunch.

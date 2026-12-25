@@ -36,6 +36,7 @@ from chutes.guest.tdx_profiles import (  # noqa: E402
 )
 
 LAUNCH_MANIFEST_MEMBER = "etc/chutes/l0-launch-artifacts.json"
+BUILD_PROFILE_MEMBER = "etc/chutes/l0-build-profile.json"
 _GPU_PACKAGE_KEYS = {
     "profile_id",
     "qemu_distribution",
@@ -212,6 +213,28 @@ def _load_gpu_package(raw: bytes) -> tuple[dict[str, Any], bytes]:
     return gpu, canonical
 
 
+def _packaged_gpu_profiles(raw: bytes, packaged_profile_id: str) -> set[str]:
+    """The GPU layouts the L0 image was built for, from its build profile."""
+
+    try:
+        document = json.loads(raw.decode("ascii"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("embedded L0 build profile is invalid JSON") from exc
+    if not isinstance(document, dict):
+        raise ValueError("embedded L0 build profile is not an object")
+    profiles = document.get("gpu_profiles")
+    if (
+        document.get("schema") != "chutes.l0-build-profile"
+        or document.get("gpu_profile") != packaged_profile_id
+        or not isinstance(profiles, list)
+        or any(not isinstance(item, str) for item in profiles)
+        or profiles != sorted(set(profiles))
+        or packaged_profile_id not in profiles
+    ):
+        raise ValueError("embedded L0 build profile does not name its GPU layouts")
+    return set(profiles)
+
+
 def _write_bytes(path: Path, value: bytes, *, executable: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(value)
@@ -252,12 +275,18 @@ def render_prediction_inputs(
     active_profiles = tuple(
         profile for profile in contract.profiles if profile.status == "active"
     )
-    if len(active_profiles) != 1 or not active_profiles[0].shapes:
+    if not active_profiles or not all(profile.shapes for profile in active_profiles):
         raise ValueError(
-            "prediction rendering requires exactly one active shaped profile"
+            "prediction rendering requires active profiles that all have shapes"
         )
-    profile = active_profiles[0]
-    if gpu["profile_id"] != profile.profile_id:
+    active_ids = {profile.profile_id for profile in active_profiles}
+    packaged_ids = {gpu["profile_id"]}
+    if len(active_profiles) > 1:
+        # One host image for several GPU layouts names them in its build profile.
+        packaged_ids = _packaged_gpu_profiles(
+            member_reader(BUILD_PROFILE_MEMBER), gpu["profile_id"]
+        )
+    if packaged_ids != active_ids:
         raise ValueError(
             "packaged L0 GPU profile differs from the active release profile"
         )
@@ -308,12 +337,13 @@ def render_prediction_inputs(
                 "cpu": gpu["cpu"],
                 "predictor_cpu": gpu["predictor_cpu"],
             }
+            for profile in active_profiles
         ],
     }
     binding = {
         "schema": "chutes.gpu-prediction-input-binding",
         "version": 1,
-        "profile_id": profile.profile_id,
+        "profile_id": gpu["profile_id"],
         "platform_profile_contract_sha256": contract.digest_sha256,
         "l0_squashfs_sha256": _sha256_file(l0),
         "l0_launch_manifest_sha256": _sha256_bytes(canonical_manifest),
@@ -322,7 +352,9 @@ def render_prediction_inputs(
         "platform_cmdline_sha256": _sha256_file(cmdline_file),
         "qemu_binary_sha256": gpu["qemu_binary_sha256"],
         "firmware_sha256": gpu["firmware_sha256"],
-        "shape_ids": [shape.shape_id for shape in profile.shapes],
+        "shape_ids": [
+            shape.shape_id for profile in active_profiles for shape in profile.shapes
+        ],
     }
 
     temporary = Path(
@@ -338,7 +370,9 @@ def render_prediction_inputs(
         _write_bytes(temporary / "input-binding.json", _canonical_bytes(binding))
         metadata_dir = temporary / "metadata"
         metadata_dir.mkdir(mode=0o755)
-        for shape in profile.shapes:
+        for profile, shape in (
+            (profile, shape) for profile in active_profiles for shape in profile.shapes
+        ):
             gpu_bdfs = [
                 f"0000:{index:02x}:00.0" for index in range(1, shape.gpu_count + 1)
             ]

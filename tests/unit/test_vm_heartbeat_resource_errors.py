@@ -1,9 +1,10 @@
-"""A heartbeat that fails for local resource exhaustion (EMFILE) is retried with a bounded backoff
-and does not end the owner VM's service; a verdict failure still ends it and powers the VM off.
+"""A heartbeat that fails for local resource exhaustion (EMFILE), or because the validator does not
+answer, is retried with a bounded backoff and does not end the owner VM's service; a verdict failure
+still ends it and powers the VM off.
 
 The run tests drive the real ``run()`` with the host boundaries stubbed and a fake clock. Retries
 wait 1, 2, 4, 8, 16, 30 ... s and stop at the validator's heartbeat deadline (90 s after
-registration, ready or the last accepted heartbeat), where the service ends.
+registration, ready or the last accepted heartbeat, or what its reply names), where the service ends.
 """
 
 import asyncio
@@ -176,6 +177,7 @@ def owner_runtime(
     active_state=None,
     refresh=None,
     keys_after=0,
+    ready=RUNNING,
 ):
     """The real ``run()`` of a CPU owner VM with the host boundaries stubbed.
 
@@ -273,7 +275,7 @@ def owner_runtime(
                 "volumes": {"data": {"confirmed_generation": 0, "luks_pinned": False}}
             }
         if path == READY:
-            return RUNNING
+            return ready
         outcome = next(heartbeats)
         if isinstance(outcome, BaseException):
             raise outcome
@@ -536,13 +538,6 @@ VERDICTS = {
     "refused-after-an-emfile": dict(
         heartbeats=[refused_after_emfile()], raises=httpx.HTTPStatusError, report=True
     ),
-    "unavailable-503": dict(
-        heartbeats=[refused(503)], raises=httpx.HTTPStatusError, report=True
-    ),
-    "unreachable": dict(
-        heartbeats=[unreachable()], raises=httpx.ConnectError, report=True
-    ),
-    "timed-out": dict(heartbeats=[timed_out()], raises=httpx.ReadTimeout, report=True),
     "reattestation-refused": dict(
         heartbeats=[],
         refresh=_refresh_refused(),
@@ -584,6 +579,85 @@ async def test_a_verdict_failure_still_ends_the_service_at_once_and_powers_off(
     assert runtime.clock.sleeps == [30]
     assert len(runtime.refreshes) == 1
     assert ending(runtime) == (["failure-report"] if case["report"] else []) + STOPPED
+
+
+NO_ANSWER = {
+    "bad-gateway": lambda: refused(502),
+    "unavailable": lambda: refused(503),
+    "too-many-requests": lambda: refused(429),
+    "unreachable": unreachable,
+    "timed-out": timed_out,
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("answer", sorted(NO_ANSWER))
+async def test_a_validator_that_does_not_answer_is_waited_for(
+    monkeypatch, tmp_path, answer
+):
+    away = [NO_ANSWER[answer]() for _ in range(4)]
+    runtime = owner_runtime(monkeypatch, tmp_path, [*away, RUNNING, STOPPING])
+    await service.run()
+    assert runtime.clock.sleeps == [30, 1, 2, 4, 8, 30]
+    assert ending(runtime) == STOPPED
+
+
+@pytest.mark.asyncio
+async def test_a_reattestation_the_validator_does_not_answer_is_waited_for(
+    monkeypatch, tmp_path
+):
+    failures = [refused(502), unreachable()]
+
+    async def refresh():
+        if failures:
+            raise failures.pop()
+
+    runtime = owner_runtime(monkeypatch, tmp_path, [RUNNING, STOPPING], refresh=refresh)
+    await service.run()
+    assert runtime.clock.sleeps == [30, 1, 2, 30]
+    assert ending(runtime) == STOPPED
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "named, seconds",
+    [
+        (None, 90),
+        (600, 600),
+        (900, 900),
+        (86400, 900),
+        (5, 90),
+        ("900", 90),
+        (True, 90),
+    ],
+)
+async def test_the_vm_powers_off_at_the_deadline_the_validator_named(
+    monkeypatch, tmp_path, named, seconds
+):
+    reply = RUNNING if named is None else {**RUNNING, "heartbeat_deadline_s": named}
+    runtime = owner_runtime(
+        monkeypatch, tmp_path, itertools.repeat(refused(502)), ready=reply
+    )
+    with pytest.raises(httpx.HTTPStatusError):
+        await service.run()
+    assert runtime.clock.now == START + REGISTRATION_SECONDS + seconds
+    assert ending(runtime) == ["failure-report", *STOPPED]
+
+
+@pytest.mark.asyncio
+async def test_a_refusal_after_an_outage_ends_the_service_at_once(
+    monkeypatch, tmp_path
+):
+    runtime = owner_runtime(
+        monkeypatch,
+        tmp_path,
+        [refused(502), unreachable(), refused(403)],
+        ready={**RUNNING, "heartbeat_deadline_s": 900},
+    )
+    with pytest.raises(httpx.HTTPStatusError):
+        await service.run()
+    assert runtime.clock.sleeps == [30, 1, 2]
+    assert ending(runtime) == ["failure-report", *STOPPED]
 
 
 @pytest.mark.asyncio
@@ -705,7 +779,7 @@ def _bare_service(deadline_in):
 async def test_a_retry_still_running_at_the_deadline_is_cut_off_there(monkeypatch):
     # Real time, scaled: the first retry starts 0.05 s after the first EMFILE, 0.5 s before the
     # deadline, and never finishes on its own.
-    monkeypatch.setattr(service, "RESOURCE_RETRY_FIRST_SECONDS", 0.05)
+    monkeypatch.setattr(service, "HEARTBEAT_RETRY_FIRST_SECONDS", 0.05)
     instance = _bare_service(0.5)
     deadline = instance.heartbeat_deadline
     first = emfile()
@@ -722,7 +796,7 @@ async def test_a_retry_still_running_at_the_deadline_is_cut_off_there(monkeypatc
             raise
 
     with pytest.raises(httpx.ConnectError) as raised:
-        await asyncio.wait_for(instance.retry_resource_errors(attempt), timeout=3)
+        await asyncio.wait_for(instance.retry_until_deadline(attempt), timeout=3)
     ended = time.monotonic()
     assert raised.value is first
     assert len(starts) == 2 and starts[1] < deadline
@@ -736,7 +810,7 @@ async def test_a_retry_still_running_at_the_deadline_is_cut_off_there(monkeypatc
 async def test_a_retry_that_would_succeed_only_after_the_deadline_is_not_accepted(
     monkeypatch,
 ):
-    monkeypatch.setattr(service, "RESOURCE_RETRY_FIRST_SECONDS", 0.05)
+    monkeypatch.setattr(service, "HEARTBEAT_RETRY_FIRST_SECONDS", 0.05)
     instance = _bare_service(0.3)
     deadline = instance.heartbeat_deadline
     attempts = []
@@ -753,7 +827,7 @@ async def test_a_retry_that_would_succeed_only_after_the_deadline_is_not_accepte
         return RUNNING
 
     with pytest.raises(httpx.ConnectError):
-        await asyncio.wait_for(instance.retry_resource_errors(attempt), timeout=3)
+        await asyncio.wait_for(instance.retry_until_deadline(attempt), timeout=3)
     assert len(attempts) == 2
     # The late success never happened: the bound was not renewed past the deadline.
     assert instance.heartbeat_deadline == deadline

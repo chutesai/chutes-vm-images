@@ -109,6 +109,16 @@ def workload_gpu_subset_digest(gpu_uuids: list[str], gpu_bdfs: list[str]) -> str
     return _canonical_sha256({"pairs": pairs})
 
 
+def _exact_switch_slots(value: Optional[list[str]]) -> Optional[list[str]]:
+    if value is not None and (
+        not value or tuple(value) != platform_guest_nvswitch_slot_map(len(value))
+    ):
+        raise ValueError(
+            "GPU workload NVSwitch guest slots must be the fixed switch slot plan"
+        )
+    return value
+
+
 class GpuPlatformJobPortV1(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -294,7 +304,7 @@ class GpuWorkloadLaunchClaimsV1(BaseModel):
         default=None, min_length=1, max_length=256
     )
     # Signed NVSwitch slots (protected-pcie) and ``"nvle"`` mode; None when absent, never [], so the
-    # digest matches the validator's serialization. Owner-VM claims V2 carry neither.
+    # digest matches the validator's serialization. Owner-VM claims V2 carry the slots, never the mode.
     expected_guest_nvswitch_slots: Optional[list[str]] = Field(
         default=None, min_length=1, max_length=64
     )
@@ -315,13 +325,7 @@ class GpuWorkloadLaunchClaimsV1(BaseModel):
     @field_validator("expected_guest_nvswitch_slots")
     @classmethod
     def _switch_slot_plan(cls, value: Optional[list[str]]) -> Optional[list[str]]:
-        if value is None:
-            return value
-        if not value or tuple(value) != platform_guest_nvswitch_slot_map(len(value)):
-            raise ValueError(
-                "GPU workload NVSwitch guest slots must be the fixed switch slot plan"
-            )
-        return value
+        return _exact_switch_slots(value)
 
     @field_validator(
         "topology_fingerprint",
@@ -683,6 +687,10 @@ class GpuWorkloadLaunchClaimsV2(_GpuWorkloadPhysicalClaims):
     ssh_enabled: bool = Field(..., strict=True)
     allowed_custody_policy_ids: list[str] = Field(..., max_length=16)
     allow_external_egress: bool = Field(..., strict=True)
+    # The NVSwitches of a whole board (protected-pcie), as in V1: None when absent, never [].
+    expected_guest_nvswitch_slots: Optional[list[str]] = Field(
+        default=None, min_length=1, max_length=64
+    )
 
     @field_validator("version", mode="before")
     @classmethod
@@ -702,6 +710,11 @@ class GpuWorkloadLaunchClaimsV2(_GpuWorkloadPhysicalClaims):
             raise ValueError("GPU owner VM identity must be a canonical UUID")
         return value
 
+    @field_validator("expected_guest_nvswitch_slots")
+    @classmethod
+    def _owner_switch_slot_plan(cls, value: Optional[list[str]]) -> Optional[list[str]]:
+        return _exact_switch_slots(value)
+
     @field_validator("allowed_custody_policy_ids")
     @classmethod
     def _policy_ids(cls, value: list[str]) -> list[str]:
@@ -717,6 +730,12 @@ class GpuWorkloadLaunchClaimsV2(_GpuWorkloadPhysicalClaims):
     def _owner_boot_identity(self) -> "GpuWorkloadLaunchClaimsV2":
         if self.server_id != "vm-" + self.process_incarnation:
             raise ValueError("GPU owner server identity differs from its process")
+        if set(self.expected_guest_nvswitch_slots or ()) & set(
+            self.expected_guest_pci_slots
+        ):
+            raise ValueError(
+                "GPU owner NVSwitch guest slots must be disjoint from its GPU slots"
+            )
         if (
             self.artifact_root_sha256 != self.image_sha256
             or self.artifact_kernel_sha256 != self.kernel_sha256

@@ -364,8 +364,9 @@ class FakeVolume:
             return vol.VolumeView("luks2", FakeCopy(header))
         return vol.VolumeView("other")
 
-    async def format(self, key):
+    async def format(self, key, progress=None):
         self.ops.append("format")
+        self.format_progress = progress
         self.key = bytes(key)
         self.state = "luks2"
         self.record = None
@@ -454,6 +455,7 @@ class FakeBackend:
     name = "bare-metal"
     tee_type = "tdx"
     identity_name = SERVER_ID
+    gpu = False
 
     def __init__(self, *, key_set_sha256, launch_generation=4, gcp=False):
         self.gcp = gcp
@@ -495,5 +497,5 @@ class FakeBackend:
             "launch_generation": 4,
         }
 
-    async def heartbeat_loop(self, refusal_of):
+    async def heartbeat_loop(self, refusal_of, working_of=None, disk_of=None):
         return None

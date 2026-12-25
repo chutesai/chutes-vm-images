@@ -201,7 +201,7 @@ def _run_gate(monkeypatch, tmp_path, baked):
         "schema": OWNER_WORKLOAD_CLAIMS_SCHEMA,
         "lease_id": lease_id,
         "mount_declarations_sha256": hashlib.sha256(canonical([])).hexdigest(),
-        "guest_integration_version": "1.0.0",
+        "guest_integration_version": boot.INTEGRATION_VERSION,
         "ssh_enabled": True,
     }
     disk = _owner_disk(tmp_path / "disk", lease_id)

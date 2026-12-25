@@ -5,7 +5,7 @@
 read-only from the verity *lower* tree (``/media/root-ro``, overlayroot's read-only root: the Docker
 set bridge, br_netfilter, veth, nf_tables/xt_*, overlay, ip_vs, vxlan loads under lockdown with
 ``module.sig_enforce=1``); write the login keys ``/run/chutes-owner/ssh/<user>`` (0600, owned by that
-user) and the boot's netplan.
+user) and the boot's netplan. A GPU stage 0 also binds its NVIDIA driver tree (``gpu.hand_over``).
 
 **After the commit:** bare metal ``ready``, then the handover event (by the service), then here:
 delete ``/run/chutes-vm`` (a dedicated tmpfs: unmounting it drops the TLS key, the verified claims and
@@ -33,6 +33,7 @@ import shutil
 from pathlib import Path
 from typing import Callable, Optional
 
+from chutes_owner_vm_stage0 import gpu
 from chutes_owner_vm_stage0.integrate import Root, user_ids
 
 NEXTROOT = Path("/run/nextroot")
@@ -140,6 +141,7 @@ async def prepare_root(
                 ],
                 pass_fds=(directory,),
             )
+    await gpu.hand_over(nextroot, run_command, lower=lower)
     write_login_keys(str(nextroot), authorized_keys)
     write_netplan()
 

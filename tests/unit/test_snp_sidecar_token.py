@@ -294,14 +294,16 @@ def test_the_assertion_refuses_an_snp_sidecar_without_its_token(tmp_path, gpu):
         # A drifted producer: the printf argument loses the token, the grammar keeps it.
         assert (
             script.count('"${token_suffix}${console_suffix}" >') == 1
-            or script.count('"${managed_suffix}${token_suffix}${console_suffix}" >')
+            or script.count(
+                '"${managed_suffix}${owner_seal_suffix}${token_suffix}${console_suffix}" >'
+            )
             == 1
         )
         return script.replace(
             '"${token_suffix}${console_suffix}" >', '"${console_suffix}" >'
         ).replace(
-            '"${managed_suffix}${token_suffix}${console_suffix}" >',
-            '"${managed_suffix}${console_suffix}" >',
+            '"${managed_suffix}${owner_seal_suffix}${token_suffix}${console_suffix}" >',
+            '"${managed_suffix}${owner_seal_suffix}${console_suffix}" >',
         )
 
     result = _export(tmp_path, mutate=drop_token, **variables)

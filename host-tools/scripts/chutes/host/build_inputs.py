@@ -359,10 +359,10 @@ def validate(document: object) -> dict:
         if (
             not NAME_RE.fullmatch(cls)
             or not isinstance(body, dict)
-            or set(body) - {"rust", "firmware"} != expected
+            or set(body) - {"rust", "firmware", "gpu_profiles"} != expected
         ):
             raise LockError(
-                f"class {cls!r} is exactly {sorted(expected)} (+ rust, firmware)"
+                f"class {cls!r} is exactly {sorted(expected)} (+ rust, firmware, gpu_profiles)"
             )
         if body["tee_type"] not in {"tdx", "sev-snp"} or body["compute_type"] not in {
             "cpu",
@@ -373,6 +373,8 @@ def validate(document: object) -> dict:
             raise LockError(
                 f"class {cls}: a gpu class names its gpu_profile, a cpu class none"
             )
+        if "gpu_profiles" in body:
+            validate_gpu_profiles(cls, body)
         if not isinstance(body["debs"], list):
             raise LockError(f"class {cls}: debs is a list")
         seen = set()
@@ -416,6 +418,39 @@ def load(path: str | os.PathLike) -> dict:
     except (OSError, ValueError) as exc:
         raise LockError(f"cannot read the build-inputs lock {path}: {exc}") from exc
     return validate(document)
+
+
+def validate_gpu_profiles(cls: str, body: dict) -> None:
+    """``gpu_profiles``: the GPU layouts of one host image, when it carries more than one.
+
+    Sorted, at least two, among them the class's own ``gpu_profile``. The signed L0 document of a
+    boot names the layout the host uses.
+    """
+
+    profiles = body["gpu_profiles"]
+    if (
+        not isinstance(profiles, list)
+        or len(profiles) < 2
+        or any(
+            not isinstance(item, str) or not NAME_RE.fullmatch(item)
+            for item in profiles
+        )
+        or profiles != sorted(set(profiles))
+        or body["gpu_profile"] not in profiles
+    ):
+        raise LockError(
+            f"class {cls}: gpu_profiles is a sorted list of at least two profiles, "
+            "among them the class's gpu_profile"
+        )
+
+
+def class_gpu_profiles(document: dict, cls: str) -> tuple[str, ...]:
+    """Every GPU layout of a class's image; one for most GPU classes, none for a CPU class."""
+
+    body = document["classes"][cls]
+    if body["gpu_profile"] is None:
+        return ()
+    return tuple(body.get("gpu_profiles") or (body["gpu_profile"],))
 
 
 def select_class(
@@ -914,6 +949,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     for command in (
         "class",
+        "gpu-profiles",
         "fetch",
         "check-installed",
         "sources",
@@ -928,7 +964,7 @@ def main(argv: list[str] | None = None) -> int:
         if command == "fetch":
             p.add_argument("--dest", required=True)
             p.add_argument("--mirror")
-        if command in ("check-installed", "check-sev-firmware"):
+        if command in ("gpu-profiles", "check-installed", "check-sev-firmware"):
             p.add_argument("--class", dest="cls", required=True)
         if command == "check-sev-firmware":
             p.add_argument("--root", default="/")
@@ -958,6 +994,10 @@ def main(argv: list[str] | None = None) -> int:
                 if args.mirror is not None:
                     parse_mirror(args.mirror)
                 fetch_objects(document, cls, args.dest, mirror=args.mirror)
+        elif args.command == "gpu-profiles":
+            if args.cls not in document["classes"]:
+                raise LockError(f"no class {args.cls}")
+            print(",".join(class_gpu_profiles(document, args.cls)))
         elif args.command == "check-installed":
             check_installed(document, args.cls)
         elif args.command == "check-sev-firmware":

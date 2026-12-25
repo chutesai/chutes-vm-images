@@ -1,5 +1,5 @@
 {
-  "contract_sha256": "a3535784e65dca1f622aed50a32e5fc0fc3d7da2fa3372f8ab0680c5e3a3535d",
+  "contract_sha256": "8b5763136a39dd5efce1a3b09a06597b27f54cac820fb313133aea929e1f6ff5",
   "documents": {
     "b200-8gpu/b200-8gpu-8gpu-n00001111": {
       "accel": "tcg",
@@ -190,6 +190,122 @@
         "type=4,manufacturer=Chutes,version=Intel-TDX-Virtual-CPU,processor-family=1,processor-id=1,max-speed=2000,current-speed=2000"
       ],
       "smp": "188,sockets=2,cores=94,threads=1"
+    },
+    "h200-8gpu-spt/h200-8gpu-spt-1gpu-n0": {
+      "accel": "tcg",
+      "acpi_devices": [
+        "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
+        "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
+        "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
+        "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
+        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
+        "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
+        "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-h200=on,bus=rp1,addr=0x0"
+      ],
+      "cpu": "max,phys-bits=46,vendor=GenuineIntel",
+      "devices": [
+        "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
+        "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
+        "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
+        "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
+        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
+        "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
+        "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
+        "vfio-pci,host=0000:01:00.0,bus=rp1,addr=0x0,iommufd=iommufd0"
+      ],
+      "drives": [
+        "file=/output/root.raw,if=none,id=virtio-disk0,cache=none,aio=threads,format=raw,readonly=on,file.locking=off",
+        "file=/output/config.raw,if=none,id=virtio-config,cache=none,format=raw,readonly=on",
+        "file=/output/scratch.raw,if=none,id=virtio-storage,cache=none,aio=threads,format=raw,discard=on,detect-zeroes=on"
+      ],
+      "fw_cfg": [
+        "name=opt/ovmf/X-PciMmio64Mb1,string=262144"
+      ],
+      "globals": [
+        "ICH9-LPC.enable_tco=off",
+        "apic-common.vapic=off"
+      ],
+      "machine": "pc-q35-10.2,kernel_irqchip=split,i8042=off,hpet=off,pit=off,sata=off,smbus=off,vmport=off,smm=off,pic=off",
+      "memory": "229376M",
+      "netdevs": [
+        "hubport,id=n0,hubid=0"
+      ],
+      "numa": [
+        "node,nodeid=0,memdev=mem-node0",
+        "cpu,node-id=0,socket-id=0",
+        "node,nodeid=1,memdev=mem-node1",
+        "cpu,node-id=1,socket-id=1",
+        "dist,src=0,dst=1,val=21"
+      ],
+      "objects": [
+        "memory-backend-file,id=mem-node0,size=114688M,mem-path=/output/guest-memory-node0,reserve=off,discard-data=on",
+        "memory-backend-file,id=mem-node1,size=114688M,mem-path=/output/guest-memory-node1,reserve=off,discard-data=on",
+        "iommufd,id=iommufd0"
+      ],
+      "serial": "null",
+      "smbios": [
+        "type=4,manufacturer=Chutes,version=Intel-TDX-Virtual-CPU,processor-family=1,processor-id=1,max-speed=2000,current-speed=2000"
+      ],
+      "smp": "14,sockets=2,cores=7,threads=1"
+    },
+    "h200-8gpu-spt/h200-8gpu-spt-1gpu-n1": {
+      "accel": "tcg",
+      "acpi_devices": [
+        "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
+        "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
+        "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
+        "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
+        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
+        "pxb-pcie,bus_nr=160,id=pxb_numa1,numa_node=1,bus=pcie.0,addr=0x19",
+        "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa1,addr=0x1,hotplug=off",
+        "pci-testdev,membar=262144M,membar-backed=off,x-h200=on,bus=rp1,addr=0x0"
+      ],
+      "cpu": "max,phys-bits=46,vendor=GenuineIntel",
+      "devices": [
+        "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
+        "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
+        "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
+        "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
+        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
+        "pxb-pcie,bus_nr=160,id=pxb_numa1,numa_node=1,bus=pcie.0,addr=0x19",
+        "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa1,addr=0x1,hotplug=off",
+        "vfio-pci,host=0000:01:00.0,bus=rp1,addr=0x0,iommufd=iommufd0"
+      ],
+      "drives": [
+        "file=/output/root.raw,if=none,id=virtio-disk0,cache=none,aio=threads,format=raw,readonly=on,file.locking=off",
+        "file=/output/config.raw,if=none,id=virtio-config,cache=none,format=raw,readonly=on",
+        "file=/output/scratch.raw,if=none,id=virtio-storage,cache=none,aio=threads,format=raw,discard=on,detect-zeroes=on"
+      ],
+      "fw_cfg": [
+        "name=opt/ovmf/X-PciMmio64Mb1,string=262144"
+      ],
+      "globals": [
+        "ICH9-LPC.enable_tco=off",
+        "apic-common.vapic=off"
+      ],
+      "machine": "pc-q35-10.2,kernel_irqchip=split,i8042=off,hpet=off,pit=off,sata=off,smbus=off,vmport=off,smm=off,pic=off",
+      "memory": "229376M",
+      "netdevs": [
+        "hubport,id=n0,hubid=0"
+      ],
+      "numa": [
+        "node,nodeid=0,memdev=mem-node0",
+        "cpu,node-id=0,socket-id=0",
+        "node,nodeid=1,memdev=mem-node1",
+        "cpu,node-id=1,socket-id=1",
+        "dist,src=0,dst=1,val=21"
+      ],
+      "objects": [
+        "memory-backend-file,id=mem-node0,size=114688M,mem-path=/output/guest-memory-node0,reserve=off,discard-data=on",
+        "memory-backend-file,id=mem-node1,size=114688M,mem-path=/output/guest-memory-node1,reserve=off,discard-data=on",
+        "iommufd,id=iommufd0"
+      ],
+      "serial": "null",
+      "smbios": [
+        "type=4,manufacturer=Chutes,version=Intel-TDX-Virtual-CPU,processor-family=1,processor-id=1,max-speed=2000,current-speed=2000"
+      ],
+      "smp": "14,sockets=2,cores=7,threads=1"
     },
     "h200-8gpu/h200-8gpu-8gpu-n00001111": {
       "accel": "tcg",
@@ -428,6 +544,12 @@
     },
     "b300-8gpu/b300-8gpu-8gpu-n00001111": {
       "sha256": "df0ee7c5cb18f57ccc15ae8532f50b100b52c87a9df3e7e657244aa85a0340f6"
+    },
+    "h200-8gpu-spt/h200-8gpu-spt-1gpu-n0": {
+      "sha256": "be579407a083ff40f45638f91a01ecb36d87e5a17038ba22aefbd5a2128ce7de"
+    },
+    "h200-8gpu-spt/h200-8gpu-spt-1gpu-n1": {
+      "sha256": "680576c599e59e6f65319d30b91cc1a272aaccca2af1aeb7815b9384d495bc78"
     },
     "h200-8gpu/h200-8gpu-8gpu-n00001111": {
       "sha256": "654022c1f12039d488ae1b5190025abdd6675b40415d7397f84376354a91c8fc"

@@ -18,6 +18,7 @@ measured vms cosign key, the prod launch JWT, and the prod-compat network (``pro
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import json
 import os
@@ -26,6 +27,7 @@ import re
 import shutil
 import stat
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Optional
@@ -70,6 +72,9 @@ _SHA256_HEX = re.compile(r"[0-9a-f]{64}")
 # The heartbeat waits for a lifecycle operation (a deploy, a stop) in slices of this many seconds,
 # so a key wait the operation registers meanwhile is reported at once (``running_status``).
 STATUS_LOCK_SLICE_SECONDS = 1.0
+# How long a heartbeat waits behind the collection of GPU evidence before it goes out without the
+# inventory. The validator takes a guest without a heartbeat for offline after 120 s.
+STATUS_EVIDENCE_SECONDS = 5.0
 
 # Managed-image ledger entries: an image ID, or the exact pinned reference (OCI grammar) recorded
 # before ``podman pull`` until its ID is inspected, so an interrupted pull stays recorded.
@@ -333,6 +338,9 @@ def _image_repository(image: str) -> str:
 
 
 class ChuteRunner:
+    # True while the collection of GPU evidence holds the lifecycle lock (runtime_statement).
+    _collecting_evidence = False
+
     def __init__(
         self,
         config: AgentConfig,
@@ -676,7 +684,8 @@ class ChuteRunner:
 
     def _signed_container_root(self, payload: dict, data: dict) -> bool:
         """The signed ``container_root`` claim (absent: False; a body copy must equal it). True is accepted
-        only for a signed job on a CPU agent whose measured root is not a GPU image. Raises before any pull."""
+        only for a customer's signed job, on an image that is what the compute type says, and never in a
+        guest booted for an official chute or on an official launch. Raises before any pull."""
         name = workload_identity.CONTAINER_ROOT_CLAIM
         value = payload.get(name, False)
         if type(value) is not bool:
@@ -690,11 +699,18 @@ class ChuteRunner:
                 "container_root"
             )
         if value and (
-            self.config.compute_type != "cpu" or workload_identity.measured_gpu_image()
+            self._prod_compat_grant() is not None
+            or payload.get(prod_compat.PROD_COMPAT_CLAIM) not in (None, False)
         ):
             raise RuntimeError(
-                "workload credential issuance refused: container root is refused on a GPU placement"
+                "workload credential issuance refused: an official chute never runs as the "
+                "container's root"
             )
+        if value:
+            try:
+                workload_identity.require_measured_compute_type(self.config.compute_type)
+            except RuntimeError as exc:
+                raise RuntimeError(f"workload credential issuance refused: {exc}") from None
         job_id = payload.get("job_id")
         if value and (not isinstance(job_id, str) or not job_id):
             raise RuntimeError(
@@ -1929,8 +1945,13 @@ class ChuteRunner:
             # Keep image VOLUMEs in the writable layer, not an anonymous volume that outlives the tenant.
             "--image-volume=ignore",
         ]
+        if not compat:
+            # catatonit is process 1, passes signals on and ends with the chute's exit code. It
+            # collects processes that lost their parent; without it `service nginx restart` waits for
+            # one that ended long ago. An official chute keeps the process tree production knows.
+            cmd += ["--init"]
         identity = workload_identity.WorkloadIdentity.for_launch(launch)
-        cmd += identity.podman_args(self.config.compute_type)
+        cmd += identity.podman_args(self.config.compute_type, official=compat)
         cmd += self._runtime[config_id].container_args()
         if model_view is not None:
             # Each checked model read-only over /cache, after the /cache bind itself.
@@ -2458,7 +2479,13 @@ class ChuteRunner:
             )
             self._native_logs[config_id] = collector
             collector.start()
-            rc, _out, err = await _run([self.podman, "start", container])
+            # Assigned GPUs come through CDI, whose hooks run as the container's root.
+            with (
+                workload_identity.WorkloadIdentity.for_launch(launch).cdi_hook_access(rows[0])
+                if self._gpu_cdi_devices
+                else contextlib.nullcontext()
+            ):
+                rc, _out, err = await _run([self.podman, "start", container])
             if rc != 0:
                 raise podman_failure(
                     "start",
@@ -2913,12 +2940,20 @@ class ChuteRunner:
 
         A deploy waiting for a key holds the lifecycle lock, and the owner can send the key only after a
         heartbeat reported the wait. So while a wait exists and the lock is held only the waits are sent,
-        and the lock is polled in slices so a wait registered mid-deploy is reported at once."""
+        and the lock is polled in slices so a wait registered mid-deploy is reported at once.
+
+        The collection of GPU evidence holds the lock too, for up to 110 s. Behind it the heartbeat goes
+        out empty after ``STATUS_EVIDENCE_SECONDS``: a sign of life that says nothing about containers.
+        Behind a deploy it waits, as ever: the validator takes a guest that is pulling an image for
+        offline, and the stop of such a guest counts on it."""
         lock = self._lifecycle_lock
+        patience = time.monotonic() + STATUS_EVIDENCE_SECONDS
         while True:
             waits = self._key_wait_status()
             if waits and lock.locked():
                 return waits
+            if self._collecting_evidence and time.monotonic() >= patience:
+                return {}
             try:
                 await asyncio.wait_for(lock.acquire(), STATUS_LOCK_SLICE_SECONDS)
             except asyncio.TimeoutError:

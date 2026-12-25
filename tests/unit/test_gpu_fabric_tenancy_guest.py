@@ -99,7 +99,7 @@ def test_the_committed_contract_records_carry_the_effective_tenancy_modes(tmp_pa
         "b200-8gpu-spt": _record("inactive", "none", "b200"),
         "b300-8gpu-part": _record("inactive", "nvle", "b300"),
         "b300-8gpu-spt": _record("inactive", "none", "b300"),
-        "h200-8gpu-spt": _record("inactive", "none", "h200"),
+        "h200-8gpu-spt": _record("active", "none", "h200"),
     }
     assert all(
         "fabric_tenancy" not in record for record in document["profiles"].values()

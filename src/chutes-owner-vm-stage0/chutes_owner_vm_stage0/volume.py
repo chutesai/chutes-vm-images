@@ -2,7 +2,8 @@
 
 - **Format:** the BYOVM volumes' ``BYOVM_INTEGRITY_POLICY`` (LUKS2 ``aes-xts-plain64`` + ``hmac(sha256)``, journal
   kept, tag wipe at format, argon2id, one keyslot, 16 MiB header, 4 KiB sectors), built only by
-  ``chutes_guest_common.luks_policy.format_argv``.
+  ``chutes_guest_common.luks_policy.format_argv``. cryptsetup's own tag wipe has one writer; a volume
+  with ``format_writers`` writes the same zeros through the same kind of mapping with several (``fill``).
 - **Open:** the header region is read once from the pinned descriptor into memory, validated there
   and handed to cryptsetup as the detached header (``--header`` on the in-memory copy), and the live
   crypt and ``_dif`` tables are asserted (the ``chutes_vm_guest.mounts`` discipline).
@@ -25,9 +26,12 @@ import asyncio
 import contextlib
 import fcntl
 import json
+import mmap
 import os
 import re
 import stat
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -37,6 +41,8 @@ from chutes_owner_vm_stage0.protocol import Refusal
 
 OS_MAPPER = "owner-os"
 ROOT_MAPPER = "owner-root"
+FILL_MAPPER = "owner-fill"
+FILL_BLOCK_BYTES = 1024 * 1024
 BLANK_PROBE_BYTES = 32 * 1024 * 1024
 COPY_BLOCK_BYTES = 4 * 1024 * 1024
 GCP_DEVICE_NAME = "owner-os"
@@ -223,6 +229,50 @@ def mapping_device(name: str, *, sys_block: Path = SYS_BLOCK) -> int:
     return os.makedev(int(number[1]), int(number[2]))
 
 
+def fill(fd: int, writers: int, progress: Callable[[int], None]) -> None:
+    """Zeros over the whole mapping, each writer on its own part: every sector gets its integrity tag. The
+    first block is on the disk before any other, so that a start cut off here finds an empty record region
+    and formats again. ``progress`` hears each new percent."""
+    size = os.lseek(fd, 0, os.SEEK_END)
+    zeros = memoryview(mmap.mmap(-1, FILL_BLOCK_BYTES))  # page-aligned, as direct I/O asks
+    lock, failed = threading.Lock(), threading.Event()
+    done = percent = 0
+
+    def write(offset: int) -> None:
+        nonlocal done, percent
+        length = min(FILL_BLOCK_BYTES, size - offset)
+        if os.pwrite(fd, zeros[:length], offset) != length:
+            raise OSError("a write of the tag wipe was short")
+        with lock:
+            done += length
+            now = done * 100 // size
+            if now > percent:
+                percent = now
+                progress(now)
+
+    def part(blocks: range) -> None:
+        try:
+            for block in blocks:
+                if failed.is_set():
+                    return
+                write(block * FILL_BLOCK_BYTES)
+        except BaseException:
+            failed.set()
+            raise
+
+    write(0)
+    os.fsync(fd)
+    blocks = range(1, -(-size // FILL_BLOCK_BYTES))
+    each = -(-len(blocks) // writers) or 1
+    with ThreadPoolExecutor(writers) as pool:
+        for result in [
+            pool.submit(part, blocks[start : start + each])
+            for start in range(0, len(blocks), each)
+        ]:
+            result.result()
+    os.fsync(fd)
+
+
 # --- the volume ----------------------------------------------------------------------------------------
 
 
@@ -243,9 +293,11 @@ class OwnerVolume:
         mapper_dir: Path = Path("/dev/mapper"),
         sys_block: Path = SYS_BLOCK,
         policy=None,
+        format_writers: int = 1,
     ):
         from chutes_guest_common.luks_policy import BYOVM_INTEGRITY_POLICY
 
+        self.format_writers = format_writers
         self._resolve = resolve
         self.run = run_command
         self.mapper_dir = Path(mapper_dir)
@@ -337,14 +389,42 @@ class OwnerVolume:
 
     # -- format and open --
 
-    async def format(self, key: bytearray) -> None:
+    async def format(
+        self, key: bytearray, progress: Callable[[int], None] = lambda _percent: None
+    ) -> None:
+        """The policy's format with its tag wipe. ``progress`` hears the percent of a wipe with several
+        writers."""
         from chutes_guest_common import luks_policy
 
+        several = self.format_writers > 1
         await self.run(
-            luks_policy.format_argv(self.device, self.policy),
+            luks_policy.format_argv(self.device, self.policy, wipe=not several),
             stdin=key,
             pass_fds=(self.fd,),
         )
+        if not several:
+            return
+        view = await self.inspect()
+        try:
+            if view.state != "luks2":
+                raise Refusal("luks_policy")
+            await self.run(
+                luks_policy.open_argv(
+                    self.device, FILL_MAPPER, view.copy, journal=False
+                ),
+                stdin=key,
+                pass_fds=(self.fd, view.copy.memfd),
+            )
+            try:
+                fd = self._mapper_fd(FILL_MAPPER, os.O_WRONLY | os.O_DIRECT)
+                try:
+                    await asyncio.to_thread(fill, fd, self.format_writers, progress)
+                finally:
+                    os.close(fd)
+            finally:
+                await self.run(["cryptsetup", "close", FILL_MAPPER])
+        finally:
+            view.close()
 
     async def open(self, copy, key: bytearray) -> None:
         """Open ``owner-os`` on the validated in-memory header copy and assert the live tables. A

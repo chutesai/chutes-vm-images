@@ -894,7 +894,7 @@ def _vsock_mode(tmp_path, monkeypatch, mode):
     monkeypatch.setattr(predictor, "VSOCK_CHILD_NS_MODE", path)
 
 
-# The shipped contract has one 8-GPU shape, too few to show a bounded pool, so the pool tests run
+# The shipped contract has three shapes, too few to show a bounded pool, so the pool tests run
 # on a test-only multi-GPU contract (24 layouts, not a release input); the two-shape ordering runs on
 # the byte-frozen RTX PRO 6000 1-GPU contract (its two 1-GPU shapes, not a release input).
 MULTI_GPU_CONTRACT = (
@@ -904,10 +904,12 @@ MULTI_GPU_CONTRACT_SHA256 = (
     "f8c7903c722b20c087fa8ab7704c05c99cb9a611519c5f82add59734ce9b296f"
 )
 SHIPPED_CONTRACT_SHA256 = (
-    "a3535784e65dca1f622aed50a32e5fc0fc3d7da2fa3372f8ab0680c5e3a3535d"
+    "8b5763136a39dd5efce1a3b09a06597b27f54cac820fb313133aea929e1f6ff5"
 )
 SHIPPED_PLATFORM_ROWS = [
     "h200-8gpu-h200-8gpu-8gpu-n00001111",
+    "h200-8gpu-spt-h200-8gpu-spt-1gpu-n0",
+    "h200-8gpu-spt-h200-8gpu-spt-1gpu-n1",
 ]
 RTXPRO_1GPU_CONTRACT = (
     REPO_ROOT / "tests/fixtures/gpu_platform_profile_contract_rtxpro_1gpu_v1.json"
@@ -1268,7 +1270,7 @@ def test_gpu_platform_matrix_runs_one_dump_at_a_time_when_new_namespaces_share_v
 def test_gpu_platform_matrix_measures_the_shipped_contracts_shapes(
     tmp_path, monkeypatch
 ):
-    """The shipped contract's matrix is its active profile's shapes, bound to its digest."""
+    """The shipped contract's matrix is its active profiles' shapes, bound to its digest."""
 
     stub = _gpu_stub_matrix(tmp_path, monkeypatch, contract="shipped")
     assert stub.rows == SHIPPED_PLATFORM_ROWS
@@ -1348,3 +1350,68 @@ def test_gpu_dump_workers_follow_the_vsock_device_and_the_hosts_namespace_mode(
         )
     (tmp_path / "child_ns_mode").write_bytes(b"\xff")
     assert predictor.gpu_dump_workers([vsock]) == 1
+
+
+@pytest.mark.parametrize(
+    "profile_id, shape_id, switches",
+    [
+        ("h200-8gpu", "h200-8gpu-8gpu-n00001111", 4),
+        ("h200-8gpu-spt", "h200-8gpu-spt-1gpu-n0", 0),
+        ("h200-8gpu-spt", "h200-8gpu-spt-1gpu-n1", 0),
+    ],
+)
+def test_an_owner_gpu_prediction_attaches_every_device_of_the_shape(
+    tmp_path, monkeypatch, profile_id, shape_id, switches
+):
+    files = {}
+    for name, text in {
+        "image": "image",
+        "firmware": "firmware",
+        "kernel": "kernel",
+        "initrd": "initrd",
+        "cmdline": "ro management_mode=platform efi=noruntime\n",
+        "verity_roothash": "a" * 64,
+        "rtmr3": "0" * 96,
+        "tdx_measure_binary": "tool",
+        "gpu_launch_environments": "{}",
+    }.items():
+        files[name] = tmp_path / name
+        files[name].write_text(text)
+    environment = {
+        "firmware_sha256": predictor.sha256_file(files["firmware"]),
+        "_firmware_path": str(files["firmware"]),
+        "_distribution": "ubuntu:26.04",
+        "qemu_package_version": "1",
+        "machine_type": "pc-q35-10.2",
+    }
+    seen = []
+    monkeypatch.setattr(
+        predictor,
+        "_load_gpu_platform_environments",
+        lambda _path, _profiles: {profile_id: environment},
+    )
+
+    def measure(**kwargs):
+        seen.append(json.loads(kwargs["metadata"].read_text()))
+        return {name: "AB" * 48 for name in ("mrtd", "rtmr0", "rtmr1", "rtmr2")}
+
+    monkeypatch.setattr(predictor, "run_tdx_measure", measure)
+    result = predictor.build_owner_gpu_measurement(
+        SimpleNamespace(
+            **files,
+            gpu_profile_id=profile_id,
+            gpu_shape_id=shape_id,
+            work_dir=tmp_path / "work",
+            version="1.22.9",
+            patch_kernel=False,
+        )
+    )
+    contract = predictor.load_gpu_platform_profile_contract()
+    shape = contract.by_id(profile_id).shape_for(shape_id)
+    assert len(shape.guest_nvswitch_slot_map) == switches
+    (metadata,) = seen
+    devices = json.dumps(metadata["boot_config"]["qemu"])
+    for index in range(1, shape.gpu_count + switches + 1):
+        assert f"0000:{index:02x}:00.0" in devices
+    assert f"0000:{shape.gpu_count + switches + 1:02x}:00.0" not in devices
+    assert [m["shape_id"] for m in result["measurements"]] == [shape_id]

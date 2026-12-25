@@ -394,30 +394,38 @@
       enabled_allowlist: >-
         {{ owner_vm_stage0_enabled_allowlist
            + (['owner-vm-boot-gate.service'] if owner_vm_stage0_backend == 'bare-metal' else [])
-           + (['rtmr3-extend.service'] if (tee_type | default('tdx')) == 'tdx' else []) }}
+           + (['rtmr3-extend.service'] if (tee_type | default('tdx')) == 'tdx' else [])
+           + (['owner-vm-gpu.service'] if (owner_vm_stage0_gpu | default(false) | bool) else []) }}
       enabled_patterns: "{{ owner_vm_stage0_enabled_patterns }}"
       start_patterns: "{{ owner_vm_stage0_start_patterns }}"
       listeners: "{{ owner_vm_stage0_listeners }}"
       required_enabled: >-
         {{ ['owner-vm-stage0.service', 'owner-vm-handover-run.service']
-           + (['owner-vm-boot-gate.service'] if owner_vm_stage0_backend == 'bare-metal' else []) }}
+           + (['owner-vm-boot-gate.service'] if owner_vm_stage0_backend == 'bare-metal' else [])
+           + (['owner-vm-gpu.service'] if (owner_vm_stage0_gpu | default(false) | bool) else []) }}
       required_masked: "{{ owner_vm_stage0_masked_units }}"
       absent_units: "{{ owner_vm_stage0_absent_units }}"
       absent_unit_patterns: "{{ owner_vm_stage0_absent_unit_patterns }}"
       setuid_allowlist: "{{ owner_vm_stage0_setuid_allowlist }}"
       kernel_release: "{{ guest_native_kernel_release }}"
-      kernel_modules: "{{ owner_vm_stage0_kernel_modules }}"
+      kernel_modules: >-
+        {{ owner_vm_stage0_kernel_modules
+           + (['nvidia', 'nvidia_uvm'] if (owner_vm_stage0_gpu | default(false) | bool) else []) }}
       secret_scan_dirs: "{{ owner_vm_stage0_secret_scan_dirs }}"
-      pinned_venvs: "{{ owner_vm_stage0_pinned_venvs }}"
+      pinned_venvs: >-
+        {{ owner_vm_stage0_pinned_venvs
+           + (owner_vm_stage0_pinned_venvs_gpu if (owner_vm_stage0_gpu | default(false) | bool) else []) }}
       power_key_units: "{{ owner_vm_stage0_power_key_units }}"
-      required_files:
-        - /etc/chutes-owner-vm/stage0.json
-        - /usr/share/chutes-owner-vm/seed.ext4
-        - /etc/chutes-owner-vm/claim-token-keys/0.pub
-        - /etc/systemd/system/owner-vm-stage0.service
-        - /etc/systemd/system/owner-vm-handover-run.service
-        # The image fetch's only trust (image.SYSTEM_CA_BUNDLE): public TLS to the GCS image store.
-        - /etc/ssl/certs/ca-certificates.crt
+      # The CA bundle is the image fetch's only trust (image.SYSTEM_CA_BUNDLE): public TLS to the GCS image store.
+      required_files: >-
+        {{ ['/etc/chutes-owner-vm/stage0.json',
+            '/usr/share/chutes-owner-vm/seed.ext4',
+            '/etc/chutes-owner-vm/claim-token-keys/0.pub',
+            '/etc/systemd/system/owner-vm-stage0.service',
+            '/etc/systemd/system/owner-vm-handover-run.service',
+            '/etc/ssl/certs/ca-certificates.crt']
+           + (['/etc/chutes-gpu/artifact-source.json', '/usr/local/bin/chutes-nvevidence',
+               '/usr/local/bin/chutes-nvswitch-state'] if (owner_vm_stage0_gpu | default(false) | bool) else []) }}
 
 - name: Create the systemd-resolved drop-in directory
   ansible.builtin.file:

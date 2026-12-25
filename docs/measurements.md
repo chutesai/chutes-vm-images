@@ -49,7 +49,7 @@ generated. The GPU mode gate, the provenance validators, `vm-artifact-measure.py
 validator's owner-artifact check enforce the same tokens.
 
 Managed CPU images (chute, storage, GCP) also carry `lockdown=integrity module.sig_enforce=1`
-after `ro`. A CPU owner image carries them only with `chutes_owner_kernel_lockdown: true`, and a GPU
+after `ro`. A CPU owner image carries them unless built with `chutes_owner_kernel_lockdown: false`, and a GPU
 image never does: its DKMS-built NVIDIA modules are not signed by a key the guest kernel trusts. The
 gate (`MANAGED_KERNEL_TOKENS`) requires each token present at most once and in force
 (`/sys/kernel/security/lockdown` selects `integrity` or `confidentiality`, `sig_enforce` reads `Y`),

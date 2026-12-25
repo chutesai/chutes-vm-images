@@ -143,6 +143,10 @@ def test_malformed_paths_raise_and_an_empty_tree_masks_the_colon_free_set(tmp_pa
 def test_only_exactly_gpu_switches_the_masks_off(tmp_path):
     root = _tree(tmp_path / "sys")
     assert workload_mask_args("gpu", sys_root=root) == []
+    # Container root adds its own masks there, and no device mask.
+    assert workload_mask_args("gpu", sys_root=root, extra=("fs/bpf", "kernel/config")) == [
+        "--security-opt=mask=/sys/fs/bpf:/sys/kernel/config"
+    ]
     cpu = workload_mask_args("cpu", sys_root=root)
     for value in ("CPU", "", "xyz", "GPU", None, " gpu"):
         assert workload_mask_args(value, sys_root=root) == cpu, value
@@ -190,7 +194,7 @@ def test_the_runner_calls_the_helper_once_in_deploy_fenced():
     ]
     assert len(calls) == 1
     (call,) = calls
-    assert ast.unparse(call) == "identity.podman_args(self.config.compute_type)"
+    assert ast.unparse(call) == "identity.podman_args(self.config.compute_type, official=compat)"
     identity_tree = ast.parse(
         "class _T:\n" + inspect.getsource(WorkloadIdentity.podman_args)
     )

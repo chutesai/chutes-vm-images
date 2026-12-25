@@ -44,13 +44,13 @@ GCP_ONLY = "(provider | default('')) == 'gcp'"
 # grub path changes neither.
 PINNED_TASK_SHA256 = {
     REWRITE_PREFIX: "a2d47d7de350e520f4655b1a90b25509d34c0736ca81e23aacfc03e1e8da168a",
-    EXPORT_PREFIX: "1c9830398962e4e7b45eb91a95628ac71c70b278faa32ceabc086d4897ddfce0",
+    EXPORT_PREFIX: "807186bf109a75291157f4b254366b69b63ae8762a2f977252edf27859f7b3ed",
 }
 # The rewrite runs on every class and has no `when`; the test hashes it with this `when`
 # added, the form its pin was taken from.
 PINNED_FORM_WHEN = {REWRITE_PREFIX: "(not dmv_is_snp) or dmv_snp_gcp"}
 ROOTHASH = "405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba"
-RELEASE = yaml.safe_load(CPU_RELEASE.read_text())["guest_native_kernel_release"]
+RELEASE = yaml.safe_load(CPU_RELEASE.read_text())["owner_kernel"]["release"]
 HARDENING_KEYS = (
     "panic=",
     "systemd.import_credentials=",

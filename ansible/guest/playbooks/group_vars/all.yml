@@ -75,7 +75,7 @@ cuda_version: "13-2"
 nvidia_version: "595"
 # 595 uses unversioned package names from the CUDA repo; every driver and library package is pinned
 # to this version. Not 610.43.02: it fails NVLink fabric registration under TNVL on HGX H200 PPCIe.
-nvidia_pkg_version: "595.71.05-1ubuntu1"
+nvidia_pkg_version: "595.112.13-1ubuntu1"
 # One unified NVIDIA release for the CDI tooling and its libraries; 1.18+ supplies the UUID-only
 # --device-id CDI generation the GPU guest gate uses.
 nvidia_container_toolkit_version: "1.19.1-1"

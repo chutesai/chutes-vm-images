@@ -1,6 +1,6 @@
 """The class kernel release, rendered by Ansible itself: both selectors
 (``guest_kernel_release_of_class``, ``dmv_kernel_release``) are the 26.04 native release for every
-class, rendered by ``ansible-playbook`` (``ANSIBLE_PLAYBOOK`` or PATH; without it the render test
+managed class and the owner kernel for the CPU owner images, rendered by ``ansible-playbook`` (``ANSIBLE_PLAYBOOK`` or PATH; without it the render test
 skips, ``CHUTES_REQUIRE_TOOLING``).
 """
 
@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -27,7 +28,7 @@ CPU_RELEASE = yaml.safe_load((GUEST / "vars/cpu-release.yml").read_text())
 KERNEL_LOCK = json.loads(
     (ROOT / "guest-tools/build-inputs/kernel-7.0.0-30.30.json").read_text()
 )
-# Every class takes the 7.0.0-30.30 lock's line. A GPU class reads the shared defaults and its
+# Every managed class takes the 7.0.0-30.30 lock's line. A GPU class reads the shared defaults and its
 # inventory; a CPU class adds vars/cpu-release.yml (every cpu-tee-vm.yml play loads it); the owner
 # GPU composition is gpu-byovm.yml's over the TDX GPU inventory.
 CLASSES = {
@@ -40,8 +41,12 @@ CLASSES = {
     "cpu-storage-snp": ("inventory.storage-snp.yml", True, False),
     "cpu-gcp-tdx": ("inventory.tdx-gcp.yml", True, False),
     "cpu-gcp-snp": ("inventory.snp-gcp.yml", True, False),
+    "cpu-owner": ("inventory.cpu.yml", True, True),
+    "cpu-owner-snp": ("inventory.snp.yml", True, True),
+    "cpu-owner-gcp": ("inventory.tdx-gcp.yml", True, True),
 }
 EXPECTED_RELEASE = "7.0.0-30-generic"
+OWNER_KERNEL = CPU_RELEASE["owner_kernel"]
 SOURCES = ("guest_kernel_release_of_class", "dmv_kernel_release")
 
 
@@ -133,6 +138,7 @@ def _play(source: str, expression: str, kind: str, out: Path) -> dict:
             "cpu_only": variables["cpu_only"],
             "ubuntu_major": variables["ubuntu_major"],
             "chutes_byovm": variables.get("chutes_byovm", False),
+            "owner_kernel": OWNER_KERNEL,
             "guest_native_kernel_release": variables["guest_native_kernel_release"],
         },
         "tasks": tasks,
@@ -185,20 +191,71 @@ def rendered(tmp_path_factory) -> dict[tuple[str, str], str]:
 @pytest.mark.parametrize("kind", sorted(CLASSES))
 @pytest.mark.parametrize("source", SOURCES)
 def test_ansible_renders_the_class_kernel_release(rendered, source, kind):
-    assert rendered[(source, kind)] == EXPECTED_RELEASE
+    owner = kind.startswith("cpu-owner")
+    assert rendered[(source, kind)] == (OWNER_KERNEL["release"] if owner else EXPECTED_RELEASE)
 
 
-def test_every_class_release_is_the_native_locks_line(rendered):
+def test_every_managed_release_is_the_native_locks_line():
     """The pinned native version (``7.0.0-30.30``) renders the line its kernel lock declares, which
-    the replacement's assert and the export's lock check compare it with, for every class.
+    the replacement's assert and the export's lock check compare it with, for every managed class.
     """
 
     assert SHARED["guest_native_kernel_version"] == "7.0.0-30.30"
-    assert CPU_RELEASE["guest_native_kernel_version"] == "7.0.0-30.30"
     assert KERNEL_LOCK["line"] == EXPECTED_RELEASE
-    for source in SOURCES:
-        for kind in CLASSES:
-            assert rendered[(source, kind)] == KERNEL_LOCK["line"], (source, kind)
+    for field, managed in (("version", "7.0.0-30.30"), ("release", EXPECTED_RELEASE)):
+        assert CPU_RELEASE["guest_native_kernel_" + field] == (
+            "{{ owner_kernel." + field + " if (chutes_byovm | default(false) | bool)"
+            " else '" + managed + "' }}"
+        )
+
+
+def test_the_owner_kernel_is_one_pinned_release_installed_before_the_native_install():
+    """Every package of the owner kernel is of its one version, pinned by digest under one signed snapshot;
+    the block installs them together, checks the kernel file and runs for CPU owner images only."""
+
+    version, release = OWNER_KERNEL["version"], OWNER_KERNEL["release"]
+    base = release.removesuffix("-generic")
+    assert version.startswith(base + ".")
+    assert re.fullmatch(
+        r"https://snapshot\.ubuntu\.com/ubuntu/[0-9]{8}T000000Z/pool/main/l",
+        OWNER_KERNEL["package_base_url"],
+    )
+    names = {Path(package["path"]).name for package in OWNER_KERNEL["packages"]}
+    assert names == {
+        f"linux-{name}-{release}_{version}_amd64.deb"
+        for name in (
+            "image",
+            "modules",
+            "headers",
+            "main-modules-zfs",
+            "main-modules-v4l2loopback",
+        )
+    } | {f"linux-headers-{base}_{version}_all.deb"}
+    for digest in [
+        OWNER_KERNEL["vmlinuz_sha256"],
+        *(package["sha256"] for package in OWNER_KERNEL["packages"]),
+    ]:
+        assert re.fullmatch("[0-9a-f]{64}", digest)
+
+    tasks = yaml.safe_load(SYSTEM_TASKS.read_text())
+    order = [task.get("name") for task in tasks]
+    block = _named(SYSTEM_TASKS, "Install the kernel packages of an owner image")
+    assert order.index(block["name"]) < order.index(
+        "Install the pinned native guest kernel and headers"
+    )
+    assert block["when"] == [
+        "chutes_byovm | default(false) | bool",
+        "owner_kernel is defined",
+    ]
+    download = _named(SYSTEM_TASKS, "Download the owner kernel's packages")
+    assert (
+        download["ansible.builtin.get_url"]["checksum"] == "sha256:{{ item.sha256 }}"
+    )
+    check = _named(SYSTEM_TASKS, "Require the declared owner kernel")
+    assert (
+        "owner_kernel_installed.stat.checksum == owner_kernel.vmlinuz_sha256"
+        in check["ansible.builtin.assert"]["that"]
+    )
 
 
 @pytest.mark.parametrize("source", SOURCES)

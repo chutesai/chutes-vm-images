@@ -1110,3 +1110,27 @@ async def test_a_collector_gate_refusal_stays_401_on_the_owner_vm(
                 headers=owner.header(),
             )
         )
+
+
+def _owner_launch():
+    fixture = Path(__file__).resolve().parents[1] / "fixtures/gpu_owner_vm_launch_claims_v2.json"
+    return json.loads(fixture.read_text())
+
+
+def test_a_customers_launch_may_name_the_nvswitches_of_a_whole_board():
+    """The validator signs them for a protected-pcie lease; without them the canonical bytes stay as they were."""
+    from chutes_agent import gpu_workload_claims as wire
+
+    fixture = _owner_launch()
+    plain = wire.GpuWorkloadLaunchClaimsV2.model_validate(fixture["claims"])
+    raw = wire.canonical_workload_gpu_claim_bytes(plain)
+    assert hashlib.sha256(raw).hexdigest() == fixture["claims_sha256"]
+    slots = list(wire.platform_guest_nvswitch_slot_map(4))
+    board = {**fixture["claims"], "expected_guest_nvswitch_slots": slots}
+    parsed = wire.GpuWorkloadLaunchClaimsV2.model_validate(board)
+    assert json.loads(wire.canonical_workload_gpu_claim_bytes(parsed)) == board
+    for wrong in ([], slots[1:], [*slots[:3], board["expected_guest_pci_slots"][0]]):
+        with pytest.raises(ValueError):
+            wire.GpuWorkloadLaunchClaimsV2.model_validate(
+                {**board, "expected_guest_nvswitch_slots": wrong}
+            )

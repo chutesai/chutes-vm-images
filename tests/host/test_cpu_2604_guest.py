@@ -19,8 +19,8 @@ def test_cpu_release_inputs_apply_to_controller_and_dynamic_guest():
         assert "../vars/cpu-release.yml" in play["vars_files"]
     release = yaml.safe_load((GUEST / "vars/cpu-release.yml").read_text())
     assert release["ubuntu_version"] == "26.04"
-    assert release["guest_native_kernel_release"] == "7.0.0-30-generic"
-    assert release["guest_native_kernel_version"] == "7.0.0-30.30"
+    assert "else '7.0.0-30-generic'" in release["guest_native_kernel_release"]
+    assert "else '7.0.0-30.30'" in release["guest_native_kernel_version"]
     for variant in (
         "cpu",
         "storage",

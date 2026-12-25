@@ -103,6 +103,8 @@ log "Ensuring nvidia-persistenced uses ${FLAG}"
 
 mkdir -p "${DROPIN_DIR}"
 
+# In confidential mode the driver sets the GPUs up one after the other: about 31 s each, 250 s
+# measured for eight H200. nvidia-persistenced is up only after the last one.
 read -r -d '' DESIRED_CONTENT <<EOF || true
 [Unit]
 Requires=nvidia-persistenced-config.service
@@ -111,7 +113,7 @@ After=nvidia-persistenced-config.service
 [Service]
 ExecStart=
 ExecStart=/usr/bin/nvidia-persistenced ${FLAG} --verbose
-TimeoutStartSec=300
+TimeoutStartSec=600
 EOF
 
 TMP_FILE=$(mktemp)

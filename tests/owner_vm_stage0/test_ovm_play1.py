@@ -287,6 +287,19 @@ def test_clean_inputs_pass_play_1_on_each_backend(tmp_path, inventory):
     assert len(document["trust_anchors"]["claim_token_keys"]) == 1
 
 
+def test_the_gpu_class_is_bare_metal_tdx_with_an_image_directory_of_its_own(tmp_path):
+    result = _run(tmp_path, "inventory.cpu.yml", "-e", "owner_vm_stage0_gpu=true")
+    assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-2000:]
+    assert "/out/image/owner-vm-stage0-gpu-tdx/" in result.stdout
+    for index, inventory in enumerate(INVENTORIES[1:]):
+        work = tmp_path / str(index)
+        work.mkdir()
+        result = _run(work, inventory, "-e", "owner_vm_stage0_gpu=true")
+        assert result.returncode != 0, inventory
+        assert "bare metal TDX only" in result.stdout, result.stdout[-2000:]
+        assert "SECOND PLAY RAN" not in result.stdout, inventory
+
+
 @pytest.mark.parametrize(
     "label, extra, refusal",
     [
@@ -316,6 +329,11 @@ def test_clean_inputs_pass_play_1_on_each_backend(tmp_path, inventory):
         ("not the stage-0 class", ["-e", "owner_vm_stage0=false"], CLASS_REFUSAL),
         ("owner connect", ["-e", "owner_connect=true"], CLASS_REFUSAL),
         ("debug build", ["-e", "debug_build=true"], CLASS_REFUSAL),
+        (
+            "other GPU driver packages",
+            ["-e", json.dumps({"owner_vm_stage0_gpu_packages": []})],
+            STAGE0_GATES_REFUSAL,
+        ),
         ("a managed class's directory", ["-e", "build_env=snp-gcp"], CLASS_REFUSAL),
         (
             "another CPython digest",
