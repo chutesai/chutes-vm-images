@@ -33,11 +33,12 @@ COPY requirements.txt /usr/local/share/gpu-ready/requirements.txt
 RUN pip install --no-cache-dir --require-hashes --no-deps --only-binary :all: --ignore-installed \
         -r /usr/local/share/gpu-ready/requirements.txt
 
-# Models and datasets from Hugging Face go to /cache, the machine's large disk. An SSH session gets PATH from the image and
-# no other variable, so shells read it from a file.
+# Models and datasets from Hugging Face go to /cache, the machine's large disk. vLLM gives wrong answers on a GPU in
+# confidential mode unless it is told of the mode. An SSH session gets PATH from the image and no other variable, so
+# shells read both from a file.
 COPY gpu-ready.sh /etc/profile.d/gpu-ready.sh
 RUN sed -i '1i . /etc/profile.d/gpu-ready.sh' /etc/bash.bashrc && mkdir -p /cache && chmod 1777 /cache
-ENV HF_HOME=/cache
+ENV HF_HOME=/cache VLLM_CONFIDENTIAL_COMPUTE=1
 ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/home/ubuntu/.local/bin
 
 COPY --chmod=0755 gpu-check /usr/local/bin/gpu-check

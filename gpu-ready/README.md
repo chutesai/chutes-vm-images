@@ -25,6 +25,9 @@ gpu-check
 Models and datasets from Hugging Face go to `/cache`, the machine's large disk (`HF_HOME`). `pip install` works without a
 virtual environment. Without a command of its own, the container stays up until the rental ends.
 
+vLLM installs with pip. The image sets `VLLM_CONFIDENTIAL_COMPUTE=1`, which vLLM needs on a GPU in confidential mode. Its
+port 8000 is taken in a container on vms.chutes.ai, so give it another one, for example `--port 18080`.
+
 The image also runs elsewhere, with Docker and NVIDIA's container toolkit:
 
 ```
