@@ -593,6 +593,16 @@ def test_development_tdx_rejects_changed_installed_contract(
         measure.verify_local_tools(result, "tdx")
 
 
+def test_a_cpu_measurement_needs_no_local_qemu_but_the_signed_profile_contract(inputs, monkeypatch):
+    result, _, _, launch = plan(inputs)
+    del result["tools"]["qemu"]
+    local_tdx(monkeypatch, launch)
+    measure.verify_local_tools(result, "tdx")
+    local_tdx(monkeypatch, launch, digest_sha256="0" * 64)
+    with pytest.raises(ValueError, match="differs"):
+        measure.verify_local_tools(result, "tdx")
+
+
 def test_development_snp_requires_no_qemu_input(inputs):
     result, _, _, _ = plan(inputs, "sev-snp")
     del result["tools"]["qemu"]
@@ -1755,6 +1765,19 @@ def test_summary_names_the_signed_release_and_channel(inputs, capsys):
     assert "envelope, digest, release identity and 1 served pin(s) verified" in summary
 
 
+def test_a_failed_prediction_shows_the_predictors_own_message(inputs, monkeypatch, capsys):
+    root, contract, _, _ = inputs()
+    monkeypatch.setattr(measure, "verify_local_tools", lambda _plan, _tee: None)
+    monkeypatch.setattr(
+        measure.subprocess, "run",
+        lambda *_args, **_options: SimpleNamespace(returncode=1, stdout="", stderr="no container engine"),
+    )
+    with pytest.raises(SystemExit, match="the predictor failed for 2 vCPUs and 8192 MiB"):
+        measure.main([*cli(root, contract, "--allow-development-platform"), "--execute"])
+    assert "no container engine" in capsys.readouterr().err
+    assert not (root / "provenance.json").exists()
+
+
 def test_hardware_qualified_contract_requires_full_receipt_verification(
     inputs, monkeypatch
 ):
@@ -2502,3 +2525,10 @@ def test_full_path_real_verifier_checks_l0_publication_and_chain(
     checks = verify(contract, root, transparency_checkpoint=checkpoint_path, **options)
     assert checks["receipt_transparency"] == "passed"
     assert all(call["l0_publisher_registry"] for call in calls)
+
+
+def test_the_signed_pin_fields_are_those_of_chutes_attest():
+    """Both bind a served pin to its signed row on the same fields."""
+    from chutes_attest.receipt import SIGNED_PIN_FIELDS
+
+    assert measure.SIGNED_PIN_FIELDS == SIGNED_PIN_FIELDS

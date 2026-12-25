@@ -146,7 +146,8 @@ DEBUG_CONSOLE_TOKEN = "console=ttyS0,115200n8"  # nosec B105
 EFI_NORUNTIME_TOKEN = "efi=noruntime"  # nosec B105
 PLATFORM_TABLES_KEY = "chutes.platform_tables="  # nosec B105
 PLATFORM_TABLES_MAX_MEMBERS = 16
-# The kernel lock of an owner VM's stage 0, after efi=noruntime (roles/dm-verity renders the same words).
+# The kernel lock of an owner's image and of an owner VM's stage 0, after efi=noruntime (roles/dm-verity renders
+# the same words).
 # The measured caller requires it; every other GPU image boots without it.
 KERNEL_LOCK_TOKENS = (  # nosec B105
     "lockdown=integrity",
@@ -368,16 +369,22 @@ def _measured_source_and_tee(
 
 
 def measured_kernel_mode(
-    command_line: str, *, source_manifest_path: Path, device_root: Path
+    command_line: str,
+    *,
+    source_manifest_path: Path,
+    device_root: Path,
+    kernel_lock: tuple[str, ...] = (),
 ) -> tuple[str, str]:
     """``(mode, roothash)`` under this image's measured rules: the device TEE selects the
-    firmware-token rule and ``diagnostics.debug_console`` decides the console token."""
+    firmware-token rule and ``diagnostics.debug_console`` decides the console token.
+    ``kernel_lock`` as in ``parse_kernel_mode``."""
 
     source, tee_type = _measured_source_and_tee(source_manifest_path, device_root)
     return parse_kernel_mode(
         command_line,
         tee_type=tee_type,
         debug_console=source["diagnostics"]["debug_console"],
+        kernel_lock=kernel_lock,
     )
 
 

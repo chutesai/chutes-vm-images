@@ -796,6 +796,27 @@ def test_cpu_matrix_runs_the_first_profile_alone_then_a_bounded_pool_in_contract
     assert finished != ids[1:]  # they did not finish in contract order
 
 
+@pytest.mark.parametrize(
+    "answer, workers",
+    [
+        ('[["driver-type","io.containerd.snapshotter.v1"]]', 1),
+        ('[["Backing Filesystem","extfs"]]', predictor.MATRIX_WORKERS),
+        (FileNotFoundError("docker"), predictor.MATRIX_WORKERS),
+    ],
+)
+def test_the_containerd_image_store_measures_one_profile_at_a_time(
+    monkeypatch, answer, workers
+):
+    def docker(argv, **_options):
+        assert argv[:2] == ["docker", "info"]
+        if isinstance(answer, Exception):
+            raise answer
+        return SimpleNamespace(stdout=answer)
+
+    monkeypatch.setattr(predictor.subprocess, "run", docker)
+    assert predictor.dump_workers() == workers
+
+
 @pytest.mark.parametrize("failing", ["1vcpu-8g", "2vcpu-8g", "8vcpu-64g"])
 def test_cpu_matrix_fails_when_any_one_profile_fails(tmp_path, monkeypatch, failing):
     ids = _contract_ids()

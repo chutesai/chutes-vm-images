@@ -740,3 +740,19 @@ def test_persistenced_config_checks_the_binding_when_the_udev_settle_times_out(
         tmp_path / "unbound", PCI_FIXTURE, set(), set(), settle_rc=1
     )
     assert unbound.returncode == 1 and not missing.parent.exists()
+
+
+def test_an_owner_build_describes_its_image_for_the_measurement():
+    """The build's output names the image's TEE, guest integration and SSH."""
+    plays = yaml.safe_load((ROOT / "ansible/guest/playbooks/cpu-tee-vm.yml").read_text())
+    (task,) = [
+        task
+        for play in plays
+        for task in play.get("tasks", [])
+        if task.get("name") == "Describe the owner image for its measurement"
+    ]
+    assert task["when"] == "chutes_byovm | default(false) | bool"
+    copy = task["ansible.builtin.copy"]
+    assert copy["dest"].endswith(".owner-image.json")
+    for field in ("schema", "compute_type", "tee_type", "guest_integration_version", "ssh"):
+        assert f"'{field}'" in copy["content"]

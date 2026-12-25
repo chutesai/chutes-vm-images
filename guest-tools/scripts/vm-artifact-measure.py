@@ -162,6 +162,7 @@ SIGNED_PIN_FIELDS = (
     "id_key_digest",
     "vtpm_pcrs",
     "vtpm_security_flags",
+    "runtime_events",
     "tee_type",
     "provider",
     "config_fingerprint",
@@ -1233,6 +1234,10 @@ def verify_local_tools(plan, tee):
             )
         )
     for field, expected in inputs:
+        # No predictor runs QEMU: its data is in the installed profile contract, which has to be the
+        # signed one (below). A local copy of the hosts' QEMU is compared when tools.json names one.
+        if field == "qemu" and "qemu" not in tools and plan.get("compute_type") != "gpu":
+            continue
         if sha_file(Path(tools[field])) != expected:
             raise ValueError(f"local {field} differs from platform")
     if tee == "tdx":
@@ -1518,9 +1523,10 @@ def main(argv=None):
     verify_local_tools(plan, args.tee_type)
     outputs = []
     for shape, command in zip(plan["shapes"], plan["commands"], strict=True):
-        result = subprocess.run(
-            command, check=True, capture_output=True, text=True, timeout=1800
-        )
+        result = subprocess.run(command, capture_output=True, text=True, timeout=1800)
+        if result.returncode != 0:
+            sys.stderr.write(result.stderr or result.stdout)
+            raise SystemExit(f"the predictor failed for {shape['vcpus']} vCPUs and {shape['memory_mib']} MiB")
         outputs.append(
             read_document(Path(shape["output"]))
             if args.tee_type == "tdx"

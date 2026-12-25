@@ -75,13 +75,15 @@ optional verification inputs `--provenance-key PEM`, `--cosign PATH`, `--l0-publ
   overwriting an existing file.
 - It installs no dependencies, builds no image and signs no document.
 
+The owner build also writes `<V>.owner-image.json` beside the image: its TEE, guest integration and SSH.
+
 Prepare `root.qcow2`, `kernel`, `initrd`, `cmdline` (exact UTF-8, no trailing newline),
 `verity-roothash`, and TDX `rtmr3`. `artifact.json` has exactly `name`, `artifact_version`,
 `guest_integration_version` (`1.1.0`, the image's own `chutes_vm_guest.INTEGRATION_VERSION`; the
 guest refuses to start under another), `ssh`, `allowed_custody_policy_ids` (the custody policies under which
 the VM's private ChuteFS mounts may have their keys released; a custody policy, signed by the
-volume's owner, names the key-custody service that holds those keys). `tools.json` names absolute
-`firmware` and `qemu` paths. TDX also names `tdx_measure_binary` and its owner-approved
+volume's owner, names the key-custody service that holds those keys). `tools.json` names the absolute
+`firmware` path and, for a GPU image, `qemu` (optional for a CPU image: no predictor runs it). TDX also names `tdx_measure_binary` and its owner-approved
 `tdx_measure_binary_sha256`; SNP names `snp_measure_binary` and `snp_tool_lock`. Execution compares
 firmware/QEMU against the authenticated receipt build record and checks the SNP wheel/version/executable
 lock or the owner-pinned TDX executable plus installed platform contract.
@@ -276,3 +278,7 @@ commands.
   lookup handed to systemd-resolved leaves from the resolver's account to the measured resolver
   (`dns_server`), so `allow_external_egress=false` does not close name resolution as a low-rate
   channel out of and into the VM.
+- **Loopback.** The same rule covers `127.0.0.0/8` and `::1`, with or without external egress: the application
+  account cannot open a connection to them, because the guest's own services listen there. Processes of the
+  application talk to each other over a Unix socket or a pipe. What the application listens on is reachable
+  through the owner's tunnel.

@@ -433,8 +433,10 @@ PYTHONDONTWRITEBYTECODE=1 NO_CACHE=true ansible-playbook -i inventory.cpu.yml pl
 The owner overlay (`owner-build.yml`) carries the inputs the `chutes-vm-guest` role's first task
 asserts, the CPython archive and the [trust inputs](#trust-inputs):
 
-- `chutes_vm_application_src` with its `chutes_vm_application_sha256`, and
-  `chutes_vm_application_entrypoint` (below `/opt/application/`);
+- `chutes_vm_application_src` with its `chutes_vm_application_sha256`, which
+  `python3 ansible/guest/roles/chutes-vm-guest/files/validate-application-entrypoint.py --application-dir DIR`
+  prints, and `chutes_vm_application_entrypoint` (below `/opt/application/`). A file that its group or others
+  can write is refused, and Ubuntu's default umask creates files like that: `chmod -R go-w DIR` first;
 - `chutes_managed_control_url`, `chutes_vm_api_ca_src`, `chutes_validator_pubkey_src` (the launch
   public key, which also verifies provisioning tokens), `chutes_vm_launch_key_id` and
   `chutes_vm_launch_key_epoch`;
@@ -499,7 +501,7 @@ named after `vm_version` (`ansible/guest/VERSION` unless the inventory sets a re
 | `<V>.qcow2`, `<V>.qcow2.sha256` | finalize + dm-verity + checksum step | the sealed image |
 | `<V>.qcow2.roothash` | dm-verity role | verity root hash (also in the command line) |
 | `<V>.vmlinuz`, `<V>.initrd` (+ `.sha256`) | dm-verity role | direct-boot kernel and the scrubbed initramfs |
-| `<V>.tdx-cmdline` / `<V>.snp-cmdline` (each + `.sha256`) | dm-verity role | the exact [measured command line](measurements.md#measured-command-line), e.g. `root=/dev/mapper/verity-root verity.roothash=<hash> fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro` (GPU platform sidecars append ` management_mode=platform efi=noruntime`; managed CPU images, and a CPU owner image unless built with `chutes_owner_kernel_lockdown: false`, append the managed kernel tokens ` lockdown=integrity module.sig_enforce=1` right after `ro`, never a GPU image; debug builds then append ` console=ttyS0,115200n8`) |
+| `<V>.tdx-cmdline` / `<V>.snp-cmdline` (each + `.sha256`) | dm-verity role | the exact [measured command line](measurements.md#measured-command-line), e.g. `root=/dev/mapper/verity-root verity.roothash=<hash> fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro` (GPU platform sidecars append ` management_mode=platform efi=noruntime`; managed CPU images, and a CPU owner image unless built with `chutes_owner_kernel_lockdown: false`, append the managed kernel tokens ` lockdown=integrity module.sig_enforce=1` right after `ro`, never a managed GPU image; that CPU owner image, except the owner-VM stage 0, then appends ` module_blacklist=vfio,uio,nouveau sysctl.kernel.kexec_load_disabled=1`; debug builds then append ` console=ttyS0,115200n8`) |
 | `<V>.rtmr3` | dm-verity role (`rtmr3-predict.py`) | predicted RTMR3 including the root-hash extend |
 | `<V>.tdx-measurements.json` | `tdx-predict-measurements.py` | the predicted matrix (1/2/4/8 vCPU × 8/16/32/64 GiB) for `--role cpu\|storage` |
 | `<V>.build-identity.json` | `cpu-build-identity.py` (first play, managed builds only) | the [build identity](measurements.md#build-identity) (`chutes.cpu-build-identity` v1) the provenance embeds as `build_identity` |

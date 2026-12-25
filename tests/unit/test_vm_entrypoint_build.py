@@ -195,7 +195,7 @@ def test_application_import_refuses_writable_or_privileged_file_modes(
 ):
     _, executable = application
     executable.chmod(mode)
-    with pytest.raises(ValueError, match="writable or privileged"):
+    with pytest.raises(ValueError, match="writable or privileged: run "):
         MODULE.application_tree_sha256(executable.parent)
 
 
@@ -244,3 +244,29 @@ def test_reference_gpu_owner_application_is_a_valid_explicit_import():
     # Validate input files only: never execute the app or a CUDA workload here.
     assert (directory / "owner-demo").stat().st_mode & 0o777 == 0o755
     assert len(MODULE.application_tree_sha256(directory)) == 64
+
+
+def test_the_checked_digest_can_be_printed_first(tmp_path):
+    """An owner build names its application's digest: this prints it, and the build checks it."""
+    import subprocess
+    import sys
+
+    application = tmp_path / "app"
+    application.mkdir(mode=0o755)
+    (application / "run").write_text("#!/bin/sh\n")
+    (application / "run").chmod(0o755)
+    path = Path(__file__).resolve().parents[2] / (
+        "ansible/guest/roles/chutes-vm-guest/files/validate-application-entrypoint.py"
+    )
+
+    def tool(*arguments):
+        return subprocess.run(
+            [sys.executable, str(path), *arguments], capture_output=True, text=True, check=False
+        )
+
+    printed = tool("--application-dir", str(application))
+    assert printed.returncode == 0 and len(printed.stdout.strip()) == 64
+    checked = ("--application-dir", str(application), "--expected-sha256")
+    assert tool(*checked, printed.stdout.strip()).returncode == 0
+    assert "differs from the build input" in tool(*checked, "0" * 64).stderr
+    assert tool("/opt/application/run", "--application-dir", str(application)).returncode == 1

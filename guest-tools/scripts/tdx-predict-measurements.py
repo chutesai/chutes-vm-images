@@ -782,6 +782,20 @@ def build_gpu_matrix(args: argparse.Namespace) -> dict[str, Any]:
 MATRIX_WORKERS = 8
 
 
+def dump_workers() -> int:
+    """How many profiles may run side by side. Each builds the same ACPI dump image first. In Docker's
+    containerd store every build gives that image a new ID and drops the one before, so a profile beside
+    another finds its image gone: one at a time there."""
+    try:
+        found = subprocess.run(  # nosec B603 B607 - fixed arguments
+            ["docker", "info", "--format", "{{json .DriverStatus}}"],
+            check=False, capture_output=True, text=True, timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return MATRIX_WORKERS
+    return 1 if "io.containerd.snapshotter" in found.stdout else MATRIX_WORKERS
+
+
 def run_profile_matrix(
     profiles: list[Any],
     predict: Callable[[Any], dict[str, Any]],
@@ -924,7 +938,7 @@ def build_matrix(args: argparse.Namespace) -> dict[str, Any]:
             "values": measurement_values(predicted, rtmr3),
         }
 
-    measurements = run_profile_matrix(profiles, predict)
+    measurements = run_profile_matrix(profiles, predict, dump_workers())
     if args.verified_quote:
         if len(measurements) != 1:
             raise ValueError("--verified-quote requires exactly one --profile")
