@@ -5,9 +5,7 @@ register before the step takes effect, and keep the events in a log. A verifier 
 register from the log and the boot-time baseline it already trusts, compares the result with the
 register value in the hardware evidence, then reads the events.
 
-This module is byte-identical in the guest image (``chutes_guest_common/runtime_events.py``), in
-chutes-attest (``chutes_attest/runtime_events.py``) and in the Chutes validator. It uses the
-standard library only.
+The guest image and the verifiers use the same module. It uses the standard library only.
 
 **Registers.** Intel TDX: RTMR3 (SHA-384), over the boot-time value the release's measurement pin
 states (``runtime_rtmr3``). Google Cloud SEV-SNP: the GCE vTPM's PCR15 (SHA-256 bank), over zero.
@@ -30,15 +28,20 @@ carry no key material:
   (``PLACEMENT_KEYS``).
 - ``key-release``: a key for the open placement arrived, before the agent uses it (``config_id``,
   ``kind`` image-key or volume-key, ``volume_id``, ``path``).
+- ``model``: the agent checked the files of one model the open placement loads against their
+  declared ``chutes-model-manifest/v1`` digest, before the workload starts (``config_id``,
+  ``repo_id``, ``revision``, ``manifest_sha256``).
 - ``teardown``: the placement ended (``config_id``, ``placement_generation``, ``reason``).
 
 **Rules** (``evaluate``): a ``guest-ops`` event anywhere in the boot refuses (unless the caller
 only records it, ``allow_guest_ops``); the first event is ``agent-ready``; a placement opens only
 when none is open or interrupted; an ``agent-ready`` while a placement is open interrupts it (the
 restarted agent retires it and records its teardown); a key release names the open placement and
-something it declares (its image key, one of its volumes); a teardown names the open or the
-interrupted placement and its generation. ``check_placement`` then compares the open placement
-with what the caller expects; an interrupted placement is no open placement.
+something it declares (its image key, one of its volumes); a model names the open placement, each
+repository and commit at most once; a teardown names the open or the interrupted placement and its
+generation. ``check_placement`` then compares the open placement with what the caller expects, and
+``check_models`` its recorded models with the ones the caller expects; an interrupted placement is
+no open placement.
 """
 
 from __future__ import annotations
@@ -59,7 +62,8 @@ GUEST_OPS = PREFIX + "guest-ops"
 PLACEMENT = PREFIX + "placement"
 KEY_RELEASE = PREFIX + "key-release"
 TEARDOWN = PREFIX + "teardown"
-LABELS = (AGENT_READY, GUEST_OPS, PLACEMENT, KEY_RELEASE, TEARDOWN)
+MODEL = PREFIX + "model"
+LABELS = (AGENT_READY, GUEST_OPS, PLACEMENT, KEY_RELEASE, TEARDOWN, MODEL)
 
 # register name -> (hash, digest bytes)
 REGISTERS = {"rtmr3": ("sha384", 48), "pcr15": ("sha256", 32), "report-data": ("sha256", 32)}
@@ -94,6 +98,8 @@ ISOLATION_KEYS = frozenset(
 )
 IMAGE_KEY_KEYS = frozenset({"config_digest", "recipient_spki_sha256"})
 VOLUME_KEYS = frozenset({"kind", "id", "custody"})
+# The model identity of a ``model`` event and of ``check_models`` (chutes-model-manifest/v1).
+MODEL_IDENTITY_KEYS = frozenset({"repo_id", "revision", "manifest_sha256"})
 BODY_KEYS = {
     AGENT_READY: frozenset({"boot_id", "server_id", "agent_spki_sha256"}),
     GUEST_OPS: frozenset(
@@ -109,12 +115,15 @@ BODY_KEYS = {
     PLACEMENT: PLACEMENT_KEYS,
     KEY_RELEASE: frozenset({"config_id", "kind", "volume_id", "path"}),
     TEARDOWN: frozenset({"config_id", "placement_generation", "reason"}),
+    MODEL: frozenset({"config_id"}) | MODEL_IDENTITY_KEYS,
 }
 KEY_RELEASE_KINDS = ("image-key", "volume-key")
 KEY_RELEASE_PATHS = ("owner-post", "owner-prompt", "validator", "key-vault")
 TEARDOWN_REASONS = ("stop", "abandon", "restart")
 
 _HEX64 = re.compile(r"[0-9a-f]{64}")
+_HEX40 = re.compile(r"[0-9a-f]{40}")
+_REPO_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}(/[A-Za-z0-9][A-Za-z0-9._-]{0,95})?")
 _DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}")
 
@@ -174,12 +183,14 @@ class Event:
 class State:
     """The log read by ``evaluate``. ``current`` is the open placement's body (or None);
     ``interrupted`` a placement an agent restart interrupted and no teardown closed yet;
-    ``guest_ops`` the guest-ops bodies (only ever non-empty under ``allow_guest_ops``)."""
+    ``models`` the open placement's model bodies; ``guest_ops`` the guest-ops bodies (only ever
+    non-empty under ``allow_guest_ops``)."""
 
     events: list
     agent_spki_sha256: Optional[str] = None
     current: Optional[dict] = None
     key_releases: list = field(default_factory=list)
+    models: list = field(default_factory=list)
     earlier_placements: int = 0
     interrupted: Optional[dict] = None
     guest_ops: list = field(default_factory=list)
@@ -191,6 +202,7 @@ class State:
             "agent_spki_sha256": self.agent_spki_sha256,
             "placement": self.current,
             "key_releases": list(self.key_releases),
+            "models": list(self.models),
             "earlier_placements": self.earlier_placements,
             "interrupted": self.interrupted,
         }
@@ -297,6 +309,13 @@ def validate_body(label: str, body) -> None:
         _int(body["placement_generation"], "teardown placement_generation")
         if body["reason"] not in TEARDOWN_REASONS:
             raise _invalid("teardown reason is unknown")
+    elif label == MODEL:
+        _str(body["config_id"], "model config_id", _ID)
+        _str(body["repo_id"], "model repo_id", _REPO_ID)
+        if ".." in body["repo_id"] or "--" in body["repo_id"]:
+            raise _invalid("model repo_id is malformed")
+        _str(body["revision"], "model revision", _HEX40)
+        _str(body["manifest_sha256"], "model manifest_sha256", _HEX64)
 
 
 def _no_constant(name):
@@ -436,6 +455,7 @@ def evaluate(
             if state.current is not None:
                 # The restarted agent retires the placement and records its teardown.
                 state.interrupted, state.current, state.key_releases = state.current, None, []
+                state.models = []
         elif event.label == PLACEMENT:
             if state.current is not None or state.interrupted is not None:
                 raise RuntimeEventsRefused(
@@ -444,6 +464,7 @@ def evaluate(
                 )
             state.current = body
             state.key_releases = []
+            state.models = []
         elif event.label == KEY_RELEASE:
             current = state.current
             if current is None or body["config_id"] != current["config_id"]:
@@ -462,6 +483,20 @@ def evaluate(
                     "a key release names a key the open placement does not declare",
                 )
             state.key_releases.append(body)
+        elif event.label == MODEL:
+            current = state.current
+            if current is None or body["config_id"] != current["config_id"]:
+                raise RuntimeEventsRefused(
+                    "model_foreign", "a model names no open placement"
+                )
+            if any(
+                (item["repo_id"], item["revision"]) == (body["repo_id"], body["revision"])
+                for item in state.models
+            ):
+                raise RuntimeEventsRefused(
+                    "model_duplicate", "a model was recorded twice for one placement"
+                )
+            state.models.append(body)
         elif event.label == TEARDOWN:
             closing = next(
                 (
@@ -476,7 +511,7 @@ def evaluate(
                     "teardown_unmatched", "a teardown names no open placement"
                 )
             if closing is state.current:
-                state.current, state.key_releases = None, []
+                state.current, state.key_releases, state.models = None, [], []
             else:
                 state.interrupted = None
             state.earlier_placements += 1
@@ -546,6 +581,42 @@ def check_placement(state: State, expected: dict, *, volume_id: Optional[str] = 
             "the recorded placement differs in " + ", ".join(differs),
         )
     return current
+
+
+def check_models(state: State, expected) -> list:
+    """The open placement's recorded models, which must be exactly ``expected`` (mappings of
+    ``repo_id``, ``revision`` and ``manifest_sha256``, in any order): ``model_missing`` when the
+    placement recorded none, ``model_mismatch`` when the two sets differ."""
+    current = state.current
+    if current is None:
+        raise RuntimeEventsRefused(
+            "placement_missing", "the log records no open placement"
+        )
+    if state.guest_ops:
+        raise RuntimeEventsRefused(
+            "guest_ops_seen", "an operator guest login (guest_ops) was granted in this boot"
+        )
+    expected = list(expected)
+    wanted = set()
+    for item in expected:
+        if not isinstance(item, dict) or set(item) != MODEL_IDENTITY_KEYS:
+            raise ValueError("an expected model is not repo_id, revision and manifest_sha256")
+        wanted.add((item["repo_id"], item["revision"], item["manifest_sha256"]))
+    if len(wanted) != len(expected):
+        raise ValueError("an expected model is named twice")
+    recorded = {
+        (item["repo_id"], item["revision"], item["manifest_sha256"]) for item in state.models
+    }
+    if not recorded and wanted:
+        raise RuntimeEventsRefused(
+            "model_missing", "the open placement recorded no checked model"
+        )
+    if recorded != wanted:
+        raise RuntimeEventsRefused(
+            "model_mismatch",
+            "the models the open placement checked are not the ones expected",
+        )
+    return list(state.models)
 
 
 def verify_log(

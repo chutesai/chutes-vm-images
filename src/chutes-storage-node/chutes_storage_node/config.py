@@ -103,6 +103,26 @@ class StorageNodeConfig(BaseSettings):
     model_cache_max_bytes: int = Field(
         default=100 * 1024**3, ge=0, alias="CHUTEFS_MODEL_CACHE_MAX_BYTES"
     )
+    # The model cache's share of the data volume. Set: the cap is this percent of the volume's total
+    # size instead of the byte cap above, so one image serves hosts of any disk size, and the rest
+    # of the volume stays for objects. Measured-only.
+    model_cache_max_percent: Optional[int] = Field(
+        default=None, ge=1, le=100, alias="CHUTEFS_MODEL_CACHE_MAX_PERCENT"
+    )
+    # Chutes-private model reads. Off: GET /storage/model/file is public. On: it serves
+    # only a request carrying a read grant this node issued at a capability-consumed ensure of the
+    # same repo@revision (X-ChuteFS-Model-Grant), or a storage peer's request signed with its
+    # validator-vouched attested key (the peer-first fetch). Measured-only.
+    model_read_grants: bool = Field(default=False, alias="CHUTEFS_MODEL_READ_GRANTS")
+    model_read_grant_ttl_seconds: int = Field(
+        default=1800, ge=60, le=7200, alias="CHUTEFS_MODEL_READ_GRANT_TTL_SECONDS"
+    )
+    # A model image's grant is issued when the image is opened and used until the end of the load:
+    # on a miss the image is uploaded after the whole model was downloaded, built and checked, and a
+    # refused image is dropped after a full read. Longer than the longest load. Measured-only.
+    model_image_grant_ttl_seconds: int = Field(
+        default=4 * 3600, ge=60, le=8 * 3600, alias="CHUTEFS_MODEL_IMAGE_GRANT_TTL_SECONDS"
+    )
     inventory_page_size: int = Field(
         default=250, ge=1, le=250, alias="CHUTEFS_INVENTORY_PAGE_SIZE"
     )

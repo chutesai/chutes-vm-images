@@ -96,7 +96,12 @@ table inet chutes_ingress {
         iifname "{{ chutes_ingress_overlay_iface }}" tcp dport @owner_only_tcp accept
         iifname "{{ chutes_ingress_overlay_iface }}" tcp dport @workload_tcp accept
         iifname "{{ chutes_ingress_overlay_iface }}" udp dport @workload_udp accept
-        jump workload_input
+{% if chutes_ingress_prod_compat %}        # Prod-compat (chutes_agent.prod_compat_net): only connections an agent table redirected and
+        # marked. The NIC's 8002 reaches the external surface (never from a container bridge); a
+        # container's 10.43.50.50:8443 and 443 reach the workload surface and the egress relay.
+        iifname != {{ chutes_ingress_container_ifaces }} ct mark {{ chutes_ingress_prod_compat_mark }} ct status dnat tcp dport {{ chutes_ingress_prod_compat_external_port }} accept
+        iifname {{ chutes_ingress_container_ifaces }} ct mark {{ chutes_ingress_prod_compat_mark }} ct status dnat tcp dport { {{ chutes_ingress_prod_compat_workload_port }}, {{ chutes_ingress_prod_compat_egress_port }} } accept
+{% endif %}        jump workload_input
     }
 
     chain forward {
@@ -124,7 +129,9 @@ table inet chutes_ingress {
         # owner (overlay) -> container job ports.
         iifname "{{ chutes_ingress_overlay_iface }}" oifname {{ chutes_ingress_container_ifaces }} tcp dport @workload_tcp accept
         iifname "{{ chutes_ingress_overlay_iface }}" oifname {{ chutes_ingress_container_ifaces }} udp dport @workload_udp accept
-        jump workload_forward
+{% if chutes_ingress_prod_compat %}        # Prod-compat: the NIC's 8000/8001 that the placement table passed through to its container.
+        oifname {{ chutes_ingress_container_ifaces }} ct mark {{ chutes_ingress_prod_compat_mark }} ct status dnat tcp dport { 8000, 8001 } accept
+{% endif %}        jump workload_forward
     }
 
     # Per-workload rule chains, empty in the base ruleset; the agent may flush them.

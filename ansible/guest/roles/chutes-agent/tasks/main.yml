@@ -385,6 +385,24 @@
     create: false
   when: chutes_key_vault_key | default('') | length > 0
 
+# Prod-compat (official chutes for prod chutes-api; chutes_agent.prod_compat). Off unless the build
+# names the prod validator hotkeys a signed prod_compat claim may carry.
+- name: Require well-formed prod-compat validator hotkeys when any is named
+  ansible.builtin.assert:
+    that:
+      - chutes_prod_compat_validator_ss58s is match('^5[1-9A-HJ-NP-Za-km-z]{47}(,5[1-9A-HJ-NP-Za-km-z]{47})*$')
+    fail_msg: >-
+      chutes_prod_compat_validator_ss58s must be a comma list of prod validator ss58 addresses.
+  when: chutes_prod_compat_validator_ss58s | default('') | length > 0
+
+- name: Name the admitted prod validators in the measured agent env
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-agent/agent.env
+    regexp: '^CHUTES_PROD_COMPAT_VALIDATOR_SS58S='
+    line: "CHUTES_PROD_COMPAT_VALIDATOR_SS58S={{ chutes_prod_compat_validator_ss58s }}"
+    create: false
+  when: chutes_prod_compat_validator_ss58s | default('') | length > 0
+
 - name: Install chutes-agent systemd unit
   ansible.builtin.copy:
     src: chutes-agent.service

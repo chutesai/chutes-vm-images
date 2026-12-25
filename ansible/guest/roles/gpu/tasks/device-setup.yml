@@ -18,6 +18,22 @@
         DEBIAN_FRONTEND: noninteractive
         NEEDRESTART_SUSPEND: "y"
 
+    # Every GPU image (the per-workload artifact included): the agent builds, opens and mounts
+    # dm-verity EROFS model images before a chute starts.
+    - name: Install the model image tools (mkfs.erofs, veritysetup)
+      ansible.builtin.apt:
+        name: "{{ gpu_model_image_packages }}"
+        state: present
+        install_recommends: false
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+        NEEDRESTART_SUSPEND: "y"
+
+    - name: Keep the model image tools through cleanup's autoremove
+      ansible.builtin.command:
+        argv: "{{ ['apt-mark', 'manual'] + gpu_model_image_packages }}"
+      changed_when: false
+
     - name: Get list of installed CUDA/NVIDIA packages
       ansible.builtin.shell:
         cmd: |

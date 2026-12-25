@@ -369,6 +369,8 @@ async def test_abandon_placement_never_raises_when_custody_cleanup_fails(
         ),
         _gpu_owner_binding=lambda _config_id: None,
         _end_volume_unlock=end_volume_unlock,
+        _stop_prod_compat_placement=AsyncMock(),
+        _teardown_models=AsyncMock(return_value=True),
     )
     # The verified launch's generations reach the scoped flush.
     launch = {"placement_generation": 1, "enrollment_generation": 1}

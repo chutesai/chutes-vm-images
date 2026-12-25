@@ -115,16 +115,16 @@ def test_the_dump_cpu_is_the_pinned_predictor_cpu_as_genuine_intel():
     assert PLATFORM_QEMU_PREDICTOR_DUMP_CPU == "max,phys-bits=46,vendor=GenuineIntel"
 
 
-def test_the_8gpu_template_shapes_past_the_amd_ram_move_dump_as_genuine_intel(tmp_path):
-    # The golden producer's 8-GPU templates (the B200 fixture shape and the H200 and B300
-    # candidates) have at least 978 GiB of RAM, where an AMD dump moves the RAM above 4 GiB to
-    # 1 TiB.
+def test_the_8gpu_shapes_past_the_amd_ram_move_dump_as_genuine_intel(tmp_path):
+    # The committed H200 shape and the golden producer's 8-GPU templates (the B200 fixture shape
+    # and the B300 candidate) have at least 978 GiB of RAM, where an AMD dump moves the RAM above
+    # 4 GiB to 1 TiB.
     spec = importlib.util.spec_from_file_location(
         "predictor_cpu_golden_producer", PRODUCER
     )
     producer = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(producer)
-    entries = producer.template_entries(tmp_path)
+    entries = producer.committed_entries() + producer.template_entries(tmp_path)
     assert {profile.profile_id for profile, _shape in entries} == {
         "b200-8gpu",
         "b300-8gpu",

@@ -39,6 +39,7 @@ from chutes.guest.gpu.profiles import (
 )
 from chutes.guest.gpu_tdx_profiles import (
     GpuTdxLaunchProfile,
+    effective_multi_gpu_mode,
     load_gpu_tdx_launch_contract,
 )
 
@@ -517,6 +518,73 @@ def _nvidia_display_function_bdfs(sysfs: Path) -> list[str]:
     )
 
 
+def _nvidia_nvswitch_bdfs(sysfs: Path) -> list[str]:
+    """Every NVSwitch function (``10de:22a3``, LS10) under ``sysfs`` (sorted canonical BDFs)."""
+
+    return sorted(
+        canonical_bdf(path.name)
+        for path in sysfs.iterdir()
+        if _BDF_RE.fullmatch(path.name.lower())
+        and _sysfs_pci_hex(path, "vendor", 4) == "10de"
+        and _sysfs_pci_hex(path, "device", 4) == _PCI_DEVICE_NVSWITCH
+    )
+
+
+def _require_switch_flr_first(sysfs: Path, switch_bdfs: list[str]) -> None:
+    """Step 0 for the NVSwitches an ``spt`` inventory resets (read-only, before any tool call).
+
+    ``--reset-after-ppcie-mode-switch`` resets through sysfs, which takes the kernel's first listed
+    ``reset_method``, so each switch must list ``flr`` first, as each guarded GPU must.
+    """
+
+    for bdf in switch_bdfs:
+        reset_method = read_reset_method(bdf, sysfs_root=sysfs)
+        if not flr_listed_first(reset_method):
+            raise GpuAllocationFailure(
+                "gpu_flr_required",
+                f"NVSwitch {bdf} does not list flr first in its sysfs reset_method; "
+                "the spt host inventory refuses before any GPU tool call or driver load",
+                evidence={"bdf": bdf, "reset_method": reset_method},
+            )
+
+
+def _switch_ppcie_off(
+    switch_bdfs: list[str],
+    *,
+    runner: Callable[..., subprocess.CompletedProcess],
+) -> list[str]:
+    """Step 1b of an ``spt`` inventory: Protected PCIe off on every NVSwitch; returns the switched.
+
+    An spt host never passes its NVSwitches through, so nothing else resets the PPCIe mode a
+    Protected-PCIe boot (or the board's previous owner) left on them. Each PPCIe-on switch gets the
+    GPU path's arguments: ``--set-ppcie-mode=off --reset-after-ppcie-mode-switch`` (the tool resets
+    through sysfs, never with ``--reset-with-sbr``, and fails unless the re-read mode is off). A
+    failed query or switch fails the inventory. Each switch turned off is logged to stderr.
+    """
+
+    switched = []
+    for bdf in switch_bdfs:
+        if not _ppcie_mode_is_on(bdf, runner=runner):
+            continue
+        _run(
+            [
+                "nvidia-gpu-tools",
+                "--set-ppcie-mode=off",
+                "--reset-after-ppcie-mode-switch",
+                f"--gpu-bdf={bdf}",
+            ],
+            timeout=180,
+            runner=runner,
+        )
+        print(
+            f"GPU inventory: NVSwitch {bdf} had Protected PCIe on; set it off with a "
+            "sysfs reset (spt host)",
+            file=sys.stderr,
+        )
+        switched.append(bdf)
+    return switched
+
+
 def _cc_mode_is_on(
     bdf: str,
     *,
@@ -564,7 +632,7 @@ def _ppcie_mode_is_on(
     *,
     runner: Callable[..., subprocess.CompletedProcess] = subprocess.run,
 ) -> bool:
-    """Query one PPCIe-capable GPU's Protected-PCIe mode (the tool logs to stderr)."""
+    """Query one PPCIe-capable GPU's or NVSwitch's Protected-PCIe mode (the tool logs to stderr)."""
 
     command = ["nvidia-gpu-tools", "--query-ppcie-mode", f"--gpu-bdf={bdf}"]
     try:
@@ -706,11 +774,12 @@ def prepare_nvidia_inventory_runtime(
 ) -> list[dict[str, Any]] | None:
     """Make idle GPUs host-readable for inventory, once per boot, before they are parked.
 
-    Order: the FLR-first guard (:func:`_require_flr_first`), the tenancy pre-checks
-    (:func:`_prepare_fabric_tenancy`), then CC/PPCIe off and NVML discovery. The host RM cannot
-    attach a CC-on GPU, so a failed first read switches every idle GPU CC-off with an FLR and
-    retries. Returns the confirmed Shared-NVSwitch partition table for ``partitioned``, else
-    ``None``.
+    Order: the FLR-first guard (:func:`_require_flr_first`; on an ``spt`` host also every NVSwitch,
+    :func:`_require_switch_flr_first`), the tenancy pre-checks (:func:`_prepare_fabric_tenancy`),
+    on an ``spt`` host PPCIe off on every NVSwitch (:func:`_switch_ppcie_off`), then the GPUs'
+    CC/PPCIe off and NVML discovery. The host RM cannot attach a CC-on GPU, so a failed first read
+    switches every idle GPU CC-off with an FLR and retries. Returns the confirmed Shared-NVSwitch
+    partition table for ``partitioned``, else ``None``.
     """
 
     if fabric_tenancy not in (None, "spt", "partitioned"):
@@ -728,11 +797,20 @@ def prepare_nvidia_inventory_runtime(
             "gpu_inventory_empty", "no NVIDIA display functions were found"
         )
     _require_flr_first(sysfs, gpu_bdfs, every_gpu=flr_first_every_gpu)
+    try:
+        switch_bdfs = _nvidia_nvswitch_bdfs(sysfs) if fabric_tenancy == "spt" else []
+    except OSError as exc:
+        raise GpuAllocationFailure(
+            "gpu_inventory_transition_failed",
+            "cannot enumerate NVSwitch PCI functions for host inventory",
+        ) from exc
+    _require_switch_flr_first(sysfs, switch_bdfs)
     table = (
         _prepare_fabric_tenancy(fabric_tenancy, fabric_client, runner=runner)
         if fabric_tenancy is not None
         else None
     )
+    _switch_ppcie_off(switch_bdfs, runner=runner)
     # The host RM cannot attach a CC-on function and NVML silently omits it, so switch CC off first
     # (FLR, never SBR).
     for bdf in gpu_bdfs:
@@ -1440,6 +1518,102 @@ def _tile_components(uuids: list[str]) -> list[dict[str, Any]]:
     return sorted(documents, key=lambda item: str(item["fabric_id"]))
 
 
+def _ppcie_fabric_failure(message: str, **evidence: Any) -> GpuAllocationFailure:
+    return GpuAllocationFailure("gpu_ppcie_fabric_invalid", message, evidence=evidence)
+
+
+def _protected_pcie_plan(profile: Any) -> tuple[int, int]:
+    """(GPU count, NVSwitch count) of a ``protected-pcie`` platform profile; else ValueError."""
+
+    counts = tuple(getattr(profile, "candidate_gpu_counts", ()) or ())
+    switch_count = getattr(profile, "nvswitch_count", None)
+    if (
+        effective_multi_gpu_mode(profile) != "protected-pcie"
+        or getattr(profile, "fabric_tenancy", None) is not None
+        or len(counts) != 1
+        or not isinstance(switch_count, int)
+        or isinstance(switch_count, bool)
+        or switch_count < 1
+    ):
+        raise ValueError(
+            f"GPU platform profile {getattr(profile, 'profile_id', None)} is not a "
+            "protected-pcie profile with one GPU count and an NVSwitch count"
+        )
+    return counts[0], switch_count
+
+
+def _protected_pcie_components(
+    sysfs: Path,
+    devices: list[dict[str, Any]],
+    nvswitch_bdfs: list[str],
+    profile: Any,
+) -> list[dict[str, Any]]:
+    """The one fabric component of a ``protected-pcie`` board, named from PCI facts.
+
+    A Protected-PCIe host runs no Fabric Manager (the guest does), so the host's NVLink graph
+    through the NVSwitches is untrained and :func:`_fabric_components` would find one singleton
+    per GPU. The component is instead the whole board as PCI shows it, and any other count
+    refuses (``gpu_ppcie_fabric_invalid``):
+
+    * exactly the profile's one GPU count of GPUs, all of one PCI device id that resolves to one
+      ``supports_ppcie`` host profile, each with the profile's ``gpu_identifier``;
+    * exactly ``nvswitch_count`` NVSwitch functions (``10de:22a3``), lspci and sysfs agreeing.
+
+    NVLink edges stay raw facts (``nvlink_peer_uuids``). The component has the edge path's form,
+    ``{fabric_id, gpu_uuids, nvswitch_bdfs}``; the guest Fabric Manager, NSCQ and the switch
+    evidence still close the fabric.
+    """
+
+    gpu_count, switch_count = _protected_pcie_plan(profile)
+    gpu_bdfs = [item["physical_bdf"] for item in devices]
+    if len(devices) != gpu_count:
+        raise _ppcie_fabric_failure(
+            f"a protected-pcie {profile.profile_id} board has exactly {gpu_count} GPUs; "
+            f"the host reports {len(devices)}",
+            expected_gpu_count=gpu_count,
+            gpu_bdfs=gpu_bdfs,
+        )
+    device_ids = sorted({str(item["pci_device_id"]) for item in devices})
+    identifiers = sorted({str(item["gpu_identifier"]) for item in devices})
+    try:
+        host_profile = platform_host_profile(devices)
+    except ValueError:
+        host_profile = None
+    if (
+        host_profile is None
+        or not host_profile.supports_ppcie
+        or len(device_ids) != 1
+        or identifiers != [profile.gpu_identifier]
+    ):
+        raise _ppcie_fabric_failure(
+            f"the GPUs are not {gpu_count} Protected-PCIe {profile.gpu_identifier} GPUs "
+            "of one PCI device id",
+            pci_device_ids=device_ids,
+            gpu_identifiers=identifiers,
+        )
+    switches = sorted(nvswitch_bdfs)
+    try:
+        sysfs_switches = _nvidia_nvswitch_bdfs(sysfs)
+    except OSError as exc:
+        raise _ppcie_fabric_failure(
+            "cannot enumerate the NVSwitch PCI functions in sysfs"
+        ) from exc
+    if len(switches) != switch_count or sysfs_switches != switches:
+        raise _ppcie_fabric_failure(
+            f"a protected-pcie {profile.profile_id} board has exactly {switch_count} "
+            f"NVSwitch functions (10de:{_PCI_DEVICE_NVSWITCH}); lspci reports "
+            f"{len(switches)} and sysfs {len(sysfs_switches)}",
+            expected_nvswitch_count=switch_count,
+            nvswitch_bdfs=switches,
+            sysfs_nvswitch_bdfs=sysfs_switches,
+        )
+    identity = {
+        "gpu_uuids": sorted(item["gpu_uuid"] for item in devices),
+        "nvswitch_bdfs": switches,
+    }
+    return [{"fabric_id": canonical_sha256(identity), **identity}]
+
+
 def _reported_partitions(
     fabric_partitions: list[dict[str, Any]], module_ids: set[int]
 ) -> list[dict[str, Any]]:
@@ -1470,16 +1644,24 @@ def discover_physical_snapshot(
     runner: Callable[..., subprocess.CompletedProcess] = subprocess.run,
     fabric_tenancy: str | None = None,
     fabric_partitions: list[dict[str, Any]] | None = None,
+    protected_pcie_profile: Any = None,
 ) -> dict[str, Any]:
     """Discover the complete raw physical GPU snapshot: the host's GPU inventory.
 
     Every NVIDIA GPU and NVSwitch with its IOMMU, reset and upstream domains and NVLink components,
     as raw facts; admission is the validator's. With ``fabric_tenancy`` every GPU is a tile, and
-    ``partitioned`` adds ``nvlink_module_id`` and the confirmed ``fabric_partitions`` table.
+    ``partitioned`` adds ``nvlink_module_id`` and the confirmed ``fabric_partitions`` table. With
+    ``protected_pcie_profile`` (the host's ``protected-pcie`` L0 profile) the one fabric component
+    comes from PCI facts (:func:`_protected_pcie_components`), not from NVLink edges; the snapshot
+    keeps the base form.
     """
 
     if fabric_tenancy not in (None, "spt", "partitioned"):
         raise ValueError(f"unknown fabric tenancy {fabric_tenancy!r}")
+    if protected_pcie_profile is not None:
+        if fabric_tenancy is not None:
+            raise ValueError("a protected-pcie L0 profile carries no fabric tenancy")
+        _protected_pcie_plan(protected_pcie_profile)
     if (fabric_tenancy == "partitioned") != (fabric_partitions is not None):
         raise ValueError(
             "a partition table is given exactly for a partitioned first inventory"
@@ -1563,14 +1745,18 @@ def discover_physical_snapshot(
         )
     uuids = sorted(item["uuid"] for item in nvidia_devices)
     ancillary_devices = _discover_ancillary_devices(sysfs, devices, nvswitches)
+    if protected_pcie_profile is not None:
+        components = _protected_pcie_components(
+            sysfs, devices, nvswitch_bdfs, protected_pcie_profile
+        )
+    elif fabric_tenancy is None:
+        components = _fabric_components(uuids, edges, nvswitch_bdfs)
+    else:
+        components = _tile_components(uuids)
     snapshot: dict[str, Any] = {
         "devices": devices,
         "nvswitches": nvswitches,
-        "fabric_components": (
-            _fabric_components(uuids, edges, nvswitch_bdfs)
-            if fabric_tenancy is None
-            else _tile_components(uuids)
-        ),
+        "fabric_components": components,
     }
     if ancillary_devices:
         snapshot["ancillary_devices"] = ancillary_devices

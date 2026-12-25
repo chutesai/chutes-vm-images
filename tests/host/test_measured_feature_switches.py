@@ -19,6 +19,7 @@ SWITCHES = {
     },
     "storage-node": {
         "CHUTEFS_CUSTODY_CLIENT_ENABLED": "chutefs_custody_client_enabled",
+        "CHUTEFS_MODEL_READ_GRANTS": "chutefs_model_read_grants",
     },
 }
 

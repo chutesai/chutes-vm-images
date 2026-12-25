@@ -93,8 +93,12 @@ class NvEvidenceProvider:
         *,
         multi_gpu_mode: str = "none",
         nvswitch_count: int = 0,
+        ppcie_mode_off: bool = False,
     ) -> str:
         """NVIDIA evidence of this guest's GPUs (re-ordered to ``gpu_ids``) as a JSON string.
+
+        ``ppcie_mode_off`` (GPU-only collection only): ``ppcie_mode=False``, prod's mode, for the
+        prod-compat path.
 
         ``none``/``nvle``: the GPU item list as the collector prints it. ``protected-pcie``: the
         fabric bundle ``{"schema": "chutes.nvidia-fabric-evidence", "version": 1, "gpus": [...],
@@ -106,11 +110,19 @@ class NvEvidenceProvider:
             if multi_gpu_mode not in MULTI_GPU_MODES:
                 raise NvTrustException(f"Unknown multi-GPU mode {multi_gpu_mode!r}")
             argv = ["chutes-nvevidence", "--name", name, "--nonce", nonce]
+            if type(ppcie_mode_off) is not bool:
+                raise NvTrustException("ppcie_mode_off must be a boolean")
             if multi_gpu_mode != "protected-pcie":
                 if nvswitch_count != 0:
                     raise NvTrustException(
                         "An NVSwitch count exists only for protected-pcie collection"
                     )
+                if ppcie_mode_off:
+                    if multi_gpu_mode != "none":
+                        raise NvTrustException(
+                            "prod's ppcie_mode=False collection is GPU-only (mode none)"
+                        )
+                    argv.append("--ppcie-mode-off")
                 evidence_json = await self._last_output_line(argv, EVIDENCE_TIMEOUT_S)
                 logger.info("Successfully generated NVTrust evidence")
                 return self._filter_evidence(evidence_json, gpu_ids)
@@ -118,6 +130,7 @@ class NvEvidenceProvider:
                 not isinstance(nvswitch_count, int)
                 or isinstance(nvswitch_count, bool)
                 or not 1 <= nvswitch_count <= MAX_NVSWITCHES
+                or ppcie_mode_off
             ):
                 raise NvTrustException(
                     "protected-pcie collection needs an NVSwitch count"

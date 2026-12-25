@@ -39,15 +39,16 @@ list and refuses one of its `unsupported_profiles` list as uncharacterized.
 - **PCIe-only GPUs** (for example the RTX PRO 6000; mode `none`): confidential
   computing on in the production environment, developer tools off and no
   multi-GPU mode. GPU-only evidence that device-signs Protected PCIe or the
-  multi-GPU (MPT) mode is refused. The active Intel TDX RTX PRO 6000
-  profile (`rtxpro6000se-8gpu-008`) publishes only its two 1-GPU shapes. NVIDIA
+  multi-GPU (MPT) mode is refused. The Intel TDX RTX PRO 6000 profile
+  `rtxpro6000se-8gpu-008` is `inactive`, with no shape. NVIDIA
   supports this part for single-GPU passthrough (SPT) only, and its driver
   reports multi-GPU mode `nvle` for a TD that holds more than one GPU, which this
   posture refuses. The other RTX PRO 6000 profiles (Intel TDX `rtxpro6000-8gpu`,
   SEV-SNP `rtxpro6000-snp-8gpu`) are `inactive`: they list 1–8 candidate GPUs and
   have no measured shape.
-- **HGX H200 8-GPU baseboards** (mode `protected-pcie`; the `h200-8gpu` profile is
-  `inactive` in the committed contract): Protected PCIe runs with `CC State: OFF` and
+- **HGX H200 8-GPU baseboards** (mode `protected-pcie`; `h200-8gpu` is the committed
+  contract's active profile, one 8-GPU shape that also passes the four NVSwitches):
+  Protected PCIe runs with `CC State: OFF` and
   is still a protected mode, but it is supported only with attested NVSwitches and a
   verified topology: the TD collects the evidence of every GPU and every NVSwitch
   under one nonce, NVIDIA's Remote Attestation Service verifies both, every GPU and

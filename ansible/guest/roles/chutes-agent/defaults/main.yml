@@ -24,3 +24,7 @@ chutes_custody_recipient_enabled: false
 # The key vault's Ed25519 release key (base64url, 43 characters), baked as CHUTES_KEY_VAULT_KEY.
 # Empty: no Chutes-managed volume opens on the image.
 chutes_key_vault_key: ""
+
+# Prod-compat (chutes_agent.prod_compat): the prod validator ss58s a signed prod_compat boot claim
+# may name (comma list). Empty, the default: prod-compat is off on the image.
+chutes_prod_compat_validator_ss58s: ""

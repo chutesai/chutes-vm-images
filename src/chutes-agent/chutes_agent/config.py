@@ -382,6 +382,39 @@ class AgentConfig(BaseSettings):
     # volume opens. Measured-only.
     key_vault_key: Optional[str] = Field(default=None, alias="CHUTES_KEY_VAULT_KEY")
 
+    # Prod-compat (``chutes_agent.prod_compat``): the prod validator hotkeys a signed prod_compat
+    # claim may name (comma list; empty, the default, turns prod-compat off on this image), prod's
+    # API origin and the public hosts the chute container may reach (never a Hugging Face host:
+    # the agent loads the checked models itself). The image is the chute's vms build, pulled from
+    # the measured vms registry with the measured vms cosign key. Measured-only: none of these is
+    # on the config-volume allowlist.
+    prod_compat_validator_ss58s_raw: str = Field(
+        default="", alias="CHUTES_PROD_COMPAT_VALIDATOR_SS58S"
+    )
+    prod_compat_api_url: str = Field(
+        default="https://api.chutes.ai", alias="CHUTES_PROD_COMPAT_API_URL"
+    )
+    prod_compat_egress_hosts_raw: str = Field(
+        default="api.chutes.ai,proxy.chutes.ai,registry.chutes.ai",
+        alias="CHUTES_PROD_COMPAT_EGRESS_HOSTS",
+    )
+
+    @property
+    def prod_compat_validator_ss58s(self) -> frozenset[str]:
+        return frozenset(
+            item.strip()
+            for item in self.prod_compat_validator_ss58s_raw.split(",")
+            if item.strip()
+        )
+
+    @property
+    def prod_compat_egress_hosts(self) -> tuple[str, ...]:
+        return tuple(
+            item.strip().lower()
+            for item in self.prod_compat_egress_hosts_raw.split(",")
+            if item.strip()
+        )
+
     # Model B: DNAT'd external ports reported at registration, e.g. "primary=31000,logging=31001".
     external_ports_raw: Optional[str] = Field(
         default=None, alias="CHUTES_EXTERNAL_PORTS"

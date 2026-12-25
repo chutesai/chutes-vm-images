@@ -1,5 +1,6 @@
 """The golden predictor-input lock ``tests/host/golden/gpu_platform_measurement_inputs_v1.json``:
-the offline predictor's complete QEMU input for every committed active shape and the inactive
+the offline predictor's complete QEMU input for every committed active shape, the RTX PRO 6000 TDX
+profile's two 1-GPU shapes (from the byte-frozen contract that has them active) and the inactive
 ACPI-surrogate templates, recomputed with its producer (never written here). It is a regression
 lock, not a hardware claim.
 """
@@ -15,6 +16,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PRODUCER = ROOT / "tests/fixtures/regenerate_gpu_platform_measurement_golden.py"
 GOLDEN = ROOT / "tests/host/golden/gpu_platform_measurement_inputs_v1.json"
 RTXPRO_TDX = "rtxpro6000se-8gpu-008"
+# The test-local 8-GPU templates; a profile the committed contract makes active has its committed
+# shapes instead.
 TEMPLATES = {
     "b200-8gpu/b200-8gpu-8gpu-n00001111",
     "b300-8gpu/b300-8gpu-8gpu-n00001111",
@@ -66,7 +69,7 @@ def test_the_golden_equals_the_recomputed_predictor_inputs():
     )
 
 
-def test_the_golden_covers_the_rtxpro_tdx_shapes_and_the_inactive_templates():
+def test_the_golden_covers_the_committed_and_rtxpro_tdx_shapes_and_the_templates():
     from chutes.guest.gpu_tdx_profiles import load_gpu_platform_profile_contract
 
     document = json.loads(_golden())
@@ -79,10 +82,12 @@ def test_the_golden_covers_the_rtxpro_tdx_shapes_and_the_inactive_templates():
         if profile.status == "active"
         for shape in profile.shapes
     }
-    assert committed == set(RTXPRO_TDX_1GPU_ENTRIES)
-    assert set(document["shapes"]) == committed | TEMPLATES
-    # Both RTX PRO 6000 TDX shapes are kept as full documents.
-    assert set(document["documents"]) == TEMPLATES | set(RTXPRO_TDX_1GPU_ENTRIES)
+    assert committed and not committed & set(RTXPRO_TDX_1GPU_ENTRIES)
+    assert all(not key.startswith(f"{RTXPRO_TDX}/") for key in committed)
+    expected = committed | set(RTXPRO_TDX_1GPU_ENTRIES) | TEMPLATES
+    assert set(document["shapes"]) == expected
+    # Every entry, both RTX PRO 6000 TDX shapes included, is kept as a full document.
+    assert set(document["documents"]) == expected
     producer = _producer()
     for key, entry in document["documents"].items():
         assert document["shapes"][key]["sha256"] == producer.document_sha256(entry)

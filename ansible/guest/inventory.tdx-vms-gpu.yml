@@ -28,6 +28,9 @@ all:
     debug_logging: false
     force_dm_verity: true
     verity_external_scratch: true
+    # The workload's working disk keeps its integrity tags in guest memory, 1/128 of the disk's size
+    # (16 GiB for the H200 shape): a block the host puts back reads as an I/O error.
+    scratch_memory_tags: true
     rtmr3_runtime_service: true
     rtmr3_gpu_platform_only: true
     # The attestation service runs standalone with a fresh in-TEE TLS key at every boot.
@@ -44,6 +47,9 @@ all:
     chutes_managed_control_url: "https://34.72.151.153"
     # The site edge verifies the client certificate itself.
     chutes_send_client_cert_header: false
+    # A guest whose signed boot claims say so runs one official Chutes chute for this validator (the
+    # Chutes production validator); any other guest runs the owner's workload.
+    chutes_prod_compat_validator_ss58s: "5Dt7HZ7Zpw4DppPxFM7Ke3Cm7sDAWhsZXmM5ZAmE7dSVJbcQ"
     prime_wait_timeout: 300
 
     # Trust and evidence inputs: empty here, supplied by the build.

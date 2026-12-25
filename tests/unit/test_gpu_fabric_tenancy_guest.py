@@ -91,9 +91,9 @@ def test_the_committed_contract_records_carry_the_effective_tenancy_modes(tmp_pa
     assert document["profiles"] == {
         "b200-8gpu": _record("inactive", "nvle", "b200"),
         "b300-8gpu": _record("inactive", "nvle", "b300"),
-        "h200-8gpu": _record("inactive", "protected-pcie", "h200"),
+        "h200-8gpu": _record("active", "protected-pcie", "h200"),
         "rtxpro6000-8gpu": _record("inactive", "none", "rtxpro6000"),
-        "rtxpro6000se-8gpu-008": _record("active", "none", "rtxpro6000"),
+        "rtxpro6000se-8gpu-008": _record("inactive", "none", "rtxpro6000"),
         # Spt -> none, partitioned -> nvle; the tenancy itself is not recorded.
         "b200-8gpu-part": _record("inactive", "nvle", "b200"),
         "b200-8gpu-spt": _record("inactive", "none", "b200"),

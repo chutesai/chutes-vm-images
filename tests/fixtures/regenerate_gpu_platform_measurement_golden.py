@@ -3,8 +3,9 @@
 
 ``tests/host/golden/gpu_platform_measurement_inputs_v1.json`` records the sha256 of the canonical
 JSON of ``build_measurement_platform_gpu_qemu_shape(...)`` (the complete QEMU input of the ACPI dump
-and the predictor) for every active shape of the committed contract and for the test-local
-templates the ACPI surrogate tables serve. The lock pins predictor input to prediction across
+and the predictor) for every active shape of the committed contract, for the RTX PRO 6000 TDX
+profile's two 1-GPU shapes (from the byte-frozen contract that has them active) and for the
+test-local templates the ACPI surrogate tables serve. The lock pins predictor input to prediction across
 source changes without running the predictor.
 
 Before a builder change, run with ``--committed-only --output <scratch file>``; apply the change and
@@ -32,9 +33,11 @@ GOLDEN = (
     REPO_ROOT / "tests" / "host" / "golden" / "gpu_platform_measurement_inputs_v1.json"
 )
 FIXTURE_CONTRACT = FIXTURES / "gpu_platform_profile_contract_v1.json"
+RTXPRO_1GPU_CONTRACT = FIXTURES / "gpu_platform_profile_contract_rtxpro_1gpu_v1.json"
 SCHEMA = "chutes.gpu-platform-measurement-inputs-golden.v1"
 RTXPRO_TDX_PROFILE = "rtxpro6000se-8gpu-008"
-# The RTX PRO 6000 TDX profile admits only its two 1-GPU shapes, both kept in full.
+# The RTX PRO 6000 TDX profile admits only its two 1-GPU shapes (in the frozen contract), both kept
+# in full, as is every committed active shape.
 REPRESENTATIVE_SHAPES = (
     f"{RTXPRO_TDX_PROFILE}/{RTXPRO_TDX_PROFILE}-1gpu-n0",
     f"{RTXPRO_TDX_PROFILE}/{RTXPRO_TDX_PROFILE}-1gpu-n1",
@@ -212,13 +215,28 @@ def committed_entries() -> list[tuple[Any, Any]]:
     ]
 
 
+def rtxpro_1gpu_entries() -> list[tuple[Any, Any]]:
+    """The RTX PRO 6000 TDX profile's two 1-GPU shapes, from the byte-frozen contract."""
+
+    profile = load_gpu_platform_profile_contract(RTXPRO_1GPU_CONTRACT).by_id(
+        RTXPRO_TDX_PROFILE
+    )
+    return [(profile, shape) for shape in profile.shapes]
+
+
 def template_entries(workdir: Path) -> list[tuple[Any, Any]]:
     fixture_profile_id, fixture_shape_id = FIXTURE_TEMPLATE
     fixture = load_gpu_platform_profile_contract(FIXTURE_CONTRACT).by_id(
         fixture_profile_id
     )
     entries = [(fixture, fixture.shape_for(fixture_shape_id))]
-    for profile_id in sorted(CANDIDATE_SHAPES):
+    # A profile the committed contract makes active has its committed shapes instead.
+    active = {
+        profile.profile_id
+        for profile in load_gpu_platform_profile_contract().profiles
+        if profile.status == "active"
+    }
+    for profile_id in sorted(set(CANDIDATE_SHAPES) - active):
         candidate = load_candidate_profile(profile_id, workdir)
         (shape,) = candidate.shapes
         entries.append((candidate, shape))
@@ -227,7 +245,10 @@ def template_entries(workdir: Path) -> list[tuple[Any, Any]]:
 
 def golden_document(*, committed_only: bool = False) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix="gpu-measurement-golden-") as workdir:
-        entries = [(profile, shape, False) for profile, shape in committed_entries()]
+        entries = [(profile, shape, True) for profile, shape in committed_entries()]
+        entries.extend(
+            (profile, shape, False) for profile, shape in rtxpro_1gpu_entries()
+        )
         if not committed_only:
             entries.extend(
                 (profile, shape, True)
@@ -235,13 +256,13 @@ def golden_document(*, committed_only: bool = False) -> dict[str, Any]:
             )
         shapes: dict[str, Any] = {}
         documents: dict[str, Any] = {}
-        for profile, shape, template in entries:
+        for profile, shape, keep in entries:
             key = f"{profile.profile_id}/{shape.shape_id}"
             if key in shapes:
                 raise ValueError(f"duplicate golden entry: {key}")
             document = measurement_document(profile, shape)
             shapes[key] = {"sha256": document_sha256(document)}
-            if template or key in REPRESENTATIVE_SHAPES:
+            if keep or key in REPRESENTATIVE_SHAPES:
                 documents[key] = document
     missing = sorted(set(REPRESENTATIVE_SHAPES) - set(documents))
     if missing:

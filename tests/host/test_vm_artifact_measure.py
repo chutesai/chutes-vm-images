@@ -208,6 +208,11 @@ def synthetic_l0(root, *, tee, channel, compute_type="cpu", publisher=None):
     return summary, registry
 
 
+RTXPRO_1GPU_CONTRACT = (
+    ROOT / "tests/fixtures/gpu_platform_profile_contract_rtxpro_1gpu_v1.json"
+)
+
+
 @pytest.fixture
 def inputs(tmp_path):
     write_receipt_key(tmp_path)
@@ -741,16 +746,25 @@ def test_cli_opt_in_is_required_for_a_development_preview(inputs, capsys):
 
 
 @pytest.fixture
-def gpu_inputs(inputs):
+def gpu_inputs(inputs, monkeypatch):
+    from chutes.guest import gpu_tdx_profiles
+
+    # The installed contract the GPU checks compare with is the same RTX PRO 6000 1-GPU contract.
+    load = gpu_tdx_profiles.load_gpu_platform_profile_contract
+    rtxpro_1gpu = load(RTXPRO_1GPU_CONTRACT)
+    monkeypatch.setattr(
+        gpu_tdx_profiles,
+        "load_gpu_platform_profile_contract",
+        lambda path=None: rtxpro_1gpu if path is None else load(path),
+    )
     root, contract, tools, launch = inputs()
     # The line the GPU owner build emits: efi=noruntime exactly once, after management_mode=platform
     # (the exact grammar refuses "... ro efi=noruntime").
     (root / "cmdline").write_text(
         (root / "cmdline").read_text() + " management_mode=platform efi=noruntime"
     )
-    profiles = measure.read_document(
-        ROOT / "host-tools/scripts/chutes/guest/gpu-platform-launch-profiles.json"
-    )
+    # The RTX PRO 6000 1-GPU contract (two 1-GPU shapes with identical CPU and RAM).
+    profiles = measure.read_document(RTXPRO_1GPU_CONTRACT)
     profile = next(p for p in profiles["profiles"] if p["status"] == "active")
     contract_hash = digest(measure.canonical(profiles) + b"\n")
     qemu = root / "qemu-system-x86_64"

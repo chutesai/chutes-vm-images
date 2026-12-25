@@ -19,3 +19,12 @@ chutes_ingress_min_nft_version: "1.0.7"
 # A TCP port range LOW-HIGH, one listener per slot, accepted on the NIC like the validator ports
 # (input only, never forwarded). Empty: no slot_tcp set or rule.
 chutes_ingress_slot_tcp: ""
+
+# Prod-compat (chutes_agent.prod_compat_net): accept only the agent's marked redirects to its compat
+# listeners and the marked passthrough of 8000/8001 to a container. Only the GPU image sets it; the
+# mark and ports must equal prod_compat_net's PROD_COMPAT_CT_MARK and *_PORT constants.
+chutes_ingress_prod_compat: false
+chutes_ingress_prod_compat_mark: "0x50434d31"
+chutes_ingress_prod_compat_external_port: 18543
+chutes_ingress_prod_compat_workload_port: 18544
+chutes_ingress_prod_compat_egress_port: 18545

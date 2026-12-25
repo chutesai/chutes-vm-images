@@ -1,4 +1,5 @@
-"""The vms.chutes.ai site container classes keep their scratch's integrity tags in guest memory.
+"""The vms.chutes.ai site's container and GPU classes keep their scratch's integrity tags in guest
+memory.
 
 With ``scratch_memory_tags`` the dm-verity role installs a drop-in of ``chutes-scratch.service``
 that sets ``CHUTES_SCRATCH_TAGS=memory``: ``chutes-scratch-setup`` then runs
@@ -10,6 +11,7 @@ as it was.
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -27,6 +29,7 @@ SITE_CONTAINER = (
     "tdx-gcp-vms",
     "snp-gcp-vms",
 )
+SITE_GPU = ("tdx-vms-gpu", "snp-vms-gpu")
 SITE_STORAGE = (
     "storage-vms",
     "storage-snp-vms",
@@ -42,15 +45,15 @@ def _inventory_vars(name: str) -> dict:
     return document["all"]["vars"]
 
 
-@pytest.mark.parametrize("name", SITE_CONTAINER)
-def test_the_site_container_classes_keep_scratch_tags_in_guest_memory(name):
+@pytest.mark.parametrize("name", SITE_CONTAINER + SITE_GPU)
+def test_the_site_classes_that_run_workloads_keep_scratch_tags_in_guest_memory(name):
     assert _inventory_vars(name)["scratch_memory_tags"] is True
 
 
 def test_no_other_inventory_sets_scratch_memory_tags():
     for path in sorted(GUEST.glob("inventory.*.yml")):
         name = path.name[len("inventory.") : -len(".yml")]
-        if name not in SITE_CONTAINER:
+        if name not in SITE_CONTAINER + SITE_GPU:
             assert "scratch_memory_tags" not in _inventory_vars(name), name
     assert set(SITE_STORAGE) <= {
         p.name[len("inventory.") : -len(".yml")] for p in GUEST.glob("inventory.*.yml")
@@ -139,6 +142,24 @@ def test_the_tag_store_is_one_128th_of_the_scratch_plus_a_mebibyte():
     assert tag_store_bytes(64 * gib) == 513 * mib
     for name in ("tdx-gcp-vms", "snp-gcp-vms"):
         assert _inventory_vars(name)["verity_scratch_part_mb"] == 65536
+
+
+def test_the_tags_of_every_gpu_shape_fit_beside_its_workload():
+    """The tags of a full scratch take guest memory outside the workload's own limit: 16 GiB of the
+    368 GiB the 8-GPU H200 shape leaves."""
+    from chutes_guest_common.ephemeral_volume import tag_store_bytes
+
+    contract = json.loads(
+        (REPO / "host-tools/scripts/chutes/guest/gpu-platform-launch-profiles.json").read_text("utf-8")
+    )
+    shapes = [shape for profile in contract["profiles"] for shape in profile.get("shapes") or []]
+    assert shapes
+    for shape in shapes:
+        tags = tag_store_bytes(shape["scratch_gb"] * 1024**3)
+        beside = shape["memory_mib"] * 1024**2 - shape["application_memory_bytes"]
+        assert tags * 4 <= beside, shape
+        if shape["gpu_count"] == 8:
+            assert (tags // 1024**3, beside // 1024**3) == (16, 368)
 
 
 def test_systemd_reads_the_unit_with_the_drop_in(tmp_path):

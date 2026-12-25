@@ -88,7 +88,9 @@ def test_any_collector_exit_or_error_is_exit_one_without_a_document(
 
 
 def test_no_collection_path_disables_the_ppcie_guard_for_gpu_only_evidence():
-    """The only ppcie_mode=False collections are the two rounds of the fabric run."""
+    """The only ppcie_mode=False collections are the two rounds of the fabric run and the explicit
+    prod-compat opt-in of the GPU-only run (``ppcie_mode_off``, default off, which
+    ``test_gpu_only_collection_keeps_the_sdk_default_ppcie_guard`` keeps)."""
 
     tree = ast.parse((PACKAGE / "attestation.py").read_text(encoding="utf-8"))
     functions = {
@@ -104,5 +106,83 @@ def test_no_collection_path_disables_the_ppcie_guard_for_gpu_only_evidence():
         ]
         if name == "gather_fabric_evidence":
             assert options == ["{'ppcie_mode': False}", "{'ppcie_mode': False}"]
+        elif name == "gather_evidence":
+            assert options == ["{'ppcie_mode': False}"], options
+            (branch,) = [
+                node for node in ast.walk(node)
+                if isinstance(node, ast.If) and ast.unparse(node.test) == "ppcie_mode_off"
+            ]
+            assert "ppcie_mode" in ast.unparse(branch.body[-1])
+            assert ast.unparse(functions["gather_evidence"].args.kw_defaults[0]) == "False"
         else:
             assert options == [], (name, options)
+
+
+def test_the_prod_mode_collects_gpu_only_with_ppcie_mode_false(stub_attestation):
+    """``--ppcie-mode-off`` (the prod-compat path): one GPU verifier, ``ppcie_mode=False``."""
+
+    result = CliRunner().invoke(
+        cli.app, ["--name", "td-1", "--nonce", NONCE, "--ppcie-mode-off"]
+    )
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout.strip().splitlines()[-1]) == stub_attestation.script["gpu"]
+    verifiers = [call for call in stub_attestation.calls if call[0] == "add_verifier"]
+    assert [call[1] for call in verifiers] == [stub_attestation_devices("GPU")]
+    (collection,) = [call for call in stub_attestation.calls if call[0] == "get_evidence"]
+    assert collection[1] == {"ppcie_mode": False}
+
+
+def test_the_prod_mode_is_only_for_gpu_only_collection(stub_attestation):
+    result = CliRunner().invoke(
+        cli.app,
+        [
+            "--name", "td-1", "--nonce", NONCE, "--ppcie-mode-off",
+            "--multi-gpu-mode", "protected-pcie", "--nvswitch-count", "4",
+        ],
+    )
+    assert result.exit_code != 0
+    assert not [call for call in stub_attestation.calls if call[0] == "get_evidence"]
+
+
+def test_every_collection_holds_the_guest_wide_evidence_lock(stub_attestation, monkeypatch):
+    """No two collections in the guest overlap: the lock is held around the SDK calls."""
+
+    import contextlib
+
+    events = []
+
+    @contextlib.contextmanager
+    def recorder():
+        events.append("lock")
+        stub_attestation.calls.append(("lock",))
+        yield
+        stub_attestation.calls.append(("unlock",))
+        events.append("unlock")
+
+    monkeypatch.setattr(cli, "evidence_lock", recorder)
+    result = CliRunner().invoke(cli.app, ["--name", "td-1", "--nonce", NONCE])
+    assert result.exit_code == 0, result.output
+    names = [call[0] for call in stub_attestation.calls]
+    assert names.index("lock") < names.index("get_evidence") < names.index("unlock")
+    assert events == ["lock", "unlock"]
+
+
+def test_the_evidence_lock_is_exclusive_across_processes(tmp_path):
+    import fcntl
+    import os
+
+    from chutes_nvevidence import nvswitch_state
+
+    path = tmp_path / "evidence.lock"
+    with nvswitch_state.evidence_lock(path):
+        other = os.open(path, os.O_RDONLY)
+        try:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        finally:
+            os.close(other)
+    other = os.open(path, os.O_RDONLY)
+    try:
+        fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    finally:
+        os.close(other)

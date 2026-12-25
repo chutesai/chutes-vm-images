@@ -57,3 +57,13 @@ gpu_required_container_packages:
   - libnvidia-container1
   - nvidia-container-toolkit
   - nvidia-container-toolkit-base
+
+# The agent's model images (chutes_agent.model_images): mkfs.erofs and veritysetup, from the build's
+# Ubuntu apt snapshot (the line's lock), kept as manual packages through cleanup and re-verified with
+# the class kernel's erofs and dm_verity modules before the seal.
+gpu_model_image_packages:
+  - erofs-utils
+  - cryptsetup-bin
+gpu_model_image_kernel_modules:
+  - erofs
+  - dm_verity

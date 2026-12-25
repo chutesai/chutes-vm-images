@@ -55,15 +55,31 @@ def network_policy(
     overlay_iface="wg0",
     endpoint_isolated=False,
     subnet=None,
+    prod_compat=None,
 ):
     """Produce an atomic nft JSON transaction; all names come from placement hashes.
 
     ``overlay_iface`` is the only interface whose packets may enter the bridge as new flows (a job's
     declared ports). ``endpoint_isolated`` selects the closed table. With ``subnet`` the table drops
     packets for the subnet that leave or arrive by another interface (loopback excepted).
+    ``prod_compat`` (the container's fixed address) selects the prod-compat table
+    (``prod_compat_table``), the same in both phases.
     """
     if endpoint_isolated is not False and endpoint_isolated is not True:
         raise ValueError("endpoint_isolated must be a bool")
+    if prod_compat is not None:
+        if endpoint_isolated or subnet is None:
+            raise ValueError("a prod-compat table is never isolated and always subnet-pinned")
+        return prod_compat_table(
+            table,
+            bridge,
+            identity_digest,
+            policy_digest,
+            sealed=sealed,
+            overlay_iface=overlay_iface,
+            subnet=subnet,
+            container_address=prod_compat,
+        )
     pins = {}
     if subnet is not None:
         network = ipaddress.ip_network(subnet)
@@ -203,6 +219,110 @@ def network_policy(
                     }
                 }
             )
+    return {"nftables": commands}
+
+
+def prod_compat_table(
+    table,
+    bridge,
+    identity_digest,
+    policy_digest,
+    *,
+    sealed,
+    overlay_iface,
+    subnet,
+    container_address,
+):
+    """The prod-compat placement table (``chutes_agent.prod_compat_net``), in every phase:
+
+    * ``compat_nat`` (nat prerouting): the NIC's tcp 8000/8001 to the container's same ports; the
+      container's ``10.43.50.50:8443`` to the workload surface and its tcp 443 to the SNI egress
+      relay. Each redirect marks its connection with ``PROD_COMPAT_CT_MARK``.
+    * ``input``: from the bridge only replies and the two marked redirects.
+    * ``forward``: from the bridge only replies to the marked passthrough; into the bridge only the
+      marked passthrough to the container's 8000/8001 and replies. The container opens no
+      connection through it: no DNS (``prod_compat_net.container_host_args`` names the allowed
+      hosts), no 80, no direct 443 and no other port. Its 8002 is unreachable from the NIC (the
+      boot table sends the NIC's 8002 to the external surface).
+    """
+    from chutes_agent import prod_compat_net as net
+
+    network = ipaddress.ip_network(subnet)
+    container = ipaddress.ip_address(container_address)
+    if network.version != 4 or network.prefixlen > 30 or container not in network:
+        raise ValueError("the prod-compat container address must be in the placement subnet")
+    prefix = {"prefix": {"addr": str(network.network_address), "len": network.prefixlen}}
+    into = _match({"payload": {"protocol": "ip", "field": "daddr"}}, prefix)
+    out_of = _match({"payload": {"protocol": "ip", "field": "saddr"}}, prefix)
+
+    def iif(name, op="=="):
+        return _match({"meta": {"key": "iifname"}}, name, op)
+
+    def oif(name, op="=="):
+        return _match({"meta": {"key": "oifname"}}, name, op)
+
+    def dport(protocol, port):
+        return _match({"payload": {"protocol": protocol, "field": "dport"}}, port)
+
+    reply = _match({"ct": {"key": "direction"}}, "reply")
+    original = _match({"ct": {"key": "direction"}}, "original")
+    translated = _match({"ct": {"key": "status"}}, "dnat", "in")
+    marked = net.has_mark()
+    phase = "sealed" if sealed else "initializing"
+    marker = f"{identity_digest}:{policy_digest}:{phase}:prod-compat"
+    commands = [{"destroy": {"table": {"family": "inet", "name": table}}},
+                {"add": {"table": {"family": "inet", "name": table, "comment": marker}}}]
+    chains = {
+        "compat_nat": ("nat", "prerouting", -100, [
+            [iif(bridge), _match({"payload": {"protocol": "ip", "field": "daddr"}},
+                                 net.SDK_ATTESTATION_ADDRESS),
+             dport("tcp", net.SDK_ATTESTATION_PORT), net.set_mark(),
+             {"redirect": {"port": net.WORKLOAD_SURFACE_PORT}}],
+            [iif(bridge), dport("tcp", net.EGRESS_PORT), net.set_mark(),
+             {"redirect": {"port": net.EGRESS_RELAY_PORT}}],
+            *(
+                [iif(bridge, "!="), iif("lo", "!="), iif(overlay_iface, "!="),
+                 net.local_destination(), dport("tcp", port), net.set_mark(),
+                 {"dnat": {"family": "ip", "addr": str(container), "port": port}}]
+                for port in net.PASSTHROUGH_PORTS
+            ),
+        ]),
+        "input": ("filter", "input", -190, [
+            [iif(bridge), reply, {"accept": None}],
+            *(
+                [iif(bridge), marked, translated, original, dport("tcp", port), {"accept": None}]
+                for port in (net.WORKLOAD_SURFACE_PORT, net.EGRESS_RELAY_PORT)
+            ),
+            [iif(bridge), {"drop": None}],
+        ]),
+        "forward": ("filter", "forward", -190, [
+            [into, oif(bridge, "!="), {"drop": None}],
+            [iif(bridge), reply, marked, {"accept": None}],
+            [iif(bridge), {"drop": None}],
+            *(
+                [oif(bridge), marked, translated, original,
+                 _match({"payload": {"protocol": "ip", "field": "daddr"}}, str(container)),
+                 dport("tcp", port), {"accept": None}]
+                for port in net.PASSTHROUGH_PORTS
+            ),
+            [oif(bridge), reply, {"accept": None}],
+            [oif(bridge), {"drop": None}],
+        ]),
+        "output": ("filter", "output", -190, [
+            [into, oif(bridge, "!="), oif("lo", "!="), {"drop": None}],
+        ]),
+        "prerouting": ("filter", "prerouting", -190, [
+            [out_of, iif(bridge, "!="), iif("lo", "!="), {"drop": None}],
+        ]),
+    }
+    for name, (kind, hook, priority, rules) in chains.items():
+        commands.append({"add": {"chain": {"family": "inet", "table": table, "name": name,
+                                              "type": kind, "hook": hook, "prio": priority,
+                                              "policy": "accept"}}})
+        for index, expression in enumerate(rules):
+            commands.append({"add": {"rule": {"family": "inet", "table": table, "chain": name,
+                                              "comment": f"chutes:{name}:{index}",
+                                              "expr": expression}}})
     return {"nftables": commands}
 
 

@@ -46,9 +46,11 @@ from chutes.guest.machine import live_machine_options, machine_option
 from chutes.guest.tdx_profiles import load_tdx_launch_contract
 
 from tests.host.test_gpu_platform_profiles import (
+    RTXPRO_1GPU_CONTRACT,
     RTXPRO_TDX_1GPU_SHAPE_IDS,
     MULTI_GPU_CONTRACT,
     MULTI_GPU_CONTRACT_SHA256,
+    SHIPPED_CONTRACT_SHA256,
 )
 from tests.host.test_guest_main import _platform_gpu_args, _platform_launch
 
@@ -81,15 +83,16 @@ COMMITTED_SNP_DOCUMENT_SHA256 = (
 
 # --- the characterization snapshot ----------------------------------------------------------
 
-# The committed TDX document's digest (the RTX PRO 6000 TDX profile's two 1-GPU shapes, the five
-# inactive fabric-tenancy profiles): a literal, never a reference to another pin.
+# The RTX PRO 6000 1-GPU TDX document's digest (the RTX PRO 6000 TDX profile's two 1-GPU shapes,
+# the five inactive fabric-tenancy profiles; the committed document until the H200 profile became
+# the active one): a literal, never a reference to another pin.
 SNAPSHOT_TDX_DOCUMENT_SHA256 = (
     "fe0ec67a01657959044a11597883da8ebfcda63d81cdc074050bd37b33ed3e96"
 )
 RTXPRO_TDX = "rtxpro6000se-8gpu-008"
 # shape id -> (sha256 of the NUL-joined live argv, sha256 of the canonical measurement
-# sections), both computed with the fixed inputs below. The committed document carries the two
-# 1-GPU entries, the test-local multi-GPU contract all 24.
+# sections), both computed with the fixed inputs below. The RTX PRO 6000 1-GPU document carries the
+# two 1-GPU entries, the test-local multi-GPU contract all 24.
 SNAPSHOT_TDX_SHAPES = {
     "rtxpro6000se-8gpu-008-1gpu-n0": (
         "16b71fddb7f727c08e657f6d01cc6c86e277c58ba5ea568182a983961e912a95",
@@ -321,9 +324,10 @@ def _sections_without_board(sections: dict) -> dict:
 
 
 def test_the_committed_tdx_document_bytes_and_digest_are_pinned():
-    assert _sha256(PLATFORM_PROFILE_PATH.read_bytes()) == SNAPSHOT_TDX_DOCUMENT_SHA256
+    assert _sha256(PLATFORM_PROFILE_PATH.read_bytes()) == SHIPPED_CONTRACT_SHA256
     contract = load_gpu_platform_profile_contract()
-    assert contract.digest_sha256 == SNAPSHOT_TDX_DOCUMENT_SHA256
+    assert contract.digest_sha256 == SHIPPED_CONTRACT_SHA256
+    assert _sha256(RTXPRO_1GPU_CONTRACT.read_bytes()) == SNAPSHOT_TDX_DOCUMENT_SHA256
     assert contract.tee_type == "tdx" and "tee_type" not in contract.document
     by_tee = load_gpu_platform_profile_contract_for_tee("tdx")
     assert by_tee.canonical_bytes == contract.canonical_bytes
@@ -362,8 +366,10 @@ def _observed_tdx_shapes(contract) -> dict:
     return observed
 
 
-def test_every_committed_tdx_shape_keeps_its_snapshot_live_argv_and_sections():
-    observed = _observed_tdx_shapes(load_gpu_platform_profile_contract())
+def test_every_rtxpro_tdx_shape_keeps_its_snapshot_live_argv_and_sections():
+    observed = _observed_tdx_shapes(
+        load_gpu_platform_profile_contract(RTXPRO_1GPU_CONTRACT)
+    )
     assert tuple(observed) == RTXPRO_TDX_1GPU_SHAPE_IDS
     assert observed == {
         key: SNAPSHOT_TDX_SHAPES[key] for key in RTXPRO_TDX_1GPU_SHAPE_IDS
@@ -571,7 +577,9 @@ def test_the_snp_sections_carry_the_seam_and_the_tdx_sections_never_do(tmp_path)
     assert sections["smbios"] == [] and sections["smp"] == "28"
     assert sections["computed_guest_pci_slots"] == ["0000:01:00.0", "0000:02:00.0"]
     assert sections["gpu_device_offset"] == 4
-    tdx_profile = load_gpu_platform_profile_contract().by_id(RTXPRO_TDX)
+    tdx_profile = load_gpu_platform_profile_contract(RTXPRO_1GPU_CONTRACT).by_id(
+        RTXPRO_TDX
+    )
     tdx_shape = tdx_profile.shapes[0]
     tdx_sections = build_platform_gpu_qemu_sections(
         profile=tdx_profile,
@@ -629,7 +637,9 @@ def test_a_flat_shape_never_resolves_by_numa_layout(tmp_path):
     for count in (0, 9, True):
         with pytest.raises(ValueError, match="1..8"):
             profile.shape_for_count(count)
-    tdx_profile = load_gpu_platform_profile_contract().by_id(RTXPRO_TDX)
+    tdx_profile = load_gpu_platform_profile_contract(RTXPRO_1GPU_CONTRACT).by_id(
+        RTXPRO_TDX
+    )
     with pytest.raises(ValueError, match="never by GPU count"):
         tdx_profile.shape_for_count(1)
     # A flat shape under a TDX profile record, or a layout shape under an SEV-SNP one,

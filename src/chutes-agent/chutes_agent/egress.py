@@ -52,6 +52,9 @@ _REQUEST_HEADERS = frozenset({
     "x-chutefs-format", "x-chutefs-ciphertext-sha256",
 })
 _RESPONSE_HEADERS = frozenset({"content-type", "content-length", "retry-after", "etag"})
+# The storage guest's model read grant (chutes_storage_node.model_reads).
+MODEL_READ_GRANT_HEADER = "X-ChuteFS-Model-Grant"
+_MODEL_READ_GRANT = re.compile(r"cmrg1\.[0-9]{1,12}\.[0-9a-f]{32}\.[0-9a-f]{64}")
 # A learned storage peer expires after this many monotonic seconds; until the validator's lists
 # re-teach it, the relay answers 409 so the SDK rediscovers.
 RELAY_PEER_TTL_SECONDS = 300
@@ -205,6 +208,24 @@ def forwards_logging(launch: dict) -> bool:
     return launch.get("image_encryption") is None and not endpoint_isolation.isolated(launch)
 
 
+_READ_GRANT_FIELDS = ("read_grant", "read_grant_expires_at")
+
+
+def _without_read_grant(raw: bytes) -> bytes:
+    """An ensure answer as the workload may see it: the relay alone holds the storage guest's
+    read grant, so its fields are removed (whatever the status); other bodies pass unchanged."""
+    try:
+        document = json.loads(raw)
+    except ValueError:
+        return raw
+    if not isinstance(document, dict) or not any(key in document for key in _READ_GRANT_FIELDS):
+        return raw
+    return json.dumps(
+        {key: value for key, value in document.items() if key not in _READ_GRANT_FIELDS},
+        separators=(",", ":"),
+    ).encode("utf-8")
+
+
 class PlacementEgress:
     """One placement's fixed-operation HTTP relay, its ingress gate and its dedicated Podman bridge.
 
@@ -237,6 +258,16 @@ class PlacementEgress:
             raise RuntimeError("egress workload class does not match the signed placement")
         self.forward_logging = forwards_logging(launch)
         self.endpoint_isolated = endpoint_isolation.isolated(launch)
+        # A prod-compat placement (``chutes_agent.prod_compat``): no ingress gate, the prod-compat
+        # placement table, no control socket in the container.
+        self.prod_compat = launch.get("prod_compat") is True
+        if self.prod_compat and self.endpoint_isolated:
+            raise RuntimeError("a prod-compat placement is never an isolated endpoint")
+        self.container_hosts: list[str] = []
+        if self.prod_compat:
+            from chutes_agent.prod_compat_net import container_host_args
+
+            self.container_hosts = container_host_args(config.prod_compat_egress_hosts)
         if self.endpoint_isolated and self.policy["allow_external_egress"] is not False:
             raise RuntimeError("an isolated endpoint's egress policy must forbid external egress")
         self.run = runner
@@ -259,6 +290,9 @@ class PlacementEgress:
         # (repo_id, revision) per storage server whose ensure this relay relayed and
         # that answered present.
         self.relayed_models: dict[str, set] = {}
+        # The storage guest's read grant from each recorded ensure (CHUTEFS_MODEL_READ_GRANTS);
+        # the relay alone attaches it to that (server, repo, revision)'s file reads.
+        self.relayed_model_grants: dict[str, dict] = {}
         self.context = _tls_context(cert_pem, key_pem, issuer_pem, ca=config.ca_path)
         self.identity_digest, self.bridge, self.network, self.table = placement_names(self.identity)
         self.directory = ROOT / self.identity_digest[:9]
@@ -352,6 +386,17 @@ class PlacementEgress:
     def container_args(self) -> list[str]:
         if self.container_address is None:
             raise RuntimeError("placement network has no fixed container address")
+        if getattr(self, "prod_compat", False):
+            # The prod SDK talks to prod, never to this relay: no control socket, no vms origin.
+            return [
+                "--network",
+                self.network,
+                "--ip",
+                self.container_address,
+                *self.container_hosts,
+                "--cap-drop=NET_RAW",
+                "--cap-drop=NET_ADMIN",
+            ]
         # Mount the root-owned directory read-only: caller cannot replace the socket.
         return [
             "--network",
@@ -376,6 +421,8 @@ class PlacementEgress:
         removes both and raises."""
         from chutes_agent import ingress_gate
 
+        if getattr(self, "prod_compat", False):
+            raise RuntimeError("a prod-compat placement has no ingress gate")
         if self.container_address is None:
             raise RuntimeError("placement network has no fixed container address")
         digest9 = self.identity_digest[:9]
@@ -629,6 +676,7 @@ class PlacementEgress:
             if refusal is not None:
                 raise web.HTTPForbidden(text=refusal)
         params = None
+        model_grant = None
         if (request.method, path) == ("GET", "/storage/model/file"):
             # Model files only for a (server, repo, revision) this relay ensured; only the checked
             # query triple is forwarded.
@@ -638,6 +686,7 @@ class PlacementEgress:
                 raise web.HTTPForbidden(
                     text="model file was not ensured through this relay"
                 )
+            model_grant = getattr(self, "relayed_model_grants", {}).get(server_id, {}).get(wanted)
         elif request.query:
             # The three POST operations take no query (the storage guest reads none); none is relayed.
             raise web.HTTPForbidden(text="storage peer operations carry no query")
@@ -683,6 +732,9 @@ class PlacementEgress:
         target = f"https://{host}:{peer['port']}{path}"
         headers = {key: value for key, value in request.headers.items() if key.lower() in _REQUEST_HEADERS}
         headers["Accept-Encoding"] = "identity"
+        if model_grant is not None:
+            # After the fixed filter: the workload never supplies or replaces a read grant.
+            headers[MODEL_READ_GRANT_HEADER] = model_grant
         async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(ssl=context, limit=1), auto_decompress=False) as session:
             async with session.request(
                 request.method,
@@ -728,6 +780,15 @@ class PlacementEgress:
             self.relayed_models.setdefault(server_id, set()).add(
                 (answer["repo_id"], answer["revision"])
             )
+            grant = answer.get("read_grant")
+            if not hasattr(self, "relayed_model_grants"):
+                self.relayed_model_grants = {}
+            grants = self.relayed_model_grants.setdefault(server_id, {})
+            if isinstance(grant, str) and _MODEL_READ_GRANT.fullmatch(grant):
+                grants[(answer["repo_id"], answer["revision"])] = grant
+            else:
+                grants.pop((answer["repo_id"], answer["revision"]), None)
+        body = _without_read_grant(bytes(body))
         return web.Response(
             status=upstream.status,
             body=bytes(body),
@@ -841,6 +902,7 @@ class PlacementEgress:
             overlay_iface=getattr(self, "overlay_iface", "wg0"),
             endpoint_isolated=self.endpoint_isolated,
             subnet=self._placement_subnet(),
+            prod_compat=self._prod_compat_address(),
         )
         await self._command(["nft", "-j", "-f", "-"],
                             input_bytes=json.dumps(expected).encode())
@@ -856,7 +918,7 @@ class PlacementEgress:
         )
         if self.state not in {"initializing", "sealed"} or self.web_runner is None or not self.web_runner.sites:
             raise RuntimeError("placement relay is not ready")
-        if not await self._gate_is_active():
+        if not getattr(self, "prod_compat", False) and not await self._gate_is_active():
             # A dead gate turns the deployment ack into an error and telemetry into
             # egress_policy_verified: false (forced drain).
             raise RuntimeError("placement ingress gate is not active")
@@ -870,6 +932,7 @@ class PlacementEgress:
             overlay_iface=getattr(self, "overlay_iface", "wg0"),
             endpoint_isolated=self.endpoint_isolated,
             subnet=self._placement_subnet(),
+            prod_compat=self._prod_compat_address(),
         )
         installed = json.loads(await self._command(["nft", "-j", "list", "table", "inet", self.table]))
         verify_network_policy(expected, installed)
@@ -878,12 +941,20 @@ class PlacementEgress:
             "egress_policy_sha256": self.digest,
             "policy_verified": True,
             # The verified table's own answer: may the workload open an outbound connection now?
-            "external_egress": external_egress(
+            # (A prod-compat table always lets it reach the allow-listed hosts.)
+            "external_egress": getattr(self, "prod_compat", False) or external_egress(
                 self.policy,
                 sealed=self.state == "sealed",
                 endpoint_isolated=self.endpoint_isolated,
             ),
         }
+
+    def _prod_compat_address(self):
+        if not getattr(self, "prod_compat", False):
+            return None
+        if self.container_address is None:
+            raise RuntimeError("placement network has no fixed container address")
+        return self.container_address
 
     async def close(self, *, container_absent: bool) -> None:
         if not container_absent:
