@@ -10,6 +10,8 @@ chutes_managed_control_url: ""
 podman_package_version: "5.7.0+ds2-3build1"
 podman_package_base_url: "https://snapshot.ubuntu.com/ubuntu/20260901T000000Z/pool/universe/p/podman"
 podman_amd64_deb_sha256: "bc8fbe3c31f0904550a9e6cb32363643fd34ad9b78553fda233b50caef2e11bd"
+# Podman's process 1 for `--init`: one static program without dependencies, from the same snapshot.
+catatonit_package_version: "0.2.1-2build1"
 
 # Build-host path of the cosign public key every chute image is verified against; required.
 chutes_cosign_pubkey_src: ""
@@ -24,3 +26,7 @@ chutes_custody_recipient_enabled: false
 # The key vault's Ed25519 release key (base64url, 43 characters), baked as CHUTES_KEY_VAULT_KEY.
 # Empty: no Chutes-managed volume opens on the image.
 chutes_key_vault_key: ""
+
+# Prod-compat (chutes_agent.prod_compat): the prod validator ss58s a signed prod_compat boot claim
+# may name (comma list). Empty, the default: prod-compat is off on the image.
+chutes_prod_compat_validator_ss58s: ""

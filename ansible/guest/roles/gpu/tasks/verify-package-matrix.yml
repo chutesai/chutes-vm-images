@@ -67,3 +67,51 @@
   loop: "{{ retained_nvidia_container_packages.results }}"
   loop_control:
     label: "{{ item.item }}"
+
+- name: Read the retained model image tools
+  ansible.builtin.command:
+    argv:
+      - dpkg-query
+      - --show
+      - '--showformat=${Status}'
+      - "{{ item }}"
+  loop: "{{ gpu_model_image_packages }}"
+  register: retained_model_image_packages
+  changed_when: false
+  failed_when: false
+
+- name: Verify the retained model image tools
+  ansible.builtin.assert:
+    that:
+      - item.rc == 0
+      - item.stdout == "install ok installed"
+    fail_msg: >-
+      Final image cleanup removed {{ item.item }}; the agent cannot open a model image without it.
+  loop: "{{ retained_model_image_packages.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the class kernel's model image modules
+  ansible.builtin.command:
+    argv:
+      - modinfo
+      - -k
+      - "{{ guest_native_kernel_release | default(ansible_kernel) }}"
+      - -n
+      - "{{ item }}"
+  loop: "{{ gpu_model_image_kernel_modules }}"
+  register: model_image_kernel_modules
+  changed_when: false
+  failed_when: false
+
+- name: Verify the class kernel has the model image modules
+  ansible.builtin.assert:
+    that:
+      - item.rc == 0
+      - item.stdout | trim | length > 0
+    fail_msg: >-
+      The class kernel has no {{ item.item }} module (CONFIG_EROFS_FS / CONFIG_DM_VERITY); the
+      agent cannot mount a verified model image.
+  loop: "{{ model_image_kernel_modules.results }}"
+  loop_control:
+    label: "{{ item.item }}"

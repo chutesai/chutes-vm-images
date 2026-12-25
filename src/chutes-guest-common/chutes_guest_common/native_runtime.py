@@ -22,6 +22,10 @@ GPU_CACHE_BYTES = 500 * GIB
 # A whole-guest CPU placement: the application gets the guest's vCPUs and MemTotal; the control
 # services keep priority by cgroup weight and memory protection, not by a reserve.
 WHOLE_GUEST = "whole-guest"
+# The processes and threads a placement may have. One of Chutes' official chutes may have the kernel's
+# own maximum (PID_MAX_LIMIT): its pods carry no limit.
+PIDS_LIMIT = 4096
+OFFICIAL_CHUTE_PIDS_LIMIT = 4194304
 
 
 def _positive(value, name, *, zero=False):
@@ -37,11 +41,15 @@ def digest(policy):
 def compile_runtime_policy(*, application_cpu_millis, application_memory_bytes,
                            application_disk_bytes, guest_vcpus, guest_memory_bytes,
                            scratch_capacity_bytes, image_store_bytes, compute_type,
-                           cache_bytes=None, whole_guest=False):
+                           cache_bytes=None, whole_guest=False, pids_limit=PIDS_LIMIT):
     if compute_type not in {"cpu", "gpu"}:
         raise ValueError("Unknown native compute type")
     if type(whole_guest) is not bool or (whole_guest and compute_type != "cpu"):
         raise ValueError("Invalid native runtime allocation")
+    if type(pids_limit) is not int or pids_limit not in (
+        (PIDS_LIMIT, OFFICIAL_CHUTE_PIDS_LIMIT) if compute_type == "gpu" else (PIDS_LIMIT,)
+    ):
+        raise ValueError("Invalid native runtime process limit")
     values = dict(application_cpu_millis=application_cpu_millis,
                   application_memory_bytes=application_memory_bytes,
                   application_disk_bytes=application_disk_bytes, guest_vcpus=guest_vcpus,
@@ -77,7 +85,7 @@ def compile_runtime_policy(*, application_cpu_millis, application_memory_bytes,
                     "logs_bytes": LOG_BYTES, "control_reserve_bytes": CONTROL_SCRATCH_BYTES,
                     "control_reserve_inodes": CONTROL_SCRATCH_INODES,
                     "inode_allocation": "proportional-v1"},
-        "runtime": {"shm_bytes": 16 * GIB, "pids_limit": 4096, "swap_bytes": 0,
+        "runtime": {"shm_bytes": 16 * GIB, "pids_limit": pids_limit, "swap_bytes": 0,
                     "ipc_lock": compute_type == "gpu"},
         "logs": {"segment_bytes": LOG_SEGMENT_BYTES, "retained_segments": LOG_SEGMENTS,
                  "raw_capture_bytes": LOG_SEGMENT_BYTES},
@@ -95,7 +103,7 @@ def validate_runtime_policy(policy, expected_digest=None):
             guest_vcpus=g["vcpus"], guest_memory_bytes=g["memory_bytes"],
             scratch_capacity_bytes=s["capacity_bytes"], image_store_bytes=s["image_store_bytes"],
             compute_type="gpu" if r["ipc_lock"] is True else "cpu", cache_bytes=s["cache_bytes"],
-            whole_guest=allocation == WHOLE_GUEST)
+            whole_guest=allocation == WHOLE_GUEST, pids_limit=r["pids_limit"])
     except (KeyError, TypeError, ValueError) as exc:
         raise ValueError("Native runtime policy is missing or invalid") from exc
     if digest(policy) != digest(rebuilt) or (expected_digest is not None and digest(policy) != expected_digest):

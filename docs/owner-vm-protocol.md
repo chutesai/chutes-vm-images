@@ -12,6 +12,7 @@ data volumes and the handover. Module names without a package are in
 | 8443 | TDX `/tdx/quote`; SEV-SNP `/snp/report`, `/snp/cert-chain`; GCP SEV-SNP also `/vtpm/quote` | none; REPORTDATA = sha256(public-quote tag ‖ nonce) ‖ sha256(SPKI) |
 | 8443 | `/owner-vm/v1/event-log`, `/owner-vm/v1/status` | none |
 | 8443 | `/vm/identity` (bare metal: the validator-signed launch claims) | claim token |
+| 8443 | `/gpu/owner-evidence?nonce=` (GPU stage 0 only): `chutes.gpu-owner-evidence.v1`, NVIDIA's evidence of the VM's GPUs and NVSwitches under sha256(`chutes-gpu-owner-v1\0` ‖ nonce ‖ sha256(SPKI)), as GPU BYOVM guests serve it; 409: retry | claim token |
 | 8444 | `/owner-vm/v1/{volume, claim, keys, progress, result, commit, rescue-commit}` | claim token, and the owner's claim key (OCK) signature on claim, keys and commits |
 | 8444 | `GET /owner-vm/v2/volumes` (the OS volume and the attached data volumes) | claim token |
 | 8444 | `/owner-vm/v1/ssh-unlock` ([Unlock over SSH](#unlock-over-ssh-ssh-phrasev1)) | claim token |

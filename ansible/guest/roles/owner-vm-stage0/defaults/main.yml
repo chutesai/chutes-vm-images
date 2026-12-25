@@ -241,6 +241,12 @@ owner_vm_stage0_pinned_venvs:
       # roles/guest-services "Expose measured local source without an unpinned build backend"
       chutes-guest-local-source.pth: 68d798fe9ac17166093bf7b2b3df46b53fa02dda5076f66fae6a476fc1f29697
 
+# A GPU stage 0's NVIDIA evidence runtime.
+owner_vm_stage0_pinned_venvs_gpu:
+  - path: opt/chutes-nvevidence/venv
+    lock: opt/chutes-nvevidence/requirements.lock
+    bootstrap: [pip]
+
 # netplan.io's D-Bus API activates outside systemd; its activation file is diverted (the allowlist
 # assertion refuses any outside-systemd activation).
 owner_vm_stage0_dbus_diversions:

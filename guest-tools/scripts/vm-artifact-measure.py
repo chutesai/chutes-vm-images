@@ -79,7 +79,8 @@ OWNER_ROOT = "root=/dev/mapper/verity-root"
 # SYSTEMD_PROC_CMDLINE before /proc/cmdline, so any SYSTEMD_ word is refused (init/main.c).
 OWNER_INIT_ENVIRONMENT = "SYSTEMD_"
 # An owner line must be exactly a line the owner image build emits (the dm-verity role's measured-line
-# printf): two CPU lines (with or without OWNER_CMDLINE_LOCKDOWN) and one GPU line, never a console token.
+# printf): the plain line, on CPU the one with OWNER_CMDLINE_LOCKDOWN, and the one with
+# OWNER_CMDLINE_SEALED, never a console token.
 OWNER_CMDLINE_CPU = (
     "root=/dev/mapper/verity-root verity.roothash={roothash} fastboot panic=1 "
     "systemd.import_credentials=no systemd.ssh_auto=no ro"
@@ -90,6 +91,10 @@ OWNER_CMDLINE_GPU = (
     "efi=noruntime"
 )
 OWNER_CMDLINE_LOCKDOWN = " lockdown=integrity module.sig_enforce=1"
+OWNER_CMDLINE_SEALED = (
+    " lockdown=integrity module.sig_enforce=1 module_blacklist=vfio,uio,nouveau "
+    "sysctl.kernel.kexec_load_disabled=1"
+)
 
 
 def owner_cmdline_words(cmd):
@@ -130,10 +135,12 @@ def owner_cmdline_override(word):
 
 
 def owner_cmdline_lines(compute_type, roothash):
+    """The plain line, on CPU the one with the lockdown pair, and last the sealed one."""
     if compute_type == "gpu":
-        return [OWNER_CMDLINE_GPU.format(roothash=roothash)]
+        line = OWNER_CMDLINE_GPU.format(roothash=roothash)
+        return [line, line + OWNER_CMDLINE_SEALED]
     line = OWNER_CMDLINE_CPU.format(roothash=roothash)
-    return [line, line + OWNER_CMDLINE_LOCKDOWN]
+    return [line, line + OWNER_CMDLINE_LOCKDOWN, line + OWNER_CMDLINE_SEALED]
 
 
 STATIC_GPU_QUALIFICATION = "chutes.gpu-static-qualification"
@@ -155,6 +162,7 @@ SIGNED_PIN_FIELDS = (
     "id_key_digest",
     "vtpm_pcrs",
     "vtpm_security_flags",
+    "runtime_events",
     "tee_type",
     "provider",
     "config_fingerprint",
@@ -1226,6 +1234,10 @@ def verify_local_tools(plan, tee):
             )
         )
     for field, expected in inputs:
+        # No predictor runs QEMU: its data is in the installed profile contract, which has to be the
+        # signed one (below). A local copy of the hosts' QEMU is compared when tools.json names one.
+        if field == "qemu" and "qemu" not in tools and plan.get("compute_type") != "gpu":
+            continue
         if sha_file(Path(tools[field])) != expected:
             raise ValueError(f"local {field} differs from platform")
     if tee == "tdx":
@@ -1511,9 +1523,10 @@ def main(argv=None):
     verify_local_tools(plan, args.tee_type)
     outputs = []
     for shape, command in zip(plan["shapes"], plan["commands"], strict=True):
-        result = subprocess.run(
-            command, check=True, capture_output=True, text=True, timeout=1800
-        )
+        result = subprocess.run(command, capture_output=True, text=True, timeout=1800)
+        if result.returncode != 0:
+            sys.stderr.write(result.stderr or result.stdout)
+            raise SystemExit(f"the predictor failed for {shape['vcpus']} vCPUs and {shape['memory_mib']} MiB")
         outputs.append(
             read_document(Path(shape["output"]))
             if args.tee_type == "tdx"

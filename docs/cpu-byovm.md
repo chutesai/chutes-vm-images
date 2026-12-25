@@ -23,28 +23,35 @@ inputs the owner's overlay carries.
 
 ### Kernel lockdown
 
-`chutes_owner_kernel_lockdown` (default `false`) is a switch of the CPU owner build. With
-`-e chutes_owner_kernel_lockdown=true` (or the same key in the owner's vars file):
+The CPU owner build (`cpu-byovm.yml`) locks the kernel. The image's measured command line carries, after
+`ro`:
 
-- the image's measured command line carries `lockdown=integrity module.sig_enforce=1` after `ro`,
-  as every managed CPU image does;
-- the guest loads only modules signed by the packaged Ubuntu kernel's key, under lockdown's
-  integrity restrictions, so a DKMS, out-of-tree or self-built module does not load;
-- a kernel without lockdown or module-signature support fails its boot at the measured boot gate,
-  which checks that both are in force.
+- `lockdown=integrity module.sig_enforce=1`, as every managed CPU image does: the guest loads only
+  modules signed by the packaged Ubuntu kernel's key, under lockdown's integrity restrictions, so a
+  DKMS, out-of-tree or self-built module does not load. A kernel without lockdown or module-signature
+  support fails its boot at the measured boot gate, which checks that both are in force;
+- `module_blacklist=vfio,uio,nouveau sysctl.kernel.kexec_load_disabled=1`: no module that hands a
+  device to user space, and no second start of the same signed kernel without the lock. Lockdown covers
+  neither.
 
-Without the switch the command line carries neither word and the owner can install modules
-normally. The pair changes the measured command line, so the owner's own `vm-artifact-measure.py`
-run measures it; the Chutes validator's owner-artifact admission neither requires nor refuses it. A
-GPU owner build refuses the switch at its first play: the DKMS-built NVIDIA modules are not signed
-by a key the TD kernel trusts. Every owner image, with or without the switch, boots with
-`kernel.kexec_load_disabled=1` and `kernel.unprivileged_bpf_disabled=1`, checked by the boot gate.
+A Chutes validator that takes customers' images accepts only this line, and only the kernels it lists.
+With `-e chutes_owner_kernel_lockdown=false` the line carries none of the four, and the owner can
+install modules normally, for a host of the owner's own.
+
+The GPU owner build refuses the switch at its first play: the lock needs NVIDIA modules signed by the
+kernel's vendor, and the build installs DKMS-built ones, which no key the TD kernel trusts has signed.
+Every owner image, with or without the switch, boots with `kernel.kexec_load_disabled=1` and
+`kernel.unprivileged_bpf_disabled=1`, checked by the boot gate.
 
 ### The kernel
 
-A BYOVM build keeps the pinned Ubuntu archive kernel the common role installs
-(`guest_native_kernel_version` in `ansible/guest/playbooks/group_vars/all.yml`); it does not
-install the managed guest kernel built from `guest-tools/kernel/`. The VM boots QEMU's minimal
+A CPU BYOVM build runs Ubuntu's signed kernel exactly as packaged: `owner_kernel` in
+`ansible/guest/vars/cpu-release.yml`, today `7.0.0-56.56`. It is newer than the apt snapshot of the
+other packages, so its packages are pinned one by one, and the build compares the installed kernel
+file with `vmlinuz_sha256`. A Chutes validator starts a customer's image only with a kernel it lists by
+that digest, so move to a newer kernel once the validator lists it. The stage-0 image of an
+owner-administered VM (`owner-vm-stage0.yml`) runs the same kernel. Neither build installs the managed
+guest kernel built from `guest-tools/kernel/`. The VM boots QEMU's minimal
 board ([The emulated board](host-launch.md#the-emulated-board)). The archive kernel does not carry
 the guest-kernel patch `0009-k-j-no-forced-hpet-or-host-chosen-rcba.patch`
 (`guest-tools/kernel/patches/<kernel version>/`), whose three changes refuse a forced HPET and never
@@ -68,12 +75,15 @@ optional verification inputs `--provenance-key PEM`, `--cosign PATH`, `--l0-publ
   overwriting an existing file.
 - It installs no dependencies, builds no image and signs no document.
 
+The owner build also writes `<V>.owner-image.json` beside the image: its TEE, guest integration and SSH.
+
 Prepare `root.qcow2`, `kernel`, `initrd`, `cmdline` (exact UTF-8, no trailing newline),
 `verity-roothash`, and TDX `rtmr3`. `artifact.json` has exactly `name`, `artifact_version`,
-`guest_integration_version`, `ssh`, `allowed_custody_policy_ids` (the custody policies under which
+`guest_integration_version` (`1.1.0`, the image's own `chutes_vm_guest.INTEGRATION_VERSION`; the
+guest refuses to start under another), `ssh`, `allowed_custody_policy_ids` (the custody policies under which
 the VM's private ChuteFS mounts may have their keys released; a custody policy, signed by the
-volume's owner, names the key-custody service that holds those keys). `tools.json` names absolute
-`firmware` and `qemu` paths. TDX also names `tdx_measure_binary` and its owner-approved
+volume's owner, names the key-custody service that holds those keys). `tools.json` names the absolute
+`firmware` path and, for a GPU image, `qemu` (optional for a CPU image: no predictor runs it). TDX also names `tdx_measure_binary` and its owner-approved
 `tdx_measure_binary_sha256`; SNP names `snp_measure_binary` and `snp_tool_lock`. Execution compares
 firmware/QEMU against the authenticated receipt build record and checks the SNP wheel/version/executable
 lock or the owner-pinned TDX executable plus installed platform contract.
@@ -87,13 +97,13 @@ artifact's `verity-roothash`:
 
 ```text
 CPU (TDX and SEV-SNP):
-root=/dev/mapper/verity-root verity.roothash=<verity_root_hash> fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro[ lockdown=integrity module.sig_enforce=1]
+root=/dev/mapper/verity-root verity.roothash=<verity_root_hash> fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro[ lockdown=integrity module.sig_enforce=1[ module_blacklist=vfio,uio,nouveau sysctl.kernel.kexec_load_disabled=1]]
 
 GPU (TDX):
-root=/dev/mapper/verity-root verity.roothash=<verity_root_hash> fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime
+root=/dev/mapper/verity-root verity.roothash=<verity_root_hash> fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime[ lockdown=integrity module.sig_enforce=1 module_blacklist=vfio,uio,nouveau sysctl.kernel.kexec_load_disabled=1]
 ```
 
-The pair is the CPU owner's opt-in kernel lockdown (above). The owner builds refuse their debug
+The optional words are the owner's kernel lockdown (above). The owner builds refuse their debug
 switches (the `chutes-vm-guest` role, which both owner builds run, refuses `debug_build`, and the GPU
 owner composition refuses `gpu_debug_console`), so no owner line carries a console. Owners have no
 custom kernel parameters. The measured owner command line is exactly this grammar, so no other word
@@ -171,18 +181,21 @@ After attested registration:
   code (`generation_stale`, `generation_invalid`, `generation_marker_invalid`, `filesystem_missing`,
   `luks_policy` or `volume_state_unavailable`). Exception text, keys, mount paths and application
   output are never sent. An unavailable Chutes validator cannot prevent local cleanup and poweroff.
-- The Chutes validator's heartbeat deadline is 90 seconds after the registration, the ready or the
-  last accepted heartbeat; the guest counts it on its own clock from before each request.
-- A heartbeat that fails only for local resource exhaustion (`EMFILE`, `ENFILE`, `ENOBUFS` or
-  `ENOMEM`, which a client holding connections to the public listeners can cause) is retried after
-  1, 2, 4, 8, 16 and then every 30 seconds, re-running a due re-attestation and the service checks
-  before it, until that deadline; then the guest ends the service, reports the failure and powers
-  the VM off.
+- The guest heartbeats every 30 seconds. The Chutes validator's heartbeat deadline runs from the
+  registration, the ready or the last accepted heartbeat: 90 seconds, or the
+  `heartbeat_deadline_s` its replies name, at most 15 minutes. The guest counts it on its own clock
+  from before each request.
+- A heartbeat that gets no answer (no connection, a timeout, a 5xx or 429 status), or that fails
+  for local resource exhaustion (`EMFILE`, `ENFILE`, `ENOBUFS` or `ENOMEM`, which a client holding
+  connections to the public listeners can cause), is retried after 1, 2, 4, 8, 16 and then every 30
+  seconds, re-running a due re-attestation and the service checks before it, until that deadline.
+  The application keeps running meanwhile. At the deadline the guest ends the service, reports the
+  failure and powers the VM off.
 - Every other heartbeat failure ends the service and powers the VM off at once. A refused heartbeat
-  or re-attestation, an unreachable or timed-out validator, an inactive application or SSH service
-  and a failed mount check also report the failure. A desired state other than `running` powers
-  the VM off without a failure report. The startup steps (the volume-state and ready calls, mount
-  preparation, service start) are not retried.
+  or re-attestation, an inactive application or SSH service and a failed mount check also report
+  the failure. A desired state other than `running` powers the VM off without a failure report. The
+  startup steps (the volume-state and ready calls, mount preparation, service start) are not
+  retried.
 - Failures before authenticated registration end through the ordinary launch and heartbeat expiry.
 
 The two public listeners (8443 attestation, 8444 provisioning) close a connection that does not
@@ -265,3 +278,7 @@ commands.
   lookup handed to systemd-resolved leaves from the resolver's account to the measured resolver
   (`dns_server`), so `allow_external_egress=false` does not close name resolution as a low-rate
   channel out of and into the VM.
+- **Loopback.** The same rule covers `127.0.0.0/8` and `::1`, with or without external egress: the application
+  account cannot open a connection to them, because the guest's own services listen there. Processes of the
+  application talk to each other over a Unix socket or a pipe. What the application listens on is reachable
+  through the owner's tunnel.

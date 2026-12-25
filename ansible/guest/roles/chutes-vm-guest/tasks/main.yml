@@ -129,7 +129,7 @@
     mode: '0644'
 - name: Bake VM policy
   ansible.builtin.copy:
-    content: "{{ {'managed_control_url':chutes_managed_control_url,'api_ca_path':'/etc/chutes-vm/api-ca.pem','launch_key_directory':'/etc/chutes-vm/validator-launch.d','minimum_key_epoch':chutes_vm_launch_key_epoch,'provision_public_key_path':'/etc/chutes-provision/validator.pub','dns_server':'8.8.8.8','ssh_enabled':chutes_vm_ssh_enabled | default(false) | bool,'private_mounts_enabled':private_mounts | default(false) | bool,'mount_key_timeout_seconds':1800} | combine({'gpu_enabled':true} if (gpu_artifact | default(false) | bool) else {}) | to_json }}\n"
+    content: "{{ {'managed_control_url':chutes_managed_control_url,'api_ca_path':'/etc/chutes-vm/api-ca.pem','launch_key_directory':'/etc/chutes-vm/validator-launch.d','minimum_key_epoch':chutes_vm_launch_key_epoch,'provision_public_key_path':'/etc/chutes-provision/validator.pub','dns_server':'8.8.8.8','ssh_enabled':chutes_vm_ssh_enabled | default(false) | bool,'private_mounts_enabled':private_mounts | default(false) | bool,'mount_key_timeout_seconds':1800} | combine({'gpu_enabled':true,'kernel_lock':chutes_owner_kernel_lockdown | default(false) | bool} if (gpu_artifact | default(false) | bool) else {}) | to_json }}\n"
     dest: /etc/chutes-vm/config.json
     mode: '0644'
     owner: root

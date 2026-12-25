@@ -9,10 +9,16 @@ are verified with the baked cosign key.
 
 A GPU guest binds exactly one signed workload: V1 reservation claims and per-workload lease claims
 each have their own binding documents and refuse the other's.
+
+A per-workload GPU guest whose signed boot claims grant prod-compat (``chutes_agent.prod_compat``)
+runs an official chute for prod chutes-api instead: the external compat surface from boot, a deploy
+carrying the signed prod dispatch, the chute's vms build from the measured vms registry under the
+measured vms cosign key, the prod launch JWT, and the prod-compat network (``prod_compat_net``) in place of the ingress gate.
 """
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import json
 import os
@@ -21,6 +27,7 @@ import re
 import shutil
 import stat
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Optional
@@ -30,6 +37,8 @@ from chutes_agent import (
     endpoint_isolation,
     ingress_policy,
     member_volume,
+    model_check,
+    prod_compat,
     wg_peers,
     workload_credentials,
     workload_identity,
@@ -63,6 +72,9 @@ _SHA256_HEX = re.compile(r"[0-9a-f]{64}")
 # The heartbeat waits for a lifecycle operation (a deploy, a stop) in slices of this many seconds,
 # so a key wait the operation registers meanwhile is reported at once (``running_status``).
 STATUS_LOCK_SLICE_SECONDS = 1.0
+# How long a heartbeat waits behind the collection of GPU evidence before it goes out without the
+# inventory. The validator takes a guest without a heartbeat for offline after 120 s.
+STATUS_EVIDENCE_SECONDS = 5.0
 
 # Managed-image ledger entries: an image ID, or the exact pinned reference (OCI grammar) recorded
 # before ``podman pull`` until its ID is inspected, so an interrupted pull stays recorded.
@@ -210,6 +222,17 @@ def _scratch_is_mounted(path: str) -> bool:
 # the container as /run/chutes-jobssh (the harness sshd's key dir and the owner-secrets drop).
 JOBSSH_BRIDGE_ROOT = "/run/chutes-jobssh"
 
+# What a miner's pod sets for NCCL, so an official chute's ranks (all in this one container) meet
+# over the lo interface and look for no adapter. NCCL_DEBUG=INFO names the transport between each GPU
+# pair in the chute's log. The pod's NCCL_P2P_DISABLE=1 is left out: the GPUs of a placement with more
+# than one always share NVLink.
+PROD_COMPAT_NCCL_ENV = {
+    "NCCL_SOCKET_IFNAME": "lo",
+    "NCCL_SOCKET_FAMILY": "AF_INET",
+    "NCCL_IB_DISABLE": "1",
+    "NCCL_DEBUG": "INFO",
+}
+
 
 def _owner_authorized_keys(ssh_user: str) -> Optional[Path]:
     """The guest login user's authorized_keys, or None. Its presence means someone held guest root
@@ -315,6 +338,9 @@ def _image_repository(image: str) -> str:
 
 
 class ChuteRunner:
+    # True while the collection of GPU evidence holds the lifecycle lock (runtime_statement).
+    _collecting_evidence = False
+
     def __init__(
         self,
         config: AgentConfig,
@@ -353,8 +379,15 @@ class ChuteRunner:
         self._gpu_claims: Optional[dict] = None
         self._gpu_cdi_devices: list[str] = []
         self._gpu_bound_config_id: Optional[str] = None
+        # Prod-compat: the boot's grant (None when not granted), its boot surface and each
+        # placement's compat listeners.
+        self._prod_compat: Optional[prod_compat.ProdCompatGrant] = None
+        self._prod_compat_boot: Optional[dict] = None
+        self._prod_compat_sites: dict = {}
+        self._model_views: dict = {}
         if self.config.compute_type == "gpu":
             self._load_gpu_runtime_binding()
+            self._prod_compat = self._resolve_prod_compat()
         # Remove key env-files a crash left behind; sweep_delegations() reconciles the records later.
         self._sweep_delegations(running_config_ids=None)
 
@@ -584,6 +617,7 @@ class ChuteRunner:
         isolated_netuid = self._signed_isolation(payload)
         container_root = self._signed_container_root(payload, data)
         dispatch = self._signed_dispatch(payload, data)
+        self._require_process_limit(runtime_policy, dispatch)
         endpoint = endpoint_isolation.signed_endpoint_isolation(
             payload, data, compute_type=self.config.compute_type
         )
@@ -595,6 +629,11 @@ class ChuteRunner:
             storage_mode, member = "chutefs_default", None
         else:
             storage_mode, member = member_volume.signed_storage(payload)
+        # The chute's declared models (a GPU chute's), checked before the container starts.
+        try:
+            models = model_check.signed_models(payload)
+        except model_check.ModelCheckRefused as exc:
+            raise RuntimeError(f"workload credential issuance refused: {exc}") from None
         return {
             **dispatch,
             "config_id": payload["sub"],
@@ -619,6 +658,7 @@ class ChuteRunner:
             "container_root": container_root,
             "storage_mode": storage_mode,
             "member_volume": member,
+            "models": models,
         }
 
     @staticmethod
@@ -644,7 +684,8 @@ class ChuteRunner:
 
     def _signed_container_root(self, payload: dict, data: dict) -> bool:
         """The signed ``container_root`` claim (absent: False; a body copy must equal it). True is accepted
-        only for a signed job on a CPU agent whose measured root is not a GPU image. Raises before any pull."""
+        only for a customer's signed job, on an image that is what the compute type says, and never in a
+        guest booted for an official chute or on an official launch. Raises before any pull."""
         name = workload_identity.CONTAINER_ROOT_CLAIM
         value = payload.get(name, False)
         if type(value) is not bool:
@@ -658,11 +699,18 @@ class ChuteRunner:
                 "container_root"
             )
         if value and (
-            self.config.compute_type != "cpu" or workload_identity.measured_gpu_image()
+            self._prod_compat_grant() is not None
+            or payload.get(prod_compat.PROD_COMPAT_CLAIM) not in (None, False)
         ):
             raise RuntimeError(
-                "workload credential issuance refused: container root is refused on a GPU placement"
+                "workload credential issuance refused: an official chute never runs as the "
+                "container's root"
             )
+        if value:
+            try:
+                workload_identity.require_measured_compute_type(self.config.compute_type)
+            except RuntimeError as exc:
+                raise RuntimeError(f"workload credential issuance refused: {exc}") from None
         job_id = payload.get("job_id")
         if value and (not isinstance(job_id, str) or not job_id):
             raise RuntimeError(
@@ -756,6 +804,30 @@ class ChuteRunner:
                 "workload credential issuance refused: deploy body differs from the signed launch: "
                 + ", ".join(mismatches)
             )
+        # Prod-compat (a granted boot and a signed prod dispatch, or neither): the signed validator
+        # is the granted prod validator instead of the baked vms one; the registry is the measured
+        # vms registry, and the signed code hash and models are the boot claims'.
+        try:
+            compat = prod_compat.signed_prod_dispatch(
+                payload,
+                data,
+                self._prod_compat_grant(),
+                measured_registry=getattr(self.config, "validator_registry", None) or "",
+            )
+        except prod_compat.ProdCompatError as exc:
+            raise RuntimeError(f"workload credential issuance refused: {exc}") from None
+        if compat is not None:
+            return {
+                "validator_ss58": validator_ss58,
+                "registry": registry,
+                "registry_insecure": registry_insecure,
+                "container_repository": repository,
+                "container_manifest_digest": digest,
+                "ref_str": ref_str,
+                "ports": dict(ports),
+                "job_ports": [dict(entry) for entry in job_ports],
+                **compat,
+            }
         baked_ss58 = getattr(self.config, "validator_ss58", None)
         if baked_ss58 and baked_ss58 != validator_ss58:
             raise RuntimeError(
@@ -806,6 +878,274 @@ class ChuteRunner:
                 "host_boot_generation": claims["host_boot_generation"],
                 "process_incarnation": claims["process_incarnation"],
                 "cert_spki_sha256": compute_cert_pubkey_hash(self.config.cert_path)}
+
+    @staticmethod
+    def _require_process_limit(runtime_policy: dict, dispatch: dict) -> None:
+        """The kernel's own maximum of processes is an official chute's only."""
+        from chutes_guest_common.native_runtime import PIDS_LIMIT
+
+        if runtime_policy["runtime"]["pids_limit"] != PIDS_LIMIT and not dispatch.get(
+            prod_compat.PROD_COMPAT_CLAIM
+        ):
+            raise RuntimeError("only an official chute's launch raises the process limit")
+
+    # --- prod-compat (``chutes_agent.prod_compat``) ------------------------------------------
+
+    PROD_COMPAT_ROOT = Path("/run/chutes-agent/prod-compat")
+
+    def _resolve_prod_compat(self) -> Optional["prod_compat.ProdCompatGrant"]:
+        """The boot's prod-compat grant from the verified per-workload claims; a TD whose signed
+        claims ask for prod-compat that this image does not admit refuses to start."""
+
+        if not _is_workload_claims(self._gpu_claims):
+            return None
+        try:
+            return prod_compat.resolve_prod_compat(
+                self._gpu_claims, self.config.prod_compat_validator_ss58s
+            )
+        except prod_compat.ProdCompatError as exc:
+            raise RuntimeError(f"prod-compat boot refused: {exc}") from None
+
+    def _prod_compat_grant(self) -> Optional["prod_compat.ProdCompatGrant"]:
+        return getattr(self, "_prod_compat", None)
+
+    def _prod_compat_root(self) -> Path:
+        return Path(getattr(self, "prod_compat_root", None) or self.PROD_COMPAT_ROOT)
+
+    async def start_prod_compat(self) -> bool:
+        """At boot, before the control channel: the compat identity, the boot NAT table and the
+        external surface prod registers the TD through. False (nothing started) unless granted."""
+
+        grant = self._prod_compat_grant()
+        if grant is None:
+            return False
+        if getattr(self, "_prod_compat_boot", None) is not None:
+            return True
+        from chutes_guest_services.providers.base import compute_cert_pubkey_hash
+
+        from chutes_agent import prod_compat_net
+
+        claims = self._gpu_claims
+        ports = self.config.external_ports or {}
+        reserved = {compute_cert_pubkey_hash(self.config.cert_path)}
+        identity, paths = await asyncio.to_thread(
+            prod_compat.load_or_generate_identity,
+            self._prod_compat_root() / "identity",
+            reserved_spki_sha256s=reserved,
+        )
+        switches = claims.get("expected_guest_nvswitch_slots") or []
+        settings = prod_compat.CompatSettings(
+            identity=identity,
+            allowed_validator_ss58=grant.prod_validator_ss58,
+            assigned_gpu_uuids=tuple(claims["gpu_uuids"]),
+            reserved_spki_sha256s=frozenset(reserved),
+            evidence_name=self.server_id,
+            external_host=self.config.external_host or "",
+            attestation_port=ports.get("attestation"),
+            nvswitch_count=len(switches),
+        )
+        service = prod_compat.CompatService(
+            settings,
+            prod_compat.default_backends(
+                settings,
+                paths,
+                multi_gpu_mode="protected-pcie" if switches else "none",
+            ),
+        )
+        await prod_compat_net.install_boot_nat(_run)
+        try:
+            external = await prod_compat.start_site(
+                prod_compat.build_external_app(grant, service),
+                "0.0.0.0",
+                prod_compat_net.EXTERNAL_SURFACE_PORT,
+                prod_compat.server_ssl_context(paths),
+            )
+        except BaseException:
+            await prod_compat_net.remove_boot_nat(_run)
+            raise
+        self._prod_compat_boot = {"service": service, "paths": paths, "external": external}
+        logger.info(
+            f"prod-compat external surface serving on {prod_compat_net.EXTERNAL_SURFACE_PORT} "
+            f"(compat spki={identity.spki_sha256[:16]}...)"
+        )
+        return True
+
+    async def stop_prod_compat(self) -> None:
+        boot = getattr(self, "_prod_compat_boot", None)
+        if boot is None:
+            return
+        from chutes_agent import prod_compat_net
+
+        self._prod_compat_boot = None
+        try:
+            await boot["external"].cleanup()
+        finally:
+            await prod_compat_net.remove_boot_nat(_run)
+
+    def _require_prod_compat_boot(self) -> dict:
+        boot = getattr(self, "_prod_compat_boot", None)
+        if boot is None:
+            raise RuntimeError("the prod-compat surface did not start on this boot")
+        return boot
+
+    def _views(self) -> dict:
+        """config_id -> the placement's loaded model images (``model_images.ModelView``)."""
+        views = getattr(self, "_model_views", None)
+        if views is None:
+            views = self._model_views = {}
+        return views
+
+    def _declared_models(self, launch: dict) -> list:
+        """The models this placement must load and check: a prod-compat placement's are the boot
+        claims' (the signed dispatch had to repeat them exactly), a native launch's its signed
+        ``models`` claim (empty: none declared)."""
+        if launch.get(prod_compat.PROD_COMPAT_CLAIM):
+            grant = self._prod_compat_grant()
+            if grant is None:
+                raise RuntimeError("prod-compat is not granted on this boot")
+            return grant.models_list()
+        return list(launch.get("models") or [])
+
+    async def _load_models(self, config_id: str, launch: dict):
+        """Before ``podman create``: load (or fill, then load) every declared model as a dm-verity
+        model image, mount it read-only and check it (``model_images.load_models``), each under a
+        capability from the lease kind's validator route (prod-compat: ``/storage/prod_chute``;
+        native: ``/storage/gpu_lease``). None when the launch declares no model; any failure raises
+        before the container exists."""
+        models = self._declared_models(launch)
+        if not models:
+            return None
+        from chutes_agent import model_images
+
+        claims = self._gpu_claims
+        if not _is_workload_claims(claims):
+            raise RuntimeError("a launch that declares models runs only on a GPU workload TD")
+        resource = self._runtime.get(config_id)
+        if resource is None:
+            raise RuntimeError("the placement's runtime resources are not prepared")
+        # The lease is the signed boot claims' (the launch token names none; the deploy body's
+        # lease id was checked against the claims); the route is the lease kind's own.
+        source = model_images.CapabilitySource(
+            model_images.ValidatorClient.from_config(self.config),
+            claims["lease_id"],
+            path=(
+                model_images.PROD_CAPABILITY_PATH
+                if launch.get(prod_compat.PROD_COMPAT_CLAIM)
+                else model_images.GPU_LEASE_CAPABILITY_PATH
+            ),
+        )
+        root = await asyncio.to_thread(resource.model_scratch)
+        try:
+            view = await model_images.load_models(
+                config_id=config_id,
+                models=models,
+                root=root,
+                run=_run,
+                source=source,
+                max_bytes=int(resource.policy["scratch"]["cache_bytes"]),
+            )
+        except model_images.ModelImageError as exc:
+            raise RuntimeError(f"model load refused: {exc}") from None
+        except model_check.ModelCheckRefused as exc:
+            raise RuntimeError(f"model check refused: {exc}") from None
+        self._views()[config_id] = view
+        await asyncio.to_thread(
+            view.prepare_cache, resource.root / "cache", resource.workload_identity.owner()
+        )
+        return view
+
+    async def _teardown_models(self, config_id: str, resource=None) -> bool:
+        """Unmount, close and detach the placement's model images (also one a lost agent left);
+        never raises."""
+        view = self._views().pop(config_id, None)
+        complete = True
+        try:
+            if view is not None:
+                complete = await view.teardown()
+            if resource is not None:
+                from chutes_agent import model_images
+
+                complete &= await model_images.teardown_abandoned(
+                    resource.root / "models", _run
+                )
+        except Exception as exc:  # noqa: BLE001
+            logger.error(f"model images of {config_id} did not tear down: {type(exc).__name__}")
+            return False
+        if not complete:
+            logger.error(f"model images of {config_id} remain attached")
+        return complete
+
+    def _workload_model_env(self, config_id: str, launch: dict) -> dict:
+        """The chute's code hash (signed) and, with models loaded, their manifests and offline
+        Hugging Face; never a Hugging Face token."""
+        env = {}
+        code_sha256 = launch.get("code_sha256")
+        if isinstance(code_sha256, str) and re.fullmatch(r"[0-9a-f]{64}", code_sha256):
+            env["CHUTES_CODE_SHA256"] = code_sha256
+        elif launch.get(prod_compat.PROD_COMPAT_CLAIM):
+            raise RuntimeError("a prod-compat launch signs its code_sha256")
+        view = self._views().get(config_id)
+        if view is not None:
+            env.update(view.env())
+        elif self._declared_models(launch):
+            raise RuntimeError("the declared models were not loaded and checked")
+        return env
+
+    async def _start_prod_compat_placement(
+        self, config_id: str, launch: dict, relay, *, measured_cert_pem: bytes,
+        workload_cert_pem: bytes,
+    ) -> None:
+        """Bind the placement and start its workload surface and egress relay; any failure stops
+        what started and raises."""
+
+        from chutes_agent import prod_compat_net
+
+        boot = self._require_prod_compat_boot()
+        service = boot["service"]
+        reserved = frozenset(
+            prod_compat.spki_sha256(x509.load_pem_x509_certificate(pem))
+            for pem in (measured_cert_pem, workload_cert_pem)
+        )
+        service.bind_placement(
+            prod_compat.Placement(
+                deployment_id=launch[prod_compat.PROD_LAUNCH_CONFIG_ID_CLAIM],
+                container_address=relay.container_address,
+                reserved_spki_sha256s=reserved,
+            )
+        )
+        sites: dict = {}
+        self._prod_compat_sites[config_id] = sites
+        try:
+            sites["workload"] = await prod_compat.start_site(
+                prod_compat.build_workload_app(launch, service),
+                "0.0.0.0",
+                prod_compat_net.WORKLOAD_SURFACE_PORT,
+                prod_compat.server_ssl_context(boot["paths"]),
+            )
+            egress = prod_compat_net.EgressRelay(
+                self.config.prod_compat_egress_hosts, relay.container_address
+            )
+            await egress.start("0.0.0.0", prod_compat_net.EGRESS_RELAY_PORT)
+            sites["egress"] = egress
+        except BaseException:
+            await self._stop_prod_compat_placement(config_id)
+            raise
+
+    async def _stop_prod_compat_placement(self, config_id: str) -> None:
+        """Best effort, never raises: stop the placement's compat listeners and unbind it."""
+
+        sites = getattr(self, "_prod_compat_sites", {}).pop(config_id, None) or {}
+        for name in ("egress", "workload"):
+            site = sites.get(name)
+            if site is None:
+                continue
+            try:
+                await (site.close() if name == "egress" else site.cleanup())
+            except Exception as exc:  # noqa: BLE001
+                logger.error(f"prod-compat {name} listener of {config_id} did not stop: {exc}")
+        boot = getattr(self, "_prod_compat_boot", None)
+        if boot is not None:
+            boot["service"].unbind_placement()
 
     def _issue_workload_credential(
         self,
@@ -1369,10 +1709,12 @@ class ChuteRunner:
         """Best effort, never raises: undo what a failed deploy left after the fence, clearing the stamp
         only for this launch's signed generations."""
         await self._end_volume_unlock(config_id)
+        await self._stop_prod_compat_placement(config_id)
         rc, _, _ = await _run([self.podman, "container", "exists", f"chute-{config_id}"])
         if rc != 1:
             # A failed launch can still have created/running processes. Retain its fence until stop.
             return
+        await self._teardown_models(config_id, getattr(self, "_runtime", {}).get(config_id))
         from chutes_agent import runtime_events_agent
 
         await runtime_events_agent.record_teardown(config_id, "abandon")
@@ -1439,6 +1781,9 @@ class ChuteRunner:
         image_repository = launch["container_repository"]
         first = image_repository.split("/")[0]
         already_qualified = "/" in image_repository and ("." in first or ":" in first)
+        compat = bool(launch.get(prod_compat.PROD_COMPAT_CLAIM))
+        if compat and (job_ports or launch.get("ssh_enabled")):
+            raise RuntimeError("a prod-compat placement has no job ports and no owner access")
 
         # The Chutes registry needs signed /v2/ requests that podman and cosign cannot add, so its
         # pulls go through the localhost proxy. Insecure or already-qualified references pull directly
@@ -1468,6 +1813,7 @@ class ChuteRunner:
                 raise
         proxy: Optional[RegistrySigningProxy] = None
         try:
+            # A prod-compat image is the chute's vms build: pulled exactly like a vms-native image.
             if registry and not already_qualified and not registry_insecure:
                 if self.keypair is None and not pinned:
                     raise RuntimeError(
@@ -1557,6 +1903,11 @@ class ChuteRunner:
                 await proxy.stop()
         if encryption is not None:
             await self._key_waits().applied(config_id)
+        # Every declared model, loaded from its dm-verity image and checked, before the container
+        # exists (prod-compat always; a native GPU launch that declares models). A later failure
+        # tears the images down with the placement (``_abandon_placement``, or ``stop`` once a
+        # container exists).
+        model_view = await self._load_models(config_id, launch)
 
         # The signed chute ports are the ingress gate's listeners; none is published to the container.
         ports = launch["ports"]
@@ -1572,7 +1923,13 @@ class ChuteRunner:
         container = f"chute-{config_id}"
 
         # The chute derives deployment_id from $HOSTNAME as "chute-{id}-{suffix}"; the "-0" suffix
-        # makes it equal config_id.
+        # makes it equal config_id (for prod-compat, the signed prod launch config id, which prod
+        # then verifies through /service/chute-service-<id>/verify).
+        hostname = (
+            f"chute-{launch[prod_compat.PROD_LAUNCH_CONFIG_ID_CLAIM]}-0"
+            if compat
+            else f"{container}-0"
+        )
         cmd = [
             self.podman,
             "--cgroup-manager=cgroupfs",
@@ -1582,15 +1939,23 @@ class ChuteRunner:
             "--name",
             container,
             "--hostname",
-            f"{container}-0",
+            hostname,
             "--restart",
             "no",
             # Keep image VOLUMEs in the writable layer, not an anonymous volume that outlives the tenant.
             "--image-volume=ignore",
         ]
+        if not compat:
+            # catatonit is process 1, passes signals on and ends with the chute's exit code. It
+            # collects processes that lost their parent; without it `service nginx restart` waits for
+            # one that ended long ago. An official chute keeps the process tree production knows.
+            cmd += ["--init"]
         identity = workload_identity.WorkloadIdentity.for_launch(launch)
-        cmd += identity.podman_args(self.config.compute_type)
+        cmd += identity.podman_args(self.config.compute_type, official=compat)
         cmd += self._runtime[config_id].container_args()
+        if model_view is not None:
+            # Each checked model read-only over /cache, after the /cache bind itself.
+            cmd += model_view.bind_args()
         from chutes_agent.mounts import PlacementMounts
         manager = PlacementMounts(self, launch, _run)
         if (data.get("mounts") or []) != (launch.get("mount_declarations") or []):
@@ -1607,12 +1972,14 @@ class ChuteRunner:
 
         # The container never gets the boot key. It gets leaf W; leaf G, which the validator pins,
         # stays with the relay and the ingress gate. W's key passes through a 0600 --env-file, never -e.
-        api_url = (self.config.api_url or "").strip().rstrip("/")
+        api_url = (
+            self.config.prod_compat_api_url if compat else (self.config.api_url or "")
+        ).strip().rstrip("/")
         if not api_url:
             raise RuntimeError(
                 "CHUTES_API_URL is required before launching a managed TEE chute container."
             )
-        if not self.owner_hotkey:
+        if not compat and not self.owner_hotkey:
             raise RuntimeError("registered owner hotkey is unavailable")
         # The member volume opens before any leaf is issued.
         member = await self._open_member_volume(config_id, launch, image_ref=digest_ref)
@@ -1650,12 +2017,23 @@ class ChuteRunner:
             self._egress[config_id] = relay
             await relay.start()
             cmd += relay.container_args()
-            await relay.start_gate(
-                ports=ports,
-                validator_ss58=getattr(self.config, "validator_ss58", None)
-                or launch["validator_ss58"],
-                miner_ss58=self.owner_hotkey,
-            )
+            if compat:
+                # No ingress gate: the placement table passes 8000/8001 to the container, which
+                # checks prod's signatures itself; the compat listeners serve the SDK.
+                await self._start_prod_compat_placement(
+                    config_id,
+                    launch,
+                    relay,
+                    measured_cert_pem=measured_cert_pem,
+                    workload_cert_pem=workload_cert_pem,
+                )
+            else:
+                await relay.start_gate(
+                    ports=ports,
+                    validator_ss58=getattr(self.config, "validator_ss58", None)
+                    or launch["validator_ss58"],
+                    miner_ss58=self.owner_hotkey,
+                )
             from chutes_agent.custody_recipient import certificate_spki, prepare_requester_capability
             cmd += await prepare_requester_capability(
                 self, launch, certificate_spki(measured_cert_pem)
@@ -1679,6 +2057,8 @@ class ChuteRunner:
             )
         except BaseException:
             # The container is not running: retire the delegation and its key env-file.
+            if compat:
+                await self._stop_prod_compat_placement(config_id)
             workload_credentials.retire_delegation(
                 self.config.workload_delegation_dir, config_id
             )
@@ -1975,6 +2355,20 @@ class ChuteRunner:
     ) -> None:
         """Build the chute environment, then create and start the container; raise on any failure.
         ``launch`` is the verified launch: argv uses its signed values, never the body's."""
+        if launch.get(prod_compat.PROD_COMPAT_CLAIM):
+            return await self._run_prod_compat_container(
+                data,
+                launch=launch,
+                config_id=config_id,
+                container=container,
+                cmd=cmd,
+                api_url=api_url,
+                external_host=external_host,
+                adv_primary=adv_primary,
+                adv_logging=adv_logging,
+                digest_ref=digest_ref,
+                key_env_file=key_env_file,
+            )
         tee_cert_b64 = base64.b64encode(workload_cert_pem).decode()
         tee_issuer_b64 = base64.b64encode(issuer_cert_pem).decode()
         env_pairs = {
@@ -2013,6 +2407,8 @@ class ChuteRunner:
                 )
         if adv_attestation:
             env_pairs["CHUTES_PORT_ATTESTATION"] = str(int(adv_attestation))
+        # The signed code hash and, with declared models, their manifests and offline Hugging Face.
+        env_pairs.update(self._workload_model_env(config_id, launch))
         # Publish each job port on the owner overlay address only, and advertise it as
         # CHUTES_PORT_<PROTO>_<port> so the validator can match it to the declared ports.
         cmd += ingress_policy.publish_args(job_ports, self.config.ingress_overlay_ip)
@@ -2083,7 +2479,13 @@ class ChuteRunner:
             )
             self._native_logs[config_id] = collector
             collector.start()
-            rc, _out, err = await _run([self.podman, "start", container])
+            # Assigned GPUs come through CDI, whose hooks run as the container's root.
+            with (
+                workload_identity.WorkloadIdentity.for_launch(launch).cdi_hook_access(rows[0])
+                if self._gpu_cdi_devices
+                else contextlib.nullcontext()
+            ):
+                rc, _out, err = await _run([self.podman, "start", container])
             if rc != 0:
                 raise podman_failure(
                     "start",
@@ -2095,6 +2497,128 @@ class ChuteRunner:
         finally:
             # podman read the file at create; the token never outlives this call on disk.
             launch_env_file.unlink(missing_ok=True)
+
+    async def _run_prod_compat_container(
+        self,
+        data: dict,
+        *,
+        launch: dict,
+        config_id: str,
+        container: str,
+        cmd: list,
+        api_url: str,
+        external_host: str,
+        adv_primary: int,
+        adv_logging: int,
+        digest_ref: str,
+        key_env_file: Path,
+    ) -> None:
+        """The official chute as a miner's pod runs it: prod's API origin, the advertised host and
+        ports, the prod launch JWT (re-checked against its signed digest) through a 0600 env-file,
+        ``CHUTES_PROD_COMPAT=1`` (the chute's production launch protocol) and ``chutes run <ref>
+        --port 8000 --miner-ss58 <miner> --validator-ss58 <prod>``, the miner being the one the
+        signed boot claims name. No vms leaf, vms CA or relay socket enters it, and its output is
+        never shipped to vms."""
+
+        grant = self._prod_compat_grant()
+        if grant is None:
+            raise RuntimeError("prod-compat is not granted on this boot")
+        jwt = prod_compat.require_prod_launch_jwt(
+            data.get(prod_compat.PROD_LAUNCH_JWT_FIELD),
+            launch.get(prod_compat.PROD_LAUNCH_JWT_SHA256_CLAIM),
+        )
+        env_pairs = {
+            "CHUTES_API_URL": api_url,
+            "CHUTES_EXTERNAL_HOST": external_host,
+            "CHUTES_PORT_PRIMARY": str(adv_primary),
+            "CHUTES_PORT_LOGGING": str(adv_logging),
+            "CHUTES_EXECUTION_CONTEXT": "REMOTE",
+            # The chute's production launch protocol: the container claims, attests and serves against
+            # prod as a prod instance.
+            "CHUTES_PROD_COMPAT": "1",
+            "VLLM_DISABLE_TELEMETRY": "1",
+            "HF_HOME": "/cache",
+            "CIVITAI_HOME": "/cache/civitai",
+            "HF_XET_FIXED_DOWNLOAD_CONCURRENCY": "16",
+            "TOKIO_WORKER_THREADS": "8",
+            **PROD_COMPAT_NCCL_ENV,
+        }
+        if self._gpu_cdi_devices:
+            env_pairs["CHUTES_NVIDIA_DEVICES"] = ",".join(
+                device.split("=", 1)[1] for device in self._gpu_cdi_devices
+            )
+        # The signed code hash, the checked models' manifests and offline Hugging Face: the chute
+        # reads its models only from the read-only binds and has no Hugging Face token or egress.
+        env_pairs.update(self._workload_model_env(config_id, launch))
+        for key, value in env_pairs.items():
+            cmd += ["-e", f"{key}={value}"]
+        launch_env_file = workload_credentials.write_launch_env_file(
+            str(key_env_file.parent), config_id, jwt
+        )
+        try:
+            cmd += ["--env-file", str(launch_env_file)]
+            cmd += [
+                digest_ref,
+                "chutes",
+                "run",
+                launch["ref_str"],
+                "--port",
+                "8000",
+                "--miner-ss58",
+                grant.prod_miner_ss58,
+                "--validator-ss58",
+                launch["validator_ss58"],
+            ]
+            rc, _out, err = await _run(cmd)
+            if rc != 0:
+                raise podman_failure(
+                    "create", rc, err, launch_token=jwt, key_env_file=key_env_file
+                )
+            resource = self._runtime[config_id]
+            rc, output, _ = await _run([self.podman, "inspect", container])
+            if rc != 0:
+                raise RuntimeError("Created container cannot be inspected")
+            rows = json.loads(output)
+            if not isinstance(rows, list) or len(rows) != 1:
+                raise RuntimeError("Created container inspection is ambiguous")
+            await asyncio.to_thread(resource.bind_writable_layer, rows[0])
+            # The models were checked and the container exists: prod may now read the placement.
+            self._state_prod_compat_placement(config_id, launch, grant, digest_ref)
+            from chutes_agent.custody_recipient import log_shipping
+            from chutes_agent.native_logs import NativeLogCollector
+
+            log_shipping(self).pop(config_id, None)
+            # The chute's output stays in the guest. Its own log server, on the logging port, gives
+            # it to prod.
+            collector = NativeLogCollector(resource, self.config, shipping_allowed=False)
+            self._native_logs[config_id] = collector
+            collector.start()
+            rc, _out, err = await _run([self.podman, "start", container])
+            if rc != 0:
+                raise podman_failure(
+                    "start", rc, err, launch_token=jwt, key_env_file=key_env_file
+                )
+        finally:
+            launch_env_file.unlink(missing_ok=True)
+
+    def _state_prod_compat_placement(
+        self, config_id: str, launch: dict, grant, digest_ref: str
+    ) -> None:
+        """The placement statement's facts, all from the verified placement: the signed prod launch
+        config, chute, image digest, code hash and models, and the boot claims' build."""
+        if config_id not in self._views():
+            raise RuntimeError("the placement's models were not checked")
+        boot = self._require_prod_compat_boot()
+        boot["service"].state_placement(
+            prod_compat.PlacementFacts(
+                deployment_id=launch[prod_compat.PROD_LAUNCH_CONFIG_ID_CLAIM],
+                chute_id=launch["chute_id"],
+                image_digest=digest_ref.rsplit("@", 1)[-1],
+                code_sha256=launch["code_sha256"],
+                build_manifest_sha256=grant.build_manifest_sha256,
+                models=tuple(dict(model) for model in launch["models"]),
+            )
+        )
 
     async def _record_pinned_reference(self, reference):
         """Durably add ``reference`` to the managed-image ledger before its pull (idempotent) and return
@@ -2184,6 +2708,10 @@ class ChuteRunner:
                 await telemetry.close()
             for collector in tuple(self._native_logs.values()):
                 await collector.close()
+            try:
+                await self.stop_prod_compat()
+            except Exception as exc:  # noqa: BLE001 - shutdown continues
+                logger.error(f"prod-compat surface did not stop: {type(exc).__name__}")
 
     async def _stop_locked(self, data: dict) -> dict:
         config_id = data.get("config_id")
@@ -2246,9 +2774,14 @@ class ChuteRunner:
                     "placement_binding": saved.get("placement_binding")}, self.config.chute_scratch_mount_path)
         if resource is not None:
             await asyncio.to_thread(resource.cleanup_cgroup)
+            # The container is gone: unmount, close and detach its model images first.
+            if not await self._teardown_models(config_id, resource):
+                raise RuntimeError("the placement's model images remain attached")
             await asyncio.to_thread(shutil.rmtree, resource.root)
             await asyncio.to_thread(shutil.rmtree, resource.state_root, True)
             self._runtime.pop(config_id, None)
+        # The prod-compat listeners go with the container, before its network.
+        await self._stop_prod_compat_placement(config_id)
         relay = self._egress.get(config_id)
         if relay is not None:
             await relay.close(container_absent=True)
@@ -2337,6 +2870,11 @@ class ChuteRunner:
                     f"stop residue unproven: {len(remaining or [])} podman volume(s) remain"
                 )
                 return False
+            from chutes_agent import model_images
+
+            if model_images.open_devices():
+                logger.error("stop residue unproven: a model image's verity device remains open")
+                return False
             await self._garbage_collect_managed_images()
             from chutes_agent.runtime_resources import native_runtime_state_root
 
@@ -2402,12 +2940,20 @@ class ChuteRunner:
 
         A deploy waiting for a key holds the lifecycle lock, and the owner can send the key only after a
         heartbeat reported the wait. So while a wait exists and the lock is held only the waits are sent,
-        and the lock is polled in slices so a wait registered mid-deploy is reported at once."""
+        and the lock is polled in slices so a wait registered mid-deploy is reported at once.
+
+        The collection of GPU evidence holds the lock too, for up to 110 s. Behind it the heartbeat goes
+        out empty after ``STATUS_EVIDENCE_SECONDS``: a sign of life that says nothing about containers.
+        Behind a deploy it waits, as ever: the validator takes a guest that is pulling an image for
+        offline, and the stop of such a guest counts on it."""
         lock = self._lifecycle_lock
+        patience = time.monotonic() + STATUS_EVIDENCE_SECONDS
         while True:
             waits = self._key_wait_status()
             if waits and lock.locked():
                 return waits
+            if self._collecting_evidence and time.monotonic() >= patience:
+                return {}
             try:
                 await asyncio.wait_for(lock.acquire(), STATUS_LOCK_SLICE_SECONDS)
             except asyncio.TimeoutError:

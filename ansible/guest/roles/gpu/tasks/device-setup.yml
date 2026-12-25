@@ -18,6 +18,22 @@
         DEBIAN_FRONTEND: noninteractive
         NEEDRESTART_SUSPEND: "y"
 
+    # Every GPU image (the per-workload artifact included): the agent builds, opens and mounts
+    # dm-verity EROFS model images before a chute starts.
+    - name: Install the model image tools (mkfs.erofs, veritysetup)
+      ansible.builtin.apt:
+        name: "{{ gpu_model_image_packages }}"
+        state: present
+        install_recommends: false
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+        NEEDRESTART_SUSPEND: "y"
+
+    - name: Keep the model image tools through cleanup's autoremove
+      ansible.builtin.command:
+        argv: "{{ ['apt-mark', 'manual'] + gpu_model_image_packages }}"
+      changed_when: false
+
     - name: Get list of installed CUDA/NVIDIA packages
       ansible.builtin.shell:
         cmd: |
@@ -153,32 +169,32 @@
           - "nvidia-persistenced={{ nvidia_pkg_version }}"
           - "nvidia-settings={{ nvidia_pkg_version }}"
         nvidia_locked_packages:
-          - {name: libnvidia-cfg1, filename: "libnvidia-cfg1_595.71.05-1ubuntu1_amd64.deb", sha256: "dc18f61a73350cb4c19a775172c3090d794aae93eba5e0413a559b2337dff092"}
-          - {name: libnvidia-common, filename: "libnvidia-common_595.71.05-1ubuntu1_all.deb", sha256: "cfa968d09acd77f6cd76f1f8c9dfe47b7080d1e284fa39b4157f3b615ca5249e"}
-          - {name: libnvidia-compute, filename: "libnvidia-compute_595.71.05-1ubuntu1_amd64.deb", sha256: "6e934848e693668ee678bd5346d7688774925700a0a35d943a2adfff2c8b4076"}
-          - {name: libnvidia-decode, filename: "libnvidia-decode_595.71.05-1ubuntu1_amd64.deb", sha256: "cf32fee8eefcca3be9181b94b2103886ac9dda577d1667b8d6f2544b2ea24138"}
-          - {name: libnvidia-encode, filename: "libnvidia-encode_595.71.05-1ubuntu1_amd64.deb", sha256: "7dbec1cd338076849a0c4ba0d0fac6389b657f5e06ed8f392e7d3a4b8a31518a"}
-          - {name: libnvidia-extra, filename: "libnvidia-extra_595.71.05-1ubuntu1_amd64.deb", sha256: "b45e7f1beec0601639c1f8a46795cdcd9f42657fae1063403a327ab36297c8cc"}
-          - {name: libnvidia-fbc1, filename: "libnvidia-fbc1_595.71.05-1ubuntu1_amd64.deb", sha256: "012687d916967228da402590ba65c5d892e12e68f190e77b929e56560d3f2a5c"}
-          - {name: libnvidia-gl, filename: "libnvidia-gl_595.71.05-1ubuntu1_amd64.deb", sha256: "28debe13d2032f2216954a925e1f937956017c1557e6c47251b7694dd205f379"}
-          - {name: libnvidia-gpucomp, filename: "libnvidia-gpucomp_595.71.05-1ubuntu1_amd64.deb", sha256: "c541c308a25773471a5826897e8025d1fcf9cb742e0da566de19d4ca15f6050e"}
-          - {name: libnvidia-nscq, filename: "libnvidia-nscq_595.71.05-1ubuntu1_amd64.deb", sha256: "d02d606e3ab10db7ae5c7abd9c4dc803365d19de75261e1424f5af723992ea0f"}
-          - {name: nvidia-dkms-open, filename: "nvidia-dkms-open_595.71.05-1ubuntu1_amd64.deb", sha256: "63931656d1ee42b0522f6180ef292c2d942eeb9f8ce7940882486273a319a994"}
-          - {name: nvidia-fabricmanager, filename: "nvidia-fabricmanager_595.71.05-1ubuntu1_amd64.deb", sha256: "480d185ebb109cc3f1ebe73a6c5cff4a072a1b0ddde08017fd2f1bf9048afe66"}
-          - {name: nvidia-firmware, filename: "nvidia-firmware_595.71.05-1ubuntu1_amd64.deb", sha256: "105ceeae7c20cce66109a636f5a9bcd4bb4a820e0937f7407b91945dceaa5086"}
-          - {name: nvidia-imex, filename: "nvidia-imex_595.71.05-1ubuntu1_amd64.deb", sha256: "cb053884405508b124680e3dc6f85af1e4f01116d8c0c3f5a65331277d12ad3f"}
-          - {name: nvidia-kernel-common, filename: "nvidia-kernel-common_595.71.05-1ubuntu1_amd64.deb", sha256: "6529833b65de8aeeafd176cf063686963ceaddd3ca159e7a28c05881f11267c4"}
-          - {name: nvidia-kernel-source-open, filename: "nvidia-kernel-source-open_595.71.05-1ubuntu1_amd64.deb", sha256: "823e5d99d43eb51a10b9ef548469a1fa27a87821a18d43799e4086f91ecbc5ca"}
-          - {name: nvidia-modprobe, filename: "nvidia-modprobe_595.71.05-1ubuntu1_amd64.deb", sha256: "aacd1db033dc9c066e03c8e62f9104387afa997ca398602eb9f000a32a32347b"}
-          - {name: nvidia-persistenced, filename: "nvidia-persistenced_595.71.05-1ubuntu1_amd64.deb", sha256: "6c4c02e6a9f596fa95ff036d87ff7d0c9040faf3e7f51ad8fdc8f6e6bf938f65"}
-          - {name: nvidia-settings, filename: "nvidia-settings_595.71.05-1ubuntu1_amd64.deb", sha256: "4236a51985b3a692aa2f038991b43203fad2968c2ca15af52e7f8d70a3ae805f"}
+          - {name: libnvidia-cfg1, filename: "libnvidia-cfg1_595.112.13-1ubuntu1_amd64.deb", sha256: "05b92e6f40d0d19d707126e75f56923f33459dad3c38a07834a3d7e2bf57a45a"}
+          - {name: libnvidia-common, filename: "libnvidia-common_595.112.13-1ubuntu1_all.deb", sha256: "2d6f49f323f0361835af83009ce62f3b0d0abdd6b490a8a31b5c87a5956aeea5"}
+          - {name: libnvidia-compute, filename: "libnvidia-compute_595.112.13-1ubuntu1_amd64.deb", sha256: "07d93e65da5005cf69ac9df6ce31c31ee221eb811d954141a85dba3d9d06c1a4"}
+          - {name: libnvidia-decode, filename: "libnvidia-decode_595.112.13-1ubuntu1_amd64.deb", sha256: "17a248cd2b23e38a478834c3d5c082bb531fd01c7a9ec236b88264433abce2b8"}
+          - {name: libnvidia-encode, filename: "libnvidia-encode_595.112.13-1ubuntu1_amd64.deb", sha256: "ebf63465faa023413a95542c0c6a9adc5d4af0ba301e1c1ea44fcc3b8479a238"}
+          - {name: libnvidia-extra, filename: "libnvidia-extra_595.112.13-1ubuntu1_amd64.deb", sha256: "ed10a2954d1bfac9d9bfcca97abb23cd19435966eb245bf2cf2ce4f59fff1be6"}
+          - {name: libnvidia-fbc1, filename: "libnvidia-fbc1_595.112.13-1ubuntu1_amd64.deb", sha256: "76595782084298a779876b8545c480f2c08408e20774e519b691faa59d924086"}
+          - {name: libnvidia-gl, filename: "libnvidia-gl_595.112.13-1ubuntu1_amd64.deb", sha256: "8e93b39d162c401a49e50694d6c79b9c3da14eab4809f416ce81dccbccdf5eea"}
+          - {name: libnvidia-gpucomp, filename: "libnvidia-gpucomp_595.112.13-1ubuntu1_amd64.deb", sha256: "4497eb7f11616477aa9d524e299014fd5db17af4b839bbbb9f73551f545f0414"}
+          - {name: libnvidia-nscq, filename: "libnvidia-nscq_595.112.13-1ubuntu1_amd64.deb", sha256: "ac7e99e43a3648b1418d2cfbb7ba130ec71b10bb92174a078f7a8cbc92de35a4"}
+          - {name: nvidia-dkms-open, filename: "nvidia-dkms-open_595.112.13-1ubuntu1_amd64.deb", sha256: "20488b81e9d7b83d3a1c3f29c8b0b9161528d2c794dac1fb3d406adca202cf17"}
+          - {name: nvidia-fabricmanager, filename: "nvidia-fabricmanager_595.112.13-1ubuntu1_amd64.deb", sha256: "1bb98a2c38a6c37a93aa31696b1bbb6a705b411a7f1b6efa92ff9f7ab2238062"}
+          - {name: nvidia-firmware, filename: "nvidia-firmware_595.112.13-1ubuntu1_amd64.deb", sha256: "1a7eafc53316262800d55c804a5d13b34941cebb50e5b351abf38ab96b88f632"}
+          - {name: nvidia-imex, filename: "nvidia-imex_595.112.13-1ubuntu1_amd64.deb", sha256: "16c1c61322be95d702bf1142cc56884c1712c600dd46bd8a1e5b2c015aaded64"}
+          - {name: nvidia-kernel-common, filename: "nvidia-kernel-common_595.112.13-1ubuntu1_amd64.deb", sha256: "a497400901b822f2bed620d5ddccc96f3dd920df15e1aaceae1a050ee819f021"}
+          - {name: nvidia-kernel-source-open, filename: "nvidia-kernel-source-open_595.112.13-1ubuntu1_amd64.deb", sha256: "ab2c574c5572130ac46a4481afcdeae2cf6d9d53c49ebc0ecbfa09d1c52b54d1"}
+          - {name: nvidia-modprobe, filename: "nvidia-modprobe_595.112.13-1ubuntu1_amd64.deb", sha256: "a7e61a4ba462894722941f97c009daad49ee871a40fef37e60592fae9fe31faf"}
+          - {name: nvidia-persistenced, filename: "nvidia-persistenced_595.112.13-1ubuntu1_amd64.deb", sha256: "ca2d5e56e8ea296e99871e21ffc48a51d4fd922c0a195d71cdc56cadb3b0109d"}
+          - {name: nvidia-settings, filename: "nvidia-settings_595.112.13-1ubuntu1_amd64.deb", sha256: "4803730c20aa5f2d332c965c81f1d94446ccbbbe04c61625c35728b7370c1f26"}
         nvidia_support_locked_packages:
           - {name: libnvidia-egl-gbm1, filename: "libnvidia-egl-gbm1_1.1.3-1ubuntu1_amd64.deb", sha256: "33e4c0e79059de1649443556b36295e6ce24c5070858de7018095c57d1c208b3"}
           - {name: libnvidia-egl-wayland21, filename: "libnvidia-egl-wayland21_1.0.1-1ubuntu1_amd64.deb", sha256: "a60e911470d168a9c6cb760b0d5a848ccf957d4ee3f999e57a2601b3ea1c8cf1"}
           - {name: libnvidia-egl-xcb1, filename: "libnvidia-egl-xcb1_1.0.5-1ubuntu1_amd64.deb", sha256: "d1956fcdba00e670ddce263afe93e4632fe9ba736b3ecb1981c409e525b55619"}
           - {name: libnvidia-egl-xlib1, filename: "libnvidia-egl-xlib1_1.0.5-1ubuntu1_amd64.deb", sha256: "235e1269c4bdad7f8321fa34b08f3f538432bbecda38f765de193490db66c4d2"}
           - {name: dkms, filename: "dkms_3.4.3-1ubuntu1_all.deb", sha256: "970ee98fd70bd4dfdcd2a78d29eac8a7db02a644a3708faa97e1dc3129d7ef1f"}
-          - {name: libxnvctrl0, filename: "libxnvctrl0_595.71.05-1ubuntu1_amd64.deb", sha256: "f8d704fc31d6e3e8a64c79f26ef475ac39ee088e620a070b7d299b7f8c99144d"}
+          - {name: libxnvctrl0, filename: "libxnvctrl0_595.112.13-1ubuntu1_amd64.deb", sha256: "ce9467b717a3bf4a8f0a8c435ce0e9cbbb798ebf323d3b5f0e418fb656100cb3"}
       when:
         - manage_nvidia_drivers | default(true) | bool
         - not skip_cuda | bool

@@ -2,3 +2,10 @@
 # The storage guest's custody client (customer-custodied volume keys from a custody authority). A
 # measured build option.
 chutefs_custody_client_enabled: false
+# Chutes-private model reads (CHUTEFS_MODEL_READ_GRANTS). A measured build option.
+chutefs_model_read_grants: false
+# The model cache's share of the data volume in percent (CHUTEFS_MODEL_CACHE_MAX_PERCENT, 1-100).
+# Empty: not rendered, and CHUTEFS_MODEL_CACHE_MAX_BYTES bounds the cache. Set: the share bounds it
+# instead, so the cache follows the disk size each host gives the storage guest. A measured build
+# option for the storage image of GPU hosts, where 75 keeps a quarter of the volume for objects.
+chutefs_model_cache_max_percent: ""

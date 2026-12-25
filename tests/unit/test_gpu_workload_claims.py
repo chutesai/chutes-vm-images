@@ -51,6 +51,7 @@ def test_workload_claims_fixture_parses_exactly_with_pinned_digest():
         "ancillary_bdfs",
         "expected_guest_nvswitch_slots",
         "expected_multi_gpu_mode",
+        "prod_compat",
     } == set(document["claims"])
     assert (
         hashlib.sha256(canonical_workload_gpu_claim_bytes(claims)).hexdigest()

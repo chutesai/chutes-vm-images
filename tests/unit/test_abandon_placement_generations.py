@@ -90,6 +90,12 @@ def harness(monkeypatch, tmp_path):
     async def end_volume_unlock(config_id):
         unlocks_ended.append(config_id)
 
+    async def stop_prod_compat_placement(config_id):
+        return None
+
+    async def teardown_models(config_id, resource=None):
+        return True
+
     runner = SimpleNamespace(
         podman="podman",
         config=SimpleNamespace(
@@ -100,6 +106,8 @@ def harness(monkeypatch, tmp_path):
         ),
         _gpu_owner_binding=lambda _config_id: None,
         _end_volume_unlock=end_volume_unlock,
+        _stop_prod_compat_placement=stop_prod_compat_placement,
+        _teardown_models=teardown_models,
     )
     errors = []
     sink = logger.add(lambda message: errors.append(str(message)), level="ERROR")

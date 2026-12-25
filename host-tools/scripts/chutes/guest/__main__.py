@@ -580,6 +580,7 @@ def launch_vm(args) -> int:
             mac=args.mac or _derive_mac(args.instance_id),
             tap=args.net_iface,
             qmp_socket=getattr(args, "qmp_socket", None),
+            qmp_events_socket=getattr(args, "qmp_events_socket", None),
         )
         if platform_gpu:
             if management_mode != "platform" or args.cache_volume:
@@ -1197,15 +1198,15 @@ def main() -> int:
         parser.error("GPU assignment/profile/shape arguments require --pass-gpus")
     if args.qmp_socket and not args.pass_gpus and not args.owner_vm:
         parser.error("--qmp-socket requires --pass-gpus or --owner-vm")
-    if args.qmp_events_socket and (
-        args.pass_gpus or not args.owner_vm or not args.qmp_socket
-    ):
+    if args.qmp_events_socket and (not args.owner_vm or not args.qmp_socket):
         parser.error(
-            "--qmp-events-socket requires an owner-VM CPU launch (--owner-vm, "
-            "--qmp-socket, no --pass-gpus)"
+            "--qmp-events-socket requires an owner VM (--owner-vm, --qmp-socket)"
         )
-    if args.owner_vm and not args.pass_gpus and args.qmp_socket:
-        # An owner-VM CPU launch has both sockets of its own instance, or none.
+    if args.owner_vm and (
+        args.qmp_events_socket or (args.qmp_socket and not args.pass_gpus)
+    ):
+        # An owner VM has both sockets of its own instance; without the events socket, a CPU launch has
+        # none and a GPU launch the control socket alone.
         if (
             not args.instance_id
             or not args.qmp_events_socket
@@ -1214,7 +1215,7 @@ def main() -> int:
             != f"{RUNTIME_DIR}/tdx-td-{args.instance_id}.events.qmp"
         ):
             parser.error(
-                "an owner-VM CPU launch needs both QMP sockets of its own --instance-id"
+                "an owner-VM launch needs both QMP sockets of its own --instance-id"
             )
     if args.host_data is not None and (
         args.tee_type != "sev-snp" or not _canonical_snp_host_data(args.host_data)

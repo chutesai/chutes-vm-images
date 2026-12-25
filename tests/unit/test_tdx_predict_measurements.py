@@ -302,6 +302,12 @@ def _platform_fixture(tmp_path):
         )
         for shape in profile.shapes:
             bdfs = [f"0000:{index:02x}:00.0" for index in range(1, shape.gpu_count + 1)]
+            # A protected-pcie shape's switches take the synthetic BDFs after the GPUs, as
+            # gpu-prediction-inputs.py renders them.
+            switch_bdfs = [
+                f"0000:{shape.gpu_count + index:02x}:00.0"
+                for index in range(1, len(shape.guest_nvswitch_slot_map) + 1)
+            ]
             metadata_path = (
                 metadata_dir / f"{profile.profile_id}-{shape.shape_id}-platform.json"
             )
@@ -342,6 +348,10 @@ def _platform_fixture(tmp_path):
                             guest_cid=109,
                             mac="52:54:00:12:34:56",
                             tap="measurement",
+                        ),
+                        nvswitch_bdfs=switch_bdfs,
+                        expected_guest_nvswitch_slots=list(
+                            shape.guest_nvswitch_slot_map
                         ),
                     ),
                 },
@@ -786,6 +796,27 @@ def test_cpu_matrix_runs_the_first_profile_alone_then_a_bounded_pool_in_contract
     assert finished != ids[1:]  # they did not finish in contract order
 
 
+@pytest.mark.parametrize(
+    "answer, workers",
+    [
+        ('[["driver-type","io.containerd.snapshotter.v1"]]', 1),
+        ('[["Backing Filesystem","extfs"]]', predictor.MATRIX_WORKERS),
+        (FileNotFoundError("docker"), predictor.MATRIX_WORKERS),
+    ],
+)
+def test_the_containerd_image_store_measures_one_profile_at_a_time(
+    monkeypatch, answer, workers
+):
+    def docker(argv, **_options):
+        assert argv[:2] == ["docker", "info"]
+        if isinstance(answer, Exception):
+            raise answer
+        return SimpleNamespace(stdout=answer)
+
+    monkeypatch.setattr(predictor.subprocess, "run", docker)
+    assert predictor.dump_workers() == workers
+
+
 @pytest.mark.parametrize("failing", ["1vcpu-8g", "2vcpu-8g", "8vcpu-64g"])
 def test_cpu_matrix_fails_when_any_one_profile_fails(tmp_path, monkeypatch, failing):
     ids = _contract_ids()
@@ -884,8 +915,9 @@ def _vsock_mode(tmp_path, monkeypatch, mode):
     monkeypatch.setattr(predictor, "VSOCK_CHILD_NS_MODE", path)
 
 
-# The shipped contract has only two 1-GPU shapes, too few to show a bounded pool, so the pool tests
-# run on a test-only multi-GPU contract (24 layouts, not a release input).
+# The shipped contract has three shapes, too few to show a bounded pool, so the pool tests run
+# on a test-only multi-GPU contract (24 layouts, not a release input); the two-shape ordering runs on
+# the byte-frozen RTX PRO 6000 1-GPU contract (its two 1-GPU shapes, not a release input).
 MULTI_GPU_CONTRACT = (
     REPO_ROOT / "tests/fixtures/gpu_platform_profile_contract_retired_multi_gpu_v1.json"
 )
@@ -893,16 +925,28 @@ MULTI_GPU_CONTRACT_SHA256 = (
     "f8c7903c722b20c087fa8ab7704c05c99cb9a611519c5f82add59734ce9b296f"
 )
 SHIPPED_CONTRACT_SHA256 = (
-    "fe0ec67a01657959044a11597883da8ebfcda63d81cdc074050bd37b33ed3e96"
+    "8b5763136a39dd5efce1a3b09a06597b27f54cac820fb313133aea929e1f6ff5"
 )
 SHIPPED_PLATFORM_ROWS = [
+    "h200-8gpu-h200-8gpu-8gpu-n00001111",
+    "h200-8gpu-spt-h200-8gpu-spt-1gpu-n0",
+    "h200-8gpu-spt-h200-8gpu-spt-1gpu-n1",
+]
+RTXPRO_1GPU_CONTRACT = (
+    REPO_ROOT / "tests/fixtures/gpu_platform_profile_contract_rtxpro_1gpu_v1.json"
+)
+RTXPRO_1GPU_CONTRACT_SHA256 = (
+    "fe0ec67a01657959044a11597883da8ebfcda63d81cdc074050bd37b33ed3e96"
+)
+RTXPRO_1GPU_PLATFORM_ROWS = [
     "rtxpro6000se-8gpu-008-rtxpro6000se-8gpu-008-1gpu-n0",
     "rtxpro6000se-8gpu-008-rtxpro6000se-8gpu-008-1gpu-n1",
 ]
 
 
 def _platform_contract(monkeypatch, contract):
-    """The contract the predictor (and _platform_fixture) loads: "shipped" or "multi_gpu".
+    """The contract the predictor (and _platform_fixture) loads: "shipped", "rtxpro_1gpu" or
+    "multi_gpu".
 
     Returns the loaded contract after checking its bytes against their pin.
     """
@@ -910,15 +954,16 @@ def _platform_contract(monkeypatch, contract):
         loaded = predictor.load_gpu_platform_profile_contract()
         assert loaded.digest_sha256 == SHIPPED_CONTRACT_SHA256
         return loaded
-    assert contract == "multi_gpu", contract
-    raw = MULTI_GPU_CONTRACT.read_bytes()
-    assert hashlib.sha256(raw).hexdigest() == MULTI_GPU_CONTRACT_SHA256
-    multi_gpu = predictor.load_gpu_platform_profile_contract(MULTI_GPU_CONTRACT)
-    assert multi_gpu.digest_sha256 == MULTI_GPU_CONTRACT_SHA256
-    monkeypatch.setattr(
-        predictor, "load_gpu_platform_profile_contract", lambda: multi_gpu
-    )
-    return multi_gpu
+    path, digest = {
+        "rtxpro_1gpu": (RTXPRO_1GPU_CONTRACT, RTXPRO_1GPU_CONTRACT_SHA256),
+        "multi_gpu": (MULTI_GPU_CONTRACT, MULTI_GPU_CONTRACT_SHA256),
+    }[contract]
+    raw = path.read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == digest
+    loaded = predictor.load_gpu_platform_profile_contract(path)
+    assert loaded.digest_sha256 == digest
+    monkeypatch.setattr(predictor, "load_gpu_platform_profile_contract", lambda: loaded)
+    return loaded
 
 
 def _gpu_stub_matrix(
@@ -932,8 +977,9 @@ def _gpu_stub_matrix(
 ):
     """A contract's platform fixture with the stub as its tdx-measure binary.
 
-    ``contract`` is "multi_gpu" (the test-only contract's 24 layouts, the pool tests' subject) or
-    "shipped" (the committed contract's two 1-GPU shapes). ``vsock`` is the host's vsock mode for
+    ``contract`` is "multi_gpu" (the test-only contract's 24 layouts, the pool tests' subject),
+    "rtxpro_1gpu" (the frozen RTX PRO 6000 contract's two 1-GPU shapes) or "shipped" (the committed
+    contract's shapes). ``vsock`` is the host's vsock mode for
     new namespaces: "local" lets the shapes' dumps, which all carry the launch's vhost-vsock device,
     run at once.
     """
@@ -1191,7 +1237,10 @@ def test_run_dump_matrix_stops_before_a_later_group_when_a_shape_fails():
     )
 
 
-@pytest.mark.parametrize("contract, shapes", [("shipped", 2), ("multi_gpu", 24)])
+@pytest.mark.parametrize(
+    "contract, shapes",
+    [("shipped", len(SHIPPED_PLATFORM_ROWS)), ("rtxpro_1gpu", 2), ("multi_gpu", 24)],
+)
 def test_every_gpu_platform_shape_dump_carries_the_launchs_vhost_vsock_device(
     tmp_path, monkeypatch, contract, shapes
 ):
@@ -1239,16 +1288,32 @@ def test_gpu_platform_matrix_runs_one_dump_at_a_time_when_new_namespaces_share_v
     assert "24 shapes, at most 8 tdx-measure dump(s) at once" in capfd.readouterr().err
 
 
-def test_gpu_platform_matrix_measures_the_shipped_contracts_two_1gpu_shapes(
-    tmp_path, monkeypatch, capfd
+def test_gpu_platform_matrix_measures_the_shipped_contracts_shapes(
+    tmp_path, monkeypatch
 ):
-    """The shipped contract's matrix is the 8-GPU host's two 1-GPU shapes, in contract order.
+    """The shipped contract's matrix is its active profiles' shapes, bound to its digest."""
 
-    The first shape runs alone, as in every matrix, and the second after it; the document binds the
-    shipped contract and is byte-identical to the serial path's.
-    """
     stub = _gpu_stub_matrix(tmp_path, monkeypatch, contract="shipped")
     assert stub.rows == SHIPPED_PLATFORM_ROWS
+    assert predictor.main(stub.argv) == 0
+    document = json.loads(stub.output.read_bytes())
+    assert document["platform_profile_contract_sha256"] == SHIPPED_CONTRACT_SHA256
+    assert [
+        f"{m['profile_id']}-{m['shape_id']}" for m in document["measurements"]
+    ] == SHIPPED_PLATFORM_ROWS
+
+
+def test_gpu_platform_matrix_measures_the_rtxpro_1gpu_contracts_two_shapes(
+    tmp_path, monkeypatch, capfd
+):
+    """The RTX PRO 6000 1-GPU contract's matrix is the 8-GPU host's two 1-GPU shapes, in contract
+    order.
+
+    The first shape runs alone, as in every matrix, and the second after it; the document binds that
+    contract and is byte-identical to the serial path's.
+    """
+    stub = _gpu_stub_matrix(tmp_path, monkeypatch, contract="rtxpro_1gpu")
+    assert stub.rows == RTXPRO_1GPU_PLATFORM_ROWS
     # The second shape would finish first if both ran at once.
     delays = {stub.rows[0]: 0.1, stub.rows[1]: 0.01}
     monkeypatch.setenv("TDX_STUB_DELAYS", json.dumps(delays))
@@ -1273,16 +1338,16 @@ def test_gpu_platform_matrix_measures_the_shipped_contracts_two_1gpu_shapes(
     parallel, serial = runs["parallel"], runs["serial"]
     assert parallel[0] == serial[0]  # the prediction document, byte for byte
     document = json.loads(parallel[0])
-    assert document["platform_profile_contract_sha256"] == SHIPPED_CONTRACT_SHA256
+    assert document["platform_profile_contract_sha256"] == RTXPRO_1GPU_CONTRACT_SHA256
     assert [
         f"{m['profile_id']}-{m['shape_id']}" for m in document["measurements"]
-    ] == SHIPPED_PLATFORM_ROWS
+    ] == RTXPRO_1GPU_PLATFORM_ROWS
     assert [m["name"] for m in document["measurements"]] == [
-        f"gpu-baremetal-tdx-1.11.0-{row}-platform" for row in SHIPPED_PLATFORM_ROWS
+        f"gpu-baremetal-tdx-1.11.0-{row}-platform" for row in RTXPRO_1GPU_PLATFORM_ROWS
     ]
     events = parallel[1]
-    assert sorted(events) == sorted(SHIPPED_PLATFORM_ROWS)
-    first, second = SHIPPED_PLATFORM_ROWS
+    assert sorted(events) == sorted(RTXPRO_1GPU_PLATFORM_ROWS)
+    first, second = RTXPRO_1GPU_PLATFORM_ROWS
     assert events[second]["start"] >= events[first]["end"]
     assert "GPU platform matrix: 2 shapes, at most 8 tdx-measure dump(s) at once" in (
         parallel[2]
@@ -1306,3 +1371,68 @@ def test_gpu_dump_workers_follow_the_vsock_device_and_the_hosts_namespace_mode(
         )
     (tmp_path / "child_ns_mode").write_bytes(b"\xff")
     assert predictor.gpu_dump_workers([vsock]) == 1
+
+
+@pytest.mark.parametrize(
+    "profile_id, shape_id, switches",
+    [
+        ("h200-8gpu", "h200-8gpu-8gpu-n00001111", 4),
+        ("h200-8gpu-spt", "h200-8gpu-spt-1gpu-n0", 0),
+        ("h200-8gpu-spt", "h200-8gpu-spt-1gpu-n1", 0),
+    ],
+)
+def test_an_owner_gpu_prediction_attaches_every_device_of_the_shape(
+    tmp_path, monkeypatch, profile_id, shape_id, switches
+):
+    files = {}
+    for name, text in {
+        "image": "image",
+        "firmware": "firmware",
+        "kernel": "kernel",
+        "initrd": "initrd",
+        "cmdline": "ro management_mode=platform efi=noruntime\n",
+        "verity_roothash": "a" * 64,
+        "rtmr3": "0" * 96,
+        "tdx_measure_binary": "tool",
+        "gpu_launch_environments": "{}",
+    }.items():
+        files[name] = tmp_path / name
+        files[name].write_text(text)
+    environment = {
+        "firmware_sha256": predictor.sha256_file(files["firmware"]),
+        "_firmware_path": str(files["firmware"]),
+        "_distribution": "ubuntu:26.04",
+        "qemu_package_version": "1",
+        "machine_type": "pc-q35-10.2",
+    }
+    seen = []
+    monkeypatch.setattr(
+        predictor,
+        "_load_gpu_platform_environments",
+        lambda _path, _profiles: {profile_id: environment},
+    )
+
+    def measure(**kwargs):
+        seen.append(json.loads(kwargs["metadata"].read_text()))
+        return {name: "AB" * 48 for name in ("mrtd", "rtmr0", "rtmr1", "rtmr2")}
+
+    monkeypatch.setattr(predictor, "run_tdx_measure", measure)
+    result = predictor.build_owner_gpu_measurement(
+        SimpleNamespace(
+            **files,
+            gpu_profile_id=profile_id,
+            gpu_shape_id=shape_id,
+            work_dir=tmp_path / "work",
+            version="1.22.9",
+            patch_kernel=False,
+        )
+    )
+    contract = predictor.load_gpu_platform_profile_contract()
+    shape = contract.by_id(profile_id).shape_for(shape_id)
+    assert len(shape.guest_nvswitch_slot_map) == switches
+    (metadata,) = seen
+    devices = json.dumps(metadata["boot_config"]["qemu"])
+    for index in range(1, shape.gpu_count + switches + 1):
+        assert f"0000:{index:02x}:00.0" in devices
+    assert f"0000:{shape.gpu_count + switches + 1:02x}:00.0" not in devices
+    assert [m["shape_id"] for m in result["measurements"]] == [shape_id]

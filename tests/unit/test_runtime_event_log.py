@@ -460,12 +460,12 @@ def test_the_member_volume_quote_is_taken_under_the_log_and_carries_it(tmp_path,
 
 
 def test_the_protocol_module_is_the_canonical_shared_copy():
-    """chutes_guest_common/runtime_events.py is byte for byte the protocol module the verifiers,
-    the key service and the validator carry (chutes-runtime-events/v1)."""
+    """chutes_guest_common/runtime_events.py is the protocol module the verifiers use
+    (chutes-runtime-events/v1)."""
     import hashlib
 
     module = ROOT / "src/chutes-guest-common/chutes_guest_common/runtime_events.py"
     assert (
         hashlib.sha256(module.read_bytes()).hexdigest()
-        == "0f75157be441cc8605e79e306cb7d8ec9264eaadfd7343438b420d87b289cb5f"
+        == "ec363dca9fdf7c308a3598b136d89f9e84a5dce1e435b61efd27965311f9dbb9"
     )

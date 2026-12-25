@@ -470,6 +470,31 @@ DRIVER = textwrap.dedent(r'''
                 path = os.path.join(d, name)
                 results[name] = [open(path).read().strip().replace("\n", ",") if os.path.exists(path) else "", ""]
             results["l0_container_packets"] = [str(counter(nx(L0, "nft", "list", "table", "inet", "l0leak"))), ""]
+        elif scenario == "prod_compat":
+            # The boot table (the NIC's 8002 to the external surface) and the compat listeners:
+            # the external surface, the workload surface and the egress relay, in the guest.
+            sh("nft", "-j", "-f", os.path.join(d, "boot.json"))
+            bg([PY, listener, "EXTERNAL", "0.0.0.0", "18543"])
+            bg([PY, listener, "WORKLOAD", "0.0.0.0", "18544"])
+            bg([PY, listener, "EGRESS", "0.0.0.0", "18545"])
+            for phase in ("init", "sealed"):
+                if phase == "sealed":
+                    sh("nft", "-j", "-f", os.path.join(d, "sealed.json"))
+                for port in (8000, 8001, 8002):
+                    probe(f"{phase}_nic_{port}", L0, "tcp", "192.168.100.10", port)
+                    probe(f"{phase}_nic_container_{port}", L0, "tcp", "10.88.0.5", port)
+                for port in (18543, 18544, 18545):
+                    probe(f"{phase}_nic_listener_{port}", L0, "tcp", "192.168.100.10", port)
+                probe(f"{phase}_ct_sdk_attest", CT, "tcp", "10.43.50.50", 8443)
+                probe(f"{phase}_ct_peer_443", CT, "tcp", "1.2.3.4", 443)
+                probe(f"{phase}_ct_peer_80", CT, "tcp", "1.2.3.4", 80)
+                probe(f"{phase}_ct_dns", CT, "udp", "8.8.8.8", 53)
+                probe(f"{phase}_ct_dns_tcp", CT, "tcp", "8.8.8.8", 53)
+                probe(f"{phase}_ct_gateway_8002", CT, "tcp", "10.88.0.1", 8002)
+                for port in (18543, 18544, 18545, 8443, 8444):
+                    probe(f"{phase}_ct_gateway_{port}", CT, "tcp", "10.88.0.1", port)
+            path = os.path.join(d, "peer_tcp.log")
+            results["peer_tcp.log"] = [open(path).read().strip().replace("\n", ",") if os.path.exists(path) else "", ""]
         elif scenario in ("hijack", "no_overlay"):
             if overlay:
                 probe("plain_owner_job_8888", OW, "tcp", "10.66.0.1", 8888)
@@ -513,9 +538,10 @@ NETAVARK = textwrap.dedent("""
     """)
 
 
-def _render_base() -> str:
+def _render_base(**overrides) -> str:
     defaults = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text())
     defaults.setdefault("storage_node", False)
+    defaults.update(overrides)
     env = jinja2.Environment(
         loader=jinja2.FileSystemLoader(str(ROLE / "templates")),
         undefined=jinja2.StrictUndefined,
@@ -596,7 +622,23 @@ def _run(
         ingress_policy.render_workload_rules(tuple(job_ports))
     )
     (directory / "netavark.nft").write_text(NETAVARK)
-    if scenario == "isolated":
+    if scenario == "prod_compat":
+        from chutes_agent import prod_compat_net
+
+        for name, sealed in (("initializing.json", False), ("sealed.json", True)):
+            (directory / name).write_text(
+                json.dumps(
+                    native_network.network_policy(
+                        TABLE, BRIDGE, "a" * 64, "b" * 64,
+                        {"version": "native-egress-v2", "allow_external_egress": False,
+                         "workload_class": "cord"},
+                        sealed=sealed, overlay_iface="wg0", subnet=subnet,
+                        prod_compat="10.88.0.5",
+                    )
+                )
+            )
+        (directory / "boot.json").write_text(json.dumps(prod_compat_net.boot_nat_policy()))
+    elif scenario == "isolated":
         # An isolated endpoint's job: the closed table in both phases; the ordinary
         # initializing table only to open the flows that predate it.
         for name, sealed in (("initializing.json", False), ("sealed.json", True)):
@@ -972,3 +1014,58 @@ def test_both_verifiers_accept_the_rendered_base_table(netns_tools, tmp_path):
         return 0, listing, ""
 
     assert asyncio.run(ingress_policy.verify_base_policy(runner)) == summary
+
+
+@pytest.fixture(scope="module")
+def prod_compat_path(netns_tools, tmp_path_factory):
+    return _run(
+        tmp_path_factory.mktemp("prod-compat"),
+        "prod_compat",
+        base_nft=_render_base(chutes_ingress_prod_compat=True),
+    )
+
+
+def test_prod_compat_passes_8000_and_8001_to_the_container_and_8002_to_the_surface(
+    prod_compat_path,
+):
+    """The NIC's 8000/8001 reach the container (prod's TLS and signatures end in the SDK); the
+    NIC's 8002 (the advertised attestation port) reaches the external surface, never the
+    container's 8002; nothing reaches the container or a compat listener directly."""
+    outcome = prod_compat_path
+    for phase in ("init", "sealed"):
+        assert outcome[f"{phase}_nic_8000"] == ["CONNECTED", "HELLO-FROM-CONTAINER-8000"], outcome
+        assert outcome[f"{phase}_nic_8001"] == ["CONNECTED", "HELLO-FROM-CONTAINER-8001"], outcome
+        assert outcome[f"{phase}_nic_8002"] == ["CONNECTED", "HELLO-FROM-EXTERNAL-18543"], outcome
+        for port in (8000, 8001, 8002):
+            assert outcome[f"{phase}_nic_container_{port}"][0] == "DROPPED", (port, outcome)
+        for port in (18543, 18544, 18545):
+            assert outcome[f"{phase}_nic_listener_{port}"][0] == "DROPPED", (port, outcome)
+
+
+def test_prod_compat_container_reaches_only_its_surfaces(prod_compat_path):
+    """The SDK's 10.43.50.50:8443 reaches the workload surface and any 443 the egress relay; the
+    container reaches no other port on the guest (not the external surface, not 8443/8444), no
+    plain 80 and no DNS server, by UDP or TCP: its hosts file names the hosts it may reach."""
+    outcome = prod_compat_path
+    for phase in ("init", "sealed"):
+        assert outcome[f"{phase}_ct_sdk_attest"] == ["CONNECTED", "HELLO-FROM-WORKLOAD-18544"], outcome
+        assert outcome[f"{phase}_ct_peer_443"] == ["CONNECTED", "HELLO-FROM-EGRESS-18545"], outcome
+        assert outcome[f"{phase}_ct_peer_80"][0] == "DROPPED", outcome
+        assert outcome[f"{phase}_ct_dns"][0] == "DROPPED", outcome
+        assert outcome[f"{phase}_ct_dns_tcp"][0] == "DROPPED", outcome
+        assert outcome[f"{phase}_ct_gateway_8002"][0] == "DROPPED", outcome
+        for port in (18543, 18544, 18545, 8443, 8444):
+            assert outcome[f"{phase}_ct_gateway_{port}"][0] == "DROPPED", (port, outcome)
+    # Nothing the container sent reached the public peer directly.
+    assert "probe" not in outcome["peer_tcp.log"][0].split(","), outcome
+
+
+def test_without_the_measured_accepts_no_prod_compat_redirect_is_admitted(netns_tools, tmp_path):
+    """The base table without chutes_ingress_prod_compat admits none of the redirects: the agent's
+    tables alone open nothing."""
+    outcome = _run(tmp_path, "prod_compat", base_nft=_render_base())
+    assert outcome["init_nic_8000"][0] == "DROPPED", outcome
+    assert outcome["init_nic_8002"][0] == "DROPPED", outcome
+    assert outcome["init_ct_sdk_attest"][0] == "DROPPED", outcome
+    assert outcome["init_ct_peer_443"][0] == "DROPPED", outcome
+

@@ -75,6 +75,17 @@ def test_gpu_artifact_gate_has_exactly_four_required_assertions():
     assert re.match(pattern, "A" * 64) is None
 
 
+def test_the_tdx_gpu_image_runs_official_chutes_for_the_production_validator_only():
+    def inventory(name):
+        document = yaml.safe_load((ROOT / f"ansible/guest/inventory.{name}.yml").read_text())
+        return document["all"]["vars"]
+
+    gpu = inventory("tdx-vms-gpu")
+    named = gpu["chutes_prod_compat_validator_ss58s"]
+    assert named == inventory("cpu")["validator"] != gpu["validator"]
+    assert "chutes_prod_compat_validator_ss58s" not in inventory("snp-vms-gpu")
+
+
 def test_gpu_playbook_is_platform_only_with_measured_miner_absence():
     playbook = yaml.safe_load(GPU_PLAYBOOK.read_text(encoding="utf-8"))
     inventory = (ROOT / "ansible/guest/inventory.tdx-vms-gpu.yml").read_text()
@@ -284,7 +295,7 @@ LIVE_SUPPORT_PACKAGES = (
     ("libnvidia-egl-xcb1", "1.0.5-1ubuntu1"),
     ("libnvidia-egl-xlib1", "1.0.5-1ubuntu1"),
     ("dkms", "1:3.4.3-1ubuntu1"),
-    ("libxnvctrl0", "595.71.05-1ubuntu1"),
+    ("libxnvctrl0", "595.112.13-1ubuntu1"),
 )
 
 
@@ -305,6 +316,10 @@ def test_gpu_post_cleanup_gate_rechecks_the_complete_pinned_package_matrix():
         "Verify retained NVIDIA driver support package matrix",
         "Read retained NVIDIA Container Toolkit package matrix",
         "Verify retained NVIDIA Container Toolkit package matrix",
+        "Read the retained model image tools",
+        "Verify the retained model image tools",
+        "Read the class kernel's model image modules",
+        "Verify the class kernel has the model image modules",
     ]
     assert tasks[0]["loop"] == "{{ gpu_required_driver_packages }}"
     assert tasks[1]["ansible.builtin.assert"]["that"] == [
@@ -318,6 +333,32 @@ def test_gpu_post_cleanup_gate_rechecks_the_complete_pinned_package_matrix():
     assert tasks[5]["ansible.builtin.assert"]["that"] == [
         'item.stdout == "install ok installed|" ~ nvidia_container_toolkit_version'
     ]
+    # The agent's model image tools and the class kernel's erofs and dm_verity modules.
+    assert tasks[6]["loop"] == "{{ gpu_model_image_packages }}"
+    assert tasks[7]["ansible.builtin.assert"]["that"] == [
+        "item.rc == 0",
+        'item.stdout == "install ok installed"',
+    ]
+    assert tasks[8]["ansible.builtin.command"]["argv"][:3] == ["modinfo", "-k", "{{ guest_native_kernel_release | default(ansible_kernel) }}"]
+    assert tasks[8]["loop"] == "{{ gpu_model_image_kernel_modules }}"
+    assert tasks[9]["ansible.builtin.assert"]["that"] == [
+        "item.rc == 0",
+        "item.stdout | trim | length > 0",
+    ]
+
+
+def test_every_gpu_image_installs_and_keeps_the_model_image_tools():
+    defaults = yaml.safe_load(GPU_DEFAULTS.read_text())
+    assert defaults["gpu_model_image_packages"] == ["erofs-utils", "cryptsetup-bin"]
+    assert defaults["gpu_model_image_kernel_modules"] == ["erofs", "dm_verity"]
+    (block,) = [task for task in yaml.safe_load(GPU_TASKS.read_text()) if task["name"] == "Check CUDA"]
+    assert "when" not in block  # every GPU build, the per-workload artifact included
+    by_name = {task["name"]: task for task in block["block"]}
+    install = by_name["Install the model image tools (mkfs.erofs, veritysetup)"]
+    assert install["ansible.builtin.apt"]["name"] == "{{ gpu_model_image_packages }}"
+    assert "when" not in install
+    keep = by_name["Keep the model image tools through cleanup's autoremove"]
+    assert keep["ansible.builtin.command"]["argv"] == "{{ ['apt-mark', 'manual'] + gpu_model_image_packages }}"
 
 
 def test_gpu_lockdown_preserves_the_libx11_runtime_dependency():
@@ -637,7 +678,7 @@ def test_persistenced_config_writes_the_override_once_every_gpu_is_bound(
         PERSISTENCED_REQUIRE_CONFIG
         + "\n[Service]\nExecStart=\n"
         + f"ExecStart=/usr/bin/nvidia-persistenced {flag} --verbose\n"
-        + "TimeoutStartSec=300\n"
+        + "TimeoutStartSec=600\n"
     )
     assert f"NVIDIA driver bound to 2 GPU function(s): {GPU_A} {GPU_B}" in result.stdout
     assert PERSISTENCED_CONFIG_SCRIPT.read_bytes() == shipped
@@ -699,3 +740,19 @@ def test_persistenced_config_checks_the_binding_when_the_udev_settle_times_out(
         tmp_path / "unbound", PCI_FIXTURE, set(), set(), settle_rc=1
     )
     assert unbound.returncode == 1 and not missing.parent.exists()
+
+
+def test_an_owner_build_describes_its_image_for_the_measurement():
+    """The build's output names the image's TEE, guest integration and SSH."""
+    plays = yaml.safe_load((ROOT / "ansible/guest/playbooks/cpu-tee-vm.yml").read_text())
+    (task,) = [
+        task
+        for play in plays
+        for task in play.get("tasks", [])
+        if task.get("name") == "Describe the owner image for its measurement"
+    ]
+    assert task["when"] == "chutes_byovm | default(false) | bool"
+    copy = task["ansible.builtin.copy"]
+    assert copy["dest"].endswith(".owner-image.json")
+    for field in ("schema", "compute_type", "tee_type", "guest_integration_version", "ssh"):
+        assert f"'{field}'" in copy["content"]

@@ -1,11 +1,25 @@
 """ChuteFS storage-node HTTP API over TLS with the node's attested certificate (no client
 certificate is requested). /storage/health, /storage/model/file and FastAPI's schema and docs pages
-are public; every other route authorizes its caller by a validator grant or capability.
+are public; every other route authorizes its caller by a validator grant or capability. With
+CHUTEFS_MODEL_READ_GRANTS on, /storage/model/file is not public either (``model_reads``).
 
 Endpoints:
   - GET  /storage/health
   - GET  /storage/model/file        stream held public model bytes; the fetcher verifies the hash
+                                    (read grants on: only with this node's read grant or a storage
+                                    peer's signed request)
   - POST /storage/model/ensure      consume a validator capability, then fetch peer-first/HF fallback
+  - POST   /storage/model_image/open                consume a lease agent's validator capability
+                                                    that binds a model's manifest digest
+                                                    (prod_chute_lease or gpu_workload_lease); the
+                                                    held entry (if any) and an image grant
+  - GET    /storage/model_image/{manifest}          the entry: root hash and sizes (grant)
+  - GET    /storage/model_image/{manifest}/{part}   stream ``image`` or ``tree`` of the entry with
+                                                    the root hash the request names; 409 when
+                                                    another upload replaced it (grant)
+  - PUT    /storage/model_image/{manifest}          store an image and its tree (grant), LRU
+                                                    eviction under the model cache budget
+  - DELETE /storage/model_image/{manifest}          drop the entry (grant)
   - POST /storage/object/put        primary: store the object (format 4: seal the plaintext with the
                                     per-volume key; format 5: the client-sealed CFS7 bytes as
                                     they are), then replicate the SAME ciphertext to the other
@@ -25,6 +39,7 @@ import base64
 import binascii
 import errno
 import hashlib
+import re
 import time
 import uuid
 from collections import OrderedDict
@@ -39,7 +54,8 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from loguru import logger
 from starlette.background import BackgroundTask
 
-from chutes_storage_node import crypto, integrity, models
+from chutes_storage_node import crypto, integrity, model_reads, models
+from chutes_storage_node import store as store_module
 from chutes_storage_node.config import StorageNodeConfig
 from chutes_storage_node.peer_auth import peer_client_ssl_context
 from chutes_storage_node.publication import ExistingGenerationError
@@ -88,6 +104,129 @@ class StorageNodeContext:
         # The SPKI of the certificate this node serves (set at startup; unset refuses
         # every custody requester read).
         self.serving_spki_sha256: Optional[str] = None
+        # CHUTEFS_MODEL_READ_GRANTS: this process's read-grant key and the validator-vouched
+        # certificates of storage peers reading peer-first (server_id -> (pem, fetched_at)).
+        self.model_read_grants = model_reads.ModelReadGrants(config.server_id)
+        self._peer_read_certs: "OrderedDict[str, Tuple[str, float]]" = OrderedDict()
+        # Model images: this process's image grant key and, per manifest digest, the repository and
+        # commit of its last capability-checked open (recorded in an uploaded entry).
+        self.model_image_grants = model_reads.ModelImageGrants(config.server_id)
+        self._model_image_opens: "OrderedDict[str, Tuple[str, str]]" = OrderedDict()
+
+    def model_read_grants_enabled(self) -> bool:
+        return getattr(self.config, "model_read_grants", False) is True
+
+    def issue_model_read_grant(self, repo_id: str, revision: str) -> tuple[str, int]:
+        return self.model_read_grants.issue(
+            repo_id,
+            revision,
+            ttl_seconds=int(
+                getattr(
+                    self.config,
+                    "model_read_grant_ttl_seconds",
+                    model_reads.DEFAULT_GRANT_TTL_SECONDS,
+                )
+            ),
+        )
+
+    async def vouched_peer_cert(self, server_id: str) -> Optional[str]:
+        """A storage peer's validator-vouched certificate, cached for PEER_CERT_CACHE_SECONDS."""
+        cached = self._peer_read_certs.get(server_id)
+        now = time.monotonic()
+        if cached is not None and now - cached[1] < PEER_CERT_CACHE_SECONDS:
+            return cached[0]
+        try:
+            pem = await self.tracker.peer_cert(server_id)
+        except Exception:  # noqa: BLE001 - an unreachable validator vouches for nobody
+            pem = None
+        if not isinstance(pem, str) or not pem:
+            self._peer_read_certs.pop(server_id, None)
+            return None
+        self._peer_read_certs[server_id] = (pem, now)
+        self._peer_read_certs.move_to_end(server_id)
+        while len(self._peer_read_certs) > PEER_CERT_CACHE_MAX_ENTRIES:
+            self._peer_read_certs.popitem(last=False)
+        return pem
+
+    async def require_model_reader(
+        self, headers, repo_id: str, revision: str, path: str
+    ) -> None:
+        """CHUTEFS_MODEL_READ_GRANTS: a live read grant for repo@revision, or a storage peer's
+        signed read; anything else raises ``model_reads.ModelReadRefused``."""
+        grant = model_reads.single_header(headers, model_reads.GRANT_HEADER)
+        if grant is not None:
+            self.model_read_grants.check(grant, repo_id, revision)
+            return
+        await model_reads.check_peer_read(
+            headers,
+            peer_cert=self.vouched_peer_cert,
+            target_server_id=self.config.server_id,
+            target_spki_sha256=self.serving_spki_sha256,
+            repo_id=repo_id,
+            revision=revision,
+            path=path,
+        )
+
+    def model_image_grant_ttl_seconds(self) -> int:
+        return int(
+            getattr(
+                self.config,
+                "model_image_grant_ttl_seconds",
+                model_reads.DEFAULT_IMAGE_GRANT_TTL_SECONDS,
+            )
+        )
+
+    def remember_model_image_open(self, manifest_sha256: str, repo_id: str, revision: str) -> None:
+        self._model_image_opens[manifest_sha256] = (repo_id, revision)
+        self._model_image_opens.move_to_end(manifest_sha256)
+        while len(self._model_image_opens) > MODEL_IMAGE_OPENS_MAX_ENTRIES:
+            self._model_image_opens.popitem(last=False)
+
+    def model_image_open_record(self, manifest_sha256: str) -> Optional[Tuple[str, str]]:
+        return self._model_image_opens.get(manifest_sha256)
+
+    async def reserve_model_image_capacity(
+        self, cache_key: str, manifest_sha256: str, size_bytes: int
+    ) -> bool:
+        """Reserve room for one uploaded image under the model cache budget, evicting
+        least-recently-used repositories and images (never this one or any protected one) and
+        keeping the object headroom."""
+        protect = store_module.MODEL_IMAGE_PROTECT_PREFIX + manifest_sha256
+        async with self._model_capacity_lock:
+            self.store.assert_storage_owner()
+            size_bytes = max(0, size_bytes)
+            other_reserved = sum(self._model_capacity_reservations.values())
+            cap = await self.model_cache_cap_bytes()
+            if size_bytes > cap - other_reserved:
+                # It can never fit: evict nothing for it.
+                return False
+            headroom = self.config.min_free_disk_gb * 1024**3
+            await self._enforce_model_cache_budget_locked(
+                max(0, cap - other_reserved - size_bytes),
+                max(0, headroom + other_reserved + size_bytes),
+                {protect},
+            )
+            current = await await_storage_worker(self.store.model_cache_bytes)
+            disk_free_bytes = await await_storage_worker(self.store.disk_free_bytes)
+            if (
+                current + other_reserved + size_bytes > cap
+                or disk_free_bytes - other_reserved - size_bytes < headroom
+            ):
+                return False
+            self._model_capacity_reservations[cache_key] = size_bytes
+            self._model_capacity_protected[cache_key] = protect
+            return True
+
+    async def model_cache_cap_bytes(self) -> int:
+        """The model cache cap: CHUTEFS_MODEL_CACHE_MAX_PERCENT of the volume when that is set,
+        else CHUTEFS_MODEL_CACHE_MAX_BYTES."""
+        percent = getattr(self.config, "model_cache_max_percent", None)
+        if percent is None:
+            return max(0, getattr(self.config, "model_cache_max_bytes", 100 * 1024**3))
+        if type(percent) is not int or not 1 <= percent <= 100:
+            raise ValueError("CHUTEFS_MODEL_CACHE_MAX_PERCENT must be an integer from 1 to 100")
+        total = await await_storage_worker(self.store.disk_total_bytes)
+        return max(0, total) * percent // 100
 
     def custody_client(self):
         from .custody import CustodyClient
@@ -148,7 +287,7 @@ class StorageNodeContext:
         """Apply the configured cache budget without racing active model reservations."""
         async with self._model_capacity_lock:
             return await self._enforce_model_cache_budget_locked(
-                getattr(self.config, "model_cache_max_bytes", 100 * 1024**3),
+                await self.model_cache_cap_bytes(),
                 self.config.min_free_disk_gb * 1024**3,
             )
 
@@ -175,7 +314,7 @@ class StorageNodeContext:
                 self.store.model_repo_physical_bytes, repo_id
             )
             reclaimable_repo_bytes = min(reclaimable_repo_bytes, current_repo_bytes)
-            cap = max(0, getattr(self.config, "model_cache_max_bytes", 0))
+            cap = await self.model_cache_cap_bytes()
             headroom = self.config.min_free_disk_gb * 1024**3
             await self._enforce_model_cache_budget_locked(
                 max(
@@ -344,6 +483,19 @@ def _sign_replication_capability(key_path: str, capability: str) -> str:
     else:
         raise RuntimeError("Unsupported attested TLS key type for replication.")
     return signature.hex()
+
+
+PEER_CERT_CACHE_SECONDS = 60
+PEER_CERT_CACHE_MAX_ENTRIES = 64
+MODEL_IMAGE_OPENS_MAX_ENTRIES = 1024
+# The consume binding kinds whose capability binds a model's manifest digest (the validator's
+# /storage/prod_chute/capability and /storage/gpu_lease/capability).
+MODEL_IMAGE_REQUESTER_KINDS = frozenset({"prod_chute_lease", "gpu_workload_lease"})
+MODEL_IMAGE_IMAGE_BYTES_HEADER = "X-ChuteFS-Image-Bytes"
+MODEL_IMAGE_TREE_BYTES_HEADER = "X-ChuteFS-Tree-Bytes"
+MODEL_IMAGE_ROOT_HASH_HEADER = "X-ChuteFS-Root-Hash"
+_MODEL_IMAGE_HEX64 = re.compile(r"[0-9a-f]{64}")
+_MODEL_IMAGE_SIZE = re.compile(r"[0-9]{1,20}")
 
 
 class SourceIntegrityError(RuntimeError):
@@ -699,6 +851,7 @@ def build_app(ctx: StorageNodeContext) -> FastAPI:
 
     @app.get("/storage/model/file")
     async def model_file(
+        request: Request,
         repo_id: str = Query(...),
         path: str = Query(...),
         revision: str = Query("main"),
@@ -712,6 +865,16 @@ def build_app(ctx: StorageNodeContext) -> FastAPI:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
             )
+        if ctx.model_read_grants_enabled():
+            # Before the filesystem is touched, so a refusal says nothing about what is held.
+            try:
+                await ctx.require_model_reader(request.headers, repo_id, revision, path)
+            except model_reads.ModelReadRefused as exc:
+                logger.warning(f"ChuteFS: model read refused: {exc}")
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Model reads require a read grant or a storage peer's signed request.",
+                ) from None
         lease_key = f"model-read-open:{uuid.uuid4().hex}"
         await ctx.protect_model_capacity(lease_key, repo_id)
         try:
@@ -917,10 +1080,297 @@ def build_app(ctx: StorageNodeContext) -> FastAPI:
                 f"generation={audit['generation']} volume={audit['volume']} "
                 f"requester={audit['requester']} capability_id={binding.get('capability_id')}"
             )
-            return {"present": True, "repo_id": repo_id, "revision": revision}
+            answer = {"present": True, "repo_id": repo_id, "revision": revision}
+            if ctx.model_read_grants_enabled():
+                grant, expires = ctx.issue_model_read_grant(repo_id, revision)
+                answer["read_grant"] = grant
+                answer["read_grant_expires_at"] = expires
+            return answer
         finally:
             if publication_key is not None:
                 await ctx.release_model_capacity(publication_key)
+
+    # --- model images (dm-verity EROFS, one per manifest digest; never trusted for content) -----
+
+    def _image_manifest(manifest_sha256: str) -> str:
+        if not _MODEL_IMAGE_HEX64.fullmatch(manifest_sha256 or ""):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="A model image is named by its 64-hex manifest digest.",
+            )
+        return manifest_sha256
+
+    def _require_image_grant(request: Request, manifest_sha256: str) -> None:
+        """This node's live image grant for exactly ``manifest_sha256``; 403 otherwise, before the
+        filesystem is touched."""
+        try:
+            grant = model_reads.single_header(request.headers, model_reads.IMAGE_GRANT_HEADER)
+            ctx.model_image_grants.check(grant, manifest_sha256)
+        except model_reads.ModelReadRefused as exc:
+            logger.warning(f"ChuteFS: model image access refused: {exc}")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Model images require this node's image grant.",
+            ) from None
+
+    def _image_answer(entry: Dict) -> Dict:
+        return {
+            "manifest_sha256": entry["manifest_sha256"],
+            "root_hash": entry["root_hash"],
+            "image_bytes": entry["image_bytes"],
+            "tree_bytes": entry["tree_bytes"],
+        }
+
+    @app.post("/storage/model_image/open")
+    async def model_image_open(request: Request):
+        body = await request.json()
+        if not isinstance(body, dict):
+            body = {}
+        repo_id = body.get("repo_id")
+        revision = body.get("revision")
+        manifest_sha256 = body.get("manifest_sha256")
+        capability = body.get("capability")
+        request_id = body.get("request_id")
+        if (
+            not isinstance(repo_id, str)
+            or not isinstance(revision, str)
+            or not isinstance(manifest_sha256, str)
+            or not isinstance(capability, str)
+            or not capability
+            or not isinstance(request_id, str)
+            or not request_id
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="repo_id, revision, manifest_sha256, capability and request_id are required.",
+            )
+        _image_manifest(manifest_sha256)
+        try:
+            integrity.assert_safe_model_ref(repo_id, revision)
+            if integrity.immutable_revision(revision) != revision:
+                raise ValueError("revision must be a lowercase 40-hex commit")
+        except ValueError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        entry = await await_storage_worker(ctx.store.model_image_entry, manifest_sha256)
+        # One digest names one repository and commit: an entry recorded for another is wrong.
+        misnamed = entry is not None and (
+            entry.get("repo_id", repo_id) != repo_id or entry.get("revision", revision) != revision
+        )
+        # Consumed over this node's attested mTLS before anything is answered or removed: the
+        # capability must bind exactly this manifest digest (the validator refuses any other).
+        try:
+            binding = await ctx.tracker.consume_model_ensure_capability(
+                capability,
+                request_id,
+                repo_id,
+                revision,
+                revision,
+                manifest_sha256=manifest_sha256,
+                held=entry is not None and not misnamed,
+            )
+        except Exception as exc:
+            response = getattr(exc, "response", None)
+            raise HTTPException(
+                status_code=(
+                    response.status_code
+                    if response is not None
+                    else status.HTTP_503_SERVICE_UNAVAILABLE
+                ),
+                detail="Validator rejected the model image capability.",
+            ) from exc
+        lease_id = binding.get("requester_gpu_workload_lease_id")
+        if (
+            binding.get("request_id") != request_id
+            or binding.get("target_server_id") != ctx.config.server_id
+            or binding.get("repo_id") != repo_id
+            or binding.get("revision") != revision
+            or binding.get("requested_revision") != revision
+            # Only a lease TD agent's manifest-bound capability opens an image (a prod-compat or a
+            # native per-workload GPU lease); their instance, config and volume fields are null.
+            or binding.get("requester_kind") not in MODEL_IMAGE_REQUESTER_KINDS
+            or not isinstance(lease_id, str)
+            or not lease_id
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Consumed model image capability binding mismatch.",
+            )
+        if misnamed:
+            await await_storage_worker(ctx.store.remove_model_image, manifest_sha256)
+            entry = None
+        grant, expires = ctx.model_image_grants.issue(
+            manifest_sha256, ttl_seconds=ctx.model_image_grant_ttl_seconds()
+        )
+        ctx.remember_model_image_open(manifest_sha256, repo_id, revision)
+        answer = {
+            "present": entry is not None,
+            "manifest_sha256": manifest_sha256,
+            "repo_id": repo_id,
+            "revision": revision,
+            "grant": grant,
+            "grant_expires_at": expires,
+        }
+        if entry is not None:
+            answer.update(_image_answer(entry))
+            await await_storage_worker(ctx.store.touch_model_image, manifest_sha256)
+        audit = _binding_audit_fields(binding)
+        logger.info(
+            f"ChuteFS: model image {manifest_sha256[:16]} opened ({'hit' if entry else 'miss'}) "
+            f"for {repo_id}@{revision} lease={audit['lease']} requester={audit['requester']} "
+            f"capability_id={binding.get('capability_id')}"
+        )
+        return answer
+
+    @app.get("/storage/model_image/{manifest_sha256}")
+    async def model_image_entry(request: Request, manifest_sha256: str):
+        _image_manifest(manifest_sha256)
+        _require_image_grant(request, manifest_sha256)
+        entry = await await_storage_worker(ctx.store.model_image_entry, manifest_sha256)
+        if entry is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not held.")
+        return _image_answer(entry)
+
+    @app.get("/storage/model_image/{manifest_sha256}/{part}")
+    async def model_image_part(request: Request, manifest_sha256: str, part: str):
+        _image_manifest(manifest_sha256)
+        if part not in store_module.MODEL_IMAGE_PARTS:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such part.")
+        _require_image_grant(request, manifest_sha256)
+        try:
+            root_hash = model_reads.single_header(request.headers, MODEL_IMAGE_ROOT_HASH_HEADER)
+        except model_reads.ModelReadRefused:
+            root_hash = None
+        if not _MODEL_IMAGE_HEX64.fullmatch(root_hash or ""):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="A read names the root hash of the image that was opened.",
+            )
+        lease_key = f"model-image-read:{uuid.uuid4().hex}"
+        await ctx.protect_model_capacity(
+            lease_key, store_module.MODEL_IMAGE_PROTECT_PREFIX + manifest_sha256
+        )
+        try:
+            file_handle = await await_storage_worker(
+                _open_model_image_part, ctx.store, manifest_sha256, part, root_hash
+            )
+        except store_module.ModelImageChanged:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Another upload replaced the image that was opened; open it again.",
+            ) from None
+        finally:
+            await ctx.release_model_capacity(lease_key)
+        if file_handle is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not held.")
+        return StreamingResponse(
+            _stream_model_file(file_handle),
+            media_type="application/octet-stream",
+            background=BackgroundTask(file_handle.close),
+        )
+
+    @app.put("/storage/model_image/{manifest_sha256}")
+    async def model_image_upload(request: Request, manifest_sha256: str):
+        _image_manifest(manifest_sha256)
+        _require_image_grant(request, manifest_sha256)
+        try:
+            image_text = model_reads.single_header(
+                request.headers, MODEL_IMAGE_IMAGE_BYTES_HEADER
+            )
+            tree_text = model_reads.single_header(request.headers, MODEL_IMAGE_TREE_BYTES_HEADER)
+            root_hash = model_reads.single_header(request.headers, MODEL_IMAGE_ROOT_HASH_HEADER)
+            length_text = model_reads.single_header(request.headers, "content-length")
+        except model_reads.ModelReadRefused:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A header is repeated.")
+        if (
+            not _MODEL_IMAGE_SIZE.fullmatch(image_text or "")
+            or not _MODEL_IMAGE_SIZE.fullmatch(tree_text or "")
+            or not _MODEL_IMAGE_SIZE.fullmatch(length_text or "")
+            or not _MODEL_IMAGE_HEX64.fullmatch(root_hash or "")
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="An upload names its image and tree sizes, its root hash and its length.",
+            )
+        image_bytes, tree_bytes = int(image_text), int(tree_text)
+        try:
+            geometry = store_module.model_image_tree_bytes(image_bytes) == tree_bytes
+        except ValueError:
+            geometry = False
+        if not geometry or int(length_text) != image_bytes + tree_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="The image, its tree and the body do not have one geometry.",
+            )
+        reservation = f"model-image-upload:{uuid.uuid4().hex}"
+        if not await ctx.reserve_model_image_capacity(
+            reservation, manifest_sha256, image_bytes + tree_bytes
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_507_INSUFFICIENT_STORAGE,
+                detail="The model cache budget has no room for this image.",
+            )
+        staged = None
+        try:
+            staged = await await_storage_worker(ctx.store.model_image_staging)
+            handles = {}
+            try:
+                for part, name in store_module.MODEL_IMAGE_PARTS.items():
+                    handles[part] = await await_storage_worker(open, staged / name, "xb")
+                remaining = {"image": image_bytes, "tree": tree_bytes}
+                async for chunk in request.stream():
+                    view = memoryview(chunk)
+                    for part in ("image", "tree"):
+                        if not view:
+                            break
+                        take = min(len(view), remaining[part])
+                        if take:
+                            await await_storage_worker(handles[part].write, bytes(view[:take]))
+                            remaining[part] -= take
+                            view = view[take:]
+                    if view:
+                        raise HTTPException(
+                            status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="The body is longer than the image and its tree.",
+                        )
+                if remaining["image"] or remaining["tree"]:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="The body is shorter than the image and its tree.",
+                    )
+            finally:
+                for handle in handles.values():
+                    await await_storage_worker(handle.close)
+            record = ctx.model_image_open_record(manifest_sha256) or (None, None)
+            await await_storage_worker(
+                ctx.store.publish_model_image,
+                manifest_sha256,
+                staged,
+                {
+                    "root_hash": root_hash,
+                    "image_bytes": image_bytes,
+                    "tree_bytes": tree_bytes,
+                    "repo_id": record[0],
+                    "revision": record[1],
+                },
+            )
+            staged = None
+            await ctx.enforce_model_cache_budget()
+        finally:
+            if staged is not None:
+                await await_storage_worker(ctx.store.discard_model_image_staging, staged)
+            await ctx.release_model_capacity(reservation)
+        logger.info(f"ChuteFS: model image {manifest_sha256[:16]} stored ({image_bytes + tree_bytes} bytes)")
+        return {"stored": True, "manifest_sha256": manifest_sha256}
+
+    @app.delete("/storage/model_image/{manifest_sha256}")
+    async def model_image_drop(request: Request, manifest_sha256: str):
+        _image_manifest(manifest_sha256)
+        _require_image_grant(request, manifest_sha256)
+        root_hash = request.headers.get(MODEL_IMAGE_ROOT_HASH_HEADER)
+        dropped = await await_storage_worker(ctx.store.remove_model_image, manifest_sha256, root_hash)
+        if dropped:
+            logger.warning(f"ChuteFS: model image {manifest_sha256[:16]} dropped on a refused load")
+        return {"dropped": bool(dropped), "manifest_sha256": manifest_sha256}
 
     # --- confidential objects -----------------------------------------------------------------
 
@@ -1778,6 +2228,17 @@ def _open_model_file(store: ContentStore, repo_id: str, revision: str, rel_path:
     if target is None:
         return None
     return open(target, "rb")
+
+
+def _open_model_image_part(
+    store: ContentStore, manifest_sha256: str, part: str, root_hash: str
+):
+    """Open one part of the held image with ``root_hash`` while the caller holds its eviction lease;
+    the served read refreshes its LRU marker."""
+    handle = store.open_model_image_part(manifest_sha256, part, root_hash)
+    if handle is not None:
+        store.touch_model_image(manifest_sha256)
+    return handle
 
 
 def _read_model_chunk(file_handle):

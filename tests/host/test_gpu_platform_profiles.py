@@ -32,11 +32,24 @@ def _write_contract(tmp_path, document, name="contract.json"):
     return path
 
 
-# The shipped GPU platform contract. It admits only the RTX PRO 6000 TDX profile
-# ``rtxpro6000se-8gpu-008`` (its two 1-GPU shapes) and keeps the generic RTX, B200, the
-# protected-pcie H200, the nvle B300 and the five fabric-tenancy identities inactive; no profile
-# is listed unsupported. The wire fixture keeps its own bytes.
+# The shipped GPU platform contract. For an HGX H200 host with 128 threads and 2 TiB it admits the
+# protected-pcie TDX profile ``h200-8gpu`` (one 8-GPU shape) and the single-GPU profile
+# ``h200-8gpu-spt`` (one GPU per TD, one shape per half of the board), and keeps the
+# generic RTX, the RTX PRO 6000 TDX profile ``rtxpro6000se-8gpu-008`` (inactive), B200, the nvle B300
+# and the other four fabric-tenancy identities inactive; no profile is listed unsupported. The wire
+# fixture keeps its own bytes.
 SHIPPED_CONTRACT_SHA256 = (
+    "8b5763136a39dd5efce1a3b09a06597b27f54cac820fb313133aea929e1f6ff5"
+)
+ACTIVE_PROFILE_ID = "h200-8gpu"
+# One host image serves both: eight GPUs in one TD, or one GPU per TD.
+ACTIVE_PROFILE_IDS = ("h200-8gpu", "h200-8gpu-spt")
+# The contract as it shipped while ``rtxpro6000se-8gpu-008`` was the active profile (its two 1-GPU
+# shapes), byte-frozen: the RTX PRO 6000 TDX tests below read that profile from this copy.
+RTXPRO_1GPU_CONTRACT = (
+    ROOT / "tests/fixtures/gpu_platform_profile_contract_rtxpro_1gpu_v1.json"
+)
+RTXPRO_1GPU_CONTRACT_SHA256 = (
     "fe0ec67a01657959044a11597883da8ebfcda63d81cdc074050bd37b33ed3e96"
 )
 # The RTX PRO 6000 TDX profile offers only its two 1-GPU (SPT) shapes. NVIDIA's R595 matrix
@@ -56,6 +69,14 @@ RTXPRO_TDX_1GPU_SHAPE_IDS = (
     "rtxpro6000se-8gpu-008-1gpu-n0",
     "rtxpro6000se-8gpu-008-1gpu-n1",
 )
+
+
+def _rtxpro_1gpu_contract():
+    """The byte-frozen contract whose active profile is the RTX PRO 6000 TDX profile."""
+
+    raw = RTXPRO_1GPU_CONTRACT.read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == RTXPRO_1GPU_CONTRACT_SHA256
+    return load_gpu_platform_profile_contract(RTXPRO_1GPU_CONTRACT)
 
 
 def _multi_gpu_rtxpro_tdx_profile():
@@ -85,17 +106,32 @@ def test_shipped_platform_contract_posture_is_pinned():
     assert contract.digest_sha256 == SHIPPED_CONTRACT_SHA256
     statuses = {profile.profile_id: profile.status for profile in contract.profiles}
     assert statuses == {
-        "b200-8gpu": "inactive",
-        "b200-8gpu-part": "inactive",
-        "b200-8gpu-spt": "inactive",
-        "b300-8gpu": "inactive",
-        "b300-8gpu-part": "inactive",
-        "b300-8gpu-spt": "inactive",
-        "h200-8gpu": "inactive",
-        "h200-8gpu-spt": "inactive",
-        "rtxpro6000-8gpu": "inactive",
-        "rtxpro6000se-8gpu-008": "active",
+        profile_id: "active" if profile_id in ACTIVE_PROFILE_IDS else "inactive"
+        for profile_id in (
+            "b200-8gpu",
+            "b200-8gpu-part",
+            "b200-8gpu-spt",
+            "b300-8gpu",
+            "b300-8gpu-part",
+            "b300-8gpu-spt",
+            "h200-8gpu",
+            "h200-8gpu-spt",
+            "rtxpro6000-8gpu",
+            "rtxpro6000se-8gpu-008",
+        )
     }
+    # The inactive RTX PRO 6000 TDX profile keeps its identity, with no shape.
+    inactive = next(
+        profile
+        for profile in contract.profiles
+        if profile.profile_id == RTXPRO_TDX_PROFILE_ID
+    )
+    assert inactive.shapes == ()
+    with pytest.raises(ValueError, match="inactive"):
+        contract.by_id(RTXPRO_TDX_PROFILE_ID)
+    # The RTX PRO 6000 copy differs from the shipped contract.
+    assert RTXPRO_1GPU_CONTRACT.read_bytes() != shipped
+    assert _rtxpro_1gpu_contract().by_id(RTXPRO_TDX_PROFILE_ID).status == "active"
     # The inactive generic profile keeps its structural data but can never
     # admit: profile lookup and every shape lookup fail closed.
     with pytest.raises(ValueError, match="inactive"):
@@ -171,7 +207,7 @@ def test_platform_contract_exposes_shapes_with_derived_per_shape_fw_cfg():
 def test_rtxpro_tdx_shapes_carry_the_per_gpu_application_budget():
     from chutes.guest.native_resource_candidate import legacy_application_budget
 
-    profile = load_gpu_platform_profile_contract().by_id("rtxpro6000se-8gpu-008")
+    profile = _rtxpro_1gpu_contract().by_id("rtxpro6000se-8gpu-008")
     for shape in profile.shapes:
         expected = legacy_application_budget(
             guest_vcpus=112,
@@ -193,6 +229,82 @@ def test_rtxpro_tdx_shapes_carry_the_per_gpu_application_budget():
         assert shape.scratch_gb == max(2048, 350 * shape.gpu_count)
         assert shape.vcpus == 14 * shape.gpu_count
         assert shape.memory_mib == 114688 * shape.gpu_count
+
+
+# The H200 host the active profile is sized for: an HGX H200 board (four GPUs on each of two host
+# NUMA nodes, four NVSwitches), 2 x 64 threads and 2048 GiB installed, of which MemTotal keeps at
+# least 2000 GiB, and one 3.84 TB data disk (3576 GiB). The L0's slot budget keeps 4 threads and
+# 8 GiB for the L0 and 4 vCPUs and 8 GiB (plus 4 GiB of QEMU overhead) for the storage TD, and charges
+# each GPU TD 4 GiB of QEMU overhead beside its memory. The storage TD's disk is its 40 GiB scratch
+# and a 1000 GiB data volume, of which three quarters hold model images.
+H200_HOST_THREADS = 128
+H200_HOST_MEMORY_GIB = 2000
+H200_DATA_DISK_GIB = 3576
+H200_L0_RESERVE = (4, 8)
+H200_STORAGE_TD = (4, 8 + 4, 40 + 1000)
+H200_TD_OVERHEAD_GIB = 4
+# The per-GPU unit (one TD per GPU, all eight at once) and the whole-board TD; the native
+# application budget of every shape is the whole-board worker's per-GPU share.
+H200_UNIT = (14, 224 * 1024)
+H200_BOARD = (120, 8 * 224 * 1024)
+H200_SWITCH_SLOTS = tuple(f"0000:c{index}:00.0" for index in range(1, 5))
+
+
+def test_the_active_h200_shapes_fit_the_host_budget():
+    from chutes.guest.native_resource_candidate import legacy_application_budget
+
+    profile = load_gpu_platform_profile_contract().by_id(ACTIVE_PROFILE_ID)
+    assert profile.gpu_identifier == "h200"
+    whole_board = effective_multi_gpu_mode(profile) == "protected-pcie"
+    count = 8 if whole_board else 1
+    concurrent = 1 if whole_board else 8
+    assert profile.candidate_gpu_counts == (count,)
+    assert [shape.shape_id for shape in profile.shapes] == [
+        platform_shape_id(profile.profile_id, layout)
+        for layout in platform_numa_layouts(count, (4, 4))
+    ]
+    for shape in profile.shapes:
+        assert shape.gpu_count == count
+        assert (shape.vcpus, shape.memory_mib) == (
+            H200_BOARD if whole_board else H200_UNIT
+        )
+        assert shape.mmio64_mib == 262144 * count
+        assert shape.fw_cfg == tuple(
+            f"name=opt/ovmf/X-PciMmio64Mb{index},string=262144"
+            for index in range(1, count + 1)
+        )
+        assert shape.guest_pci_slot_map == platform_guest_pci_slot_map(
+            shape.gpu_numa_nodes
+        )
+        assert shape.guest_nvswitch_slot_map == (
+            H200_SWITCH_SLOTS if whole_board else ()
+        )
+        assert shape.measurement_name == f"gpu-platform-tdx-1.14.0-{shape.shape_id}"
+        expected = legacy_application_budget(
+            guest_vcpus=H200_BOARD[0],
+            guest_memory_bytes=H200_BOARD[1] * 1024**2,
+            total_gpus=8,
+            gpu_vram_bytes=141 * 1024**3,
+            workload_gpu_count=count,
+            seedless=True,
+        )
+        for key in ("application_cpu_millis", "application_memory_bytes"):
+            assert shape.document[key] == expected[key]
+        assert (shape.scratch_gb, shape.document["cache_bytes"]) == (
+            (2048, 1536 * 1024**3) if whole_board else (384, 200 * 1024**3)
+        )
+        # Every concurrent TD fits the host's vCPU, memory and data-disk budgets.
+        assert (
+            concurrent * shape.vcpus + H200_L0_RESERVE[0] + H200_STORAGE_TD[0]
+            <= H200_HOST_THREADS
+        )
+        assert (
+            concurrent * (shape.memory_mib // 1024 + H200_TD_OVERHEAD_GIB)
+            + H200_L0_RESERVE[1]
+            + H200_STORAGE_TD[1]
+            <= H200_HOST_MEMORY_GIB
+        )
+        assert concurrent * shape.scratch_gb + H200_STORAGE_TD[2] <= H200_DATA_DISK_GIB
 
 
 def test_platform_numa_plan_primitives_are_exact_and_fail_closed():
@@ -251,7 +363,7 @@ def test_exact_count_admission_never_rounds_to_another_shape():
 
 
 def test_the_rtxpro_tdx_profile_admits_only_its_two_1gpu_shapes():
-    contract = load_gpu_platform_profile_contract()
+    contract = _rtxpro_1gpu_contract()
     inactive = [
         profile for profile in contract.profiles if profile.status == "inactive"
     ]
@@ -316,14 +428,14 @@ def test_the_rtxpro_tdx_profile_admits_only_its_two_1gpu_shapes():
 
 
 def test_rtxpro_tdx_restriction_keeps_its_1gpu_shapes_byte_for_byte():
-    """The shipped contract differs from the multi-GPU copy only in the RTX PRO 6000 TDX
+    """The RTX PRO 6000 1-GPU contract differs from the multi-GPU copy only in the RTX PRO 6000 TDX
     profile's candidate counts and its 22 multi-GPU shapes.
 
     Every other profile, every top-level key and both 1-GPU shapes are equal to the copy's,
     value for value.
     """
 
-    shipped = json.loads(PLATFORM_PROFILE_PATH.read_bytes())
+    shipped = json.loads(RTXPRO_1GPU_CONTRACT.read_bytes())
     multi_gpu_raw = MULTI_GPU_CONTRACT.read_bytes()
     assert hashlib.sha256(multi_gpu_raw).hexdigest() == MULTI_GPU_CONTRACT_SHA256
     multi_gpu = json.loads(multi_gpu_raw)
@@ -405,13 +517,10 @@ def test_b300_profile_is_inactive_and_admits_no_shapes():
     assert effective_multi_gpu_mode(b300) == "nvle"
     with pytest.raises(ValueError, match="unknown GPU platform profile"):
         contract.by_id("h100-8gpu")
-    # h200-8gpu ships inactive (zero shapes).
-    with pytest.raises(ValueError, match="inactive"):
-        contract.by_id("h200-8gpu")
+    # h200-8gpu keeps its fabric identity (its shape: test_the_h200_shapes_fit_the_host_budget).
     h200 = next(
         profile for profile in contract.profiles if profile.profile_id == "h200-8gpu"
     )
-    assert h200.shapes == ()
     assert (h200.multi_gpu_mode, h200.nvswitch_count) == ("protected-pcie", 4)
     assert (h200.pcie_only, h200.fabric_manager_required) == (False, False)
     assert h200.candidate_gpu_counts == (8,)

@@ -152,7 +152,21 @@
       "name": "owner-switch-slots",
       "set": {
         "expected_guest_nvswitch_slots": [
-          "0000:c1:00.0"
+          "0000:c1:00.0",
+          "0000:c2:00.0",
+          "0000:c3:00.0",
+          "0000:c4:00.0"
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "owner-switch-slots-beside-the-plan",
+      "set": {
+        "expected_guest_nvswitch_slots": [
+          "0000:c2:00.0",
+          "0000:c3:00.0",
+          "0000:c4:00.0"
         ]
       },
       "valid": false

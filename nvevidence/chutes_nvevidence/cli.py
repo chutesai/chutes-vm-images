@@ -6,6 +6,7 @@ import typer
 from loguru import logger
 
 from chutes_nvevidence.attestation import NvClient
+from chutes_nvevidence.nvswitch_state import evidence_lock
 from chutes_nvevidence.exceptions import NonceError
 from chutes_nvevidence.util import validate_nonce
 
@@ -20,35 +21,23 @@ MAX_NVSWITCHES = 64
 
 
 def _collect(
-    client: NvClient, name: str, nonce: str, multi_gpu_mode: str, nvswitch_count
+    client: NvClient,
+    name: str,
+    nonce: str,
+    multi_gpu_mode: str,
+    nvswitch_count,
+    ppcie_mode_off: bool = False,
 ):
-    """The document to print, or ``None`` on any collection failure (an SDK ``SystemExit`` too)."""
+    """The document to print, or ``None`` on any collection failure (an SDK ``SystemExit`` too).
+    Every collection holds the guest-wide evidence lock, so no two runs (the GPU registrar's, the
+    agent's, the attestation service's) overlap."""
 
     try:
         validate_nonce(nonce)
-        if multi_gpu_mode == "protected-pcie":
-            gpus, nvswitches = client.gather_fabric_evidence(name, nonce)
-            if not isinstance(gpus, list) or not gpus:
-                logger.error("Failed to gather GPU evidence: No evidence returned")
-                return None
-            if not isinstance(nvswitches, list) or len(nvswitches) != nvswitch_count:
-                logger.error(
-                    "Failed to gather NVSwitch evidence: expected "
-                    f"{nvswitch_count} switch items, got "
-                    f"{len(nvswitches) if isinstance(nvswitches, list) else 'none'}"
-                )
-                return None
-            return {
-                "schema": FABRIC_EVIDENCE_SCHEMA,
-                "version": FABRIC_EVIDENCE_VERSION,
-                "gpus": gpus,
-                "nvswitches": nvswitches,
-            }
-        evidence = client.gather_evidence(name, nonce)
-        if not evidence or (isinstance(evidence, list) and len(evidence) == 0):
-            logger.error("Failed to gather GPU evidence: No evidence returned")
-            return None
-        return evidence
+        with evidence_lock():
+            return _collect_locked(
+                client, name, nonce, multi_gpu_mode, nvswitch_count, ppcie_mode_off
+            )
     except NonceError as e:
         logger.error(f"Invalid nonce: {e}")
     except SystemExit as e:
@@ -57,6 +46,38 @@ def _collect(
     except Exception as e:
         logger.error(f"Failed to gather GPU evidence:\n{e}")
     return None
+
+
+def _collect_locked(
+    client: NvClient, name, nonce, multi_gpu_mode, nvswitch_count, ppcie_mode_off
+):
+    """``_collect`` under the evidence lock."""
+    if multi_gpu_mode == "protected-pcie":
+        gpus, nvswitches = client.gather_fabric_evidence(name, nonce)
+        if not isinstance(gpus, list) or not gpus:
+            logger.error("Failed to gather GPU evidence: No evidence returned")
+            return None
+        if not isinstance(nvswitches, list) or len(nvswitches) != nvswitch_count:
+            logger.error(
+                "Failed to gather NVSwitch evidence: expected "
+                f"{nvswitch_count} switch items, got "
+                f"{len(nvswitches) if isinstance(nvswitches, list) else 'none'}"
+            )
+            return None
+        return {
+            "schema": FABRIC_EVIDENCE_SCHEMA,
+            "version": FABRIC_EVIDENCE_VERSION,
+            "gpus": gpus,
+            "nvswitches": nvswitches,
+        }
+    if ppcie_mode_off:
+        evidence = client.gather_evidence(name, nonce, ppcie_mode_off=True)
+    else:
+        evidence = client.gather_evidence(name, nonce)
+    if not evidence or (isinstance(evidence, list) and len(evidence) == 0):
+        logger.error("Failed to gather GPU evidence: No evidence returned")
+        return None
+    return evidence
 
 
 def gather_nv_evidence(
@@ -72,6 +93,11 @@ def gather_nv_evidence(
         "--nvswitch-count",
         help="Exact number of NVSwitches (required with, and only with, protected-pcie)",
     ),
+    ppcie_mode_off: bool = typer.Option(
+        False,
+        "--ppcie-mode-off",
+        help="GPU-only collection with ppcie_mode=False, prod's mode (only with mode none)",
+    ),
 ):
     if multi_gpu_mode not in MULTI_GPU_MODES:
         raise typer.BadParameter(
@@ -83,7 +109,11 @@ def gather_nv_evidence(
         )
     if nvswitch_count is not None and not 1 <= nvswitch_count <= MAX_NVSWITCHES:
         raise typer.BadParameter(f"--nvswitch-count must be in 1..{MAX_NVSWITCHES}")
-    document = _collect(NvClient(), name, nonce, multi_gpu_mode, nvswitch_count)
+    if ppcie_mode_off and multi_gpu_mode != "none":
+        raise typer.BadParameter("--ppcie-mode-off is only for --multi-gpu-mode none")
+    document = _collect(
+        NvClient(), name, nonce, multi_gpu_mode, nvswitch_count, ppcie_mode_off
+    )
     if document is None:
         sys.exit(1)
     print(json.dumps(document))

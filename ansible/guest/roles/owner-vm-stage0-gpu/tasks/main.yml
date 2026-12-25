@@ -1,0 +1,252 @@
+---
+# owner-vm-stage0-gpu: one NVIDIA driver release in the stage-0 root, next to the modules Ubuntu signed for
+# the stage-0 kernel. Nothing is installed as a package, so no maintainer script, unit or DKMS build runs.
+
+- name: Require the GPU stage-0 class and the kernel the signed modules are built for
+  ansible.builtin.assert:
+    that:
+      - owner_vm_stage0 | default(false) | bool
+      - owner_vm_stage0_gpu | default(false) | bool
+      - (provider | default('')) != 'gcp'
+      - (tee_type | default('tdx')) == 'tdx'
+      - owner_vm_stage0_gpu_modules.kernel_release == guest_native_kernel_release
+    fail_msg: >-
+      A GPU stage 0 is a bare-metal TDX image on kernel {{ owner_vm_stage0_gpu_modules.kernel_release }}, the one
+      its signed NVIDIA modules are built for (this build: {{ guest_native_kernel_release }}).
+
+- name: Require one driver release in every pinned package
+  ansible.builtin.assert:
+    that:
+      - >-
+        owner_vm_stage0_gpu_packages | rejectattr('name', 'equalto', 'nvidia-container-toolkit-base')
+        | map(attribute='file') | reject('search', '_' ~ owner_vm_stage0_gpu_driver_version ~ '-') | list | length == 0
+    fail_msg: A pinned NVIDIA package is not of driver release {{ owner_vm_stage0_gpu_driver_version }}.
+
+# The persistence daemon's one library outside the C library.
+- name: Install the persistence daemon's RPC library
+  ansible.builtin.apt:
+    name: libtirpc3t64
+    state: present
+
+- name: Create the driver tree and the download directory
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - "{{ owner_vm_stage0_gpu_tree }}"
+    - /var/tmp/chutes-nvidia
+    - /var/tmp/chutes-nvidia/modules
+
+- name: Fetch the pinned NVIDIA packages
+  ansible.builtin.get_url:
+    url: >-
+      {{ gpu_nvidia_repo_base_url | default('https://developer.download.nvidia.com/compute/cuda/repos')
+      }}/{{ owner_vm_stage0_gpu_repo }}/{{ item.file }}
+    dest: "/var/tmp/chutes-nvidia/{{ item.file }}"
+    checksum: "sha256:{{ item.sha256 }}"
+    mode: '0644'
+    timeout: 60
+  loop: "{{ owner_vm_stage0_gpu_packages }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Fetch the signed NVIDIA kernel modules
+  ansible.builtin.get_url:
+    url: "{{ owner_vm_stage0_gpu_modules.package_base_url }}/{{ owner_vm_stage0_gpu_modules.path }}"
+    dest: /var/tmp/chutes-nvidia/modules.deb
+    checksum: "sha256:{{ owner_vm_stage0_gpu_modules.sha256 }}"
+    mode: '0644'
+    timeout: 60
+  # The snapshot host fails transiently.
+  register: owner_vm_stage0_gpu_modules_download
+  until: owner_vm_stage0_gpu_modules_download is succeeded
+  retries: 8
+  delay: 15
+
+- name: Unpack the NVIDIA packages into the driver tree
+  ansible.builtin.command:
+    argv:
+      - dpkg-deb
+      - --extract
+      - "/var/tmp/chutes-nvidia/{{ item.file }}"
+      - "{{ owner_vm_stage0_gpu_tree }}"
+  loop: "{{ owner_vm_stage0_gpu_packages }}"
+  loop_control:
+    label: "{{ item.name }}"
+  changed_when: true
+
+- name: Unpack the signed NVIDIA kernel modules
+  ansible.builtin.command:
+    argv: [dpkg-deb, --extract, /var/tmp/chutes-nvidia/modules.deb, /var/tmp/chutes-nvidia/modules]
+  changed_when: true
+
+- name: Remove the packages' parts this image does not use
+  ansible.builtin.file:
+    path: "{{ owner_vm_stage0_gpu_tree }}/{{ item }}"
+    state: absent
+  loop: "{{ owner_vm_stage0_gpu_unused }}"
+
+# A library that is not in the tree fails here.
+- name: Name the libraries without a version too
+  ansible.builtin.file:
+    src: "{{ item }}"
+    dest: "{{ owner_vm_stage0_gpu_tree }}/usr/lib/x86_64-linux-gnu/{{ item | regex_replace('[.][0-9]+$', '') }}"
+    state: link
+    owner: root
+    group: root
+  loop: "{{ owner_vm_stage0_gpu_links }}"
+
+# Stage 0 makes the device nodes as root before the owner OS starts; nothing needs the setuid bit.
+- name: Drop the setuid bit of nvidia-modprobe
+  ansible.builtin.file:
+    path: "{{ owner_vm_stage0_gpu_tree }}/usr/bin/nvidia-modprobe"
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Create the module directory
+  ansible.builtin.file:
+    path: "/usr/lib/modules/{{ guest_native_kernel_release }}/updates/chutes-nvidia"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install the signed NVIDIA modules beside the stage-0 kernel's own
+  ansible.builtin.copy:
+    src: "/var/tmp/chutes-nvidia/modules/lib/modules/{{ guest_native_kernel_release }}/kernel/nvidia-595srv-open/{{ item }}.ko"
+    dest: "/usr/lib/modules/{{ guest_native_kernel_release }}/updates/chutes-nvidia/{{ item }}.ko"
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0644'
+  loop: [nvidia, nvidia-uvm]
+
+- name: Index the stage-0 kernel's modules
+  ansible.builtin.command:
+    argv: [depmod, "{{ guest_native_kernel_release }}"]
+  changed_when: true
+
+- name: Read the installed NVIDIA modules' version, signer and signature
+  ansible.builtin.command:
+    argv: [modinfo, -k, "{{ guest_native_kernel_release }}", -F, "{{ item.1 }}", "{{ item.0 }}"]
+  loop: "{{ ['nvidia', 'nvidia-uvm'] | product(['version', 'signer']) | list }}"
+  loop_control:
+    label: "{{ item | join(' ') }}"
+  register: owner_vm_stage0_gpu_modinfo
+  changed_when: false
+
+- name: Require one driver version and Ubuntu's signature on both modules
+  ansible.builtin.assert:
+    that:
+      - >-
+        item.stdout == (owner_vm_stage0_gpu_driver_version if item.item.1 == 'version' else owner_vm_stage0_gpu_modules.signer)
+    fail_msg: "{{ item.item | join(' ') }} is {{ item.stdout }}"
+  loop: "{{ owner_vm_stage0_gpu_modinfo.results }}"
+  loop_control:
+    label: "{{ item.item | join(' ') }}"
+
+- name: Resolve the libraries of every program stage 0 starts
+  ansible.builtin.command:
+    argv: [ldd, "{{ owner_vm_stage0_gpu_tree }}/usr/bin/{{ item }}"]
+  environment:
+    LD_LIBRARY_PATH: "{{ owner_vm_stage0_gpu_tree }}/usr/lib/x86_64-linux-gnu"
+  loop: [nvidia-persistenced, nvidia-modprobe, nvidia-smi]
+  register: owner_vm_stage0_gpu_ldd
+  changed_when: false
+  failed_when: owner_vm_stage0_gpu_ldd.rc != 0 or 'not found' in owner_vm_stage0_gpu_ldd.stdout
+
+- name: Remove the downloaded packages
+  ansible.builtin.file:
+    path: /var/tmp/chutes-nvidia
+    state: absent
+
+- name: Keep the kernel from loading a GPU driver by itself
+  ansible.builtin.copy:
+    src: chutes-owner-vm-gpu-modprobe.conf
+    dest: /etc/modprobe.d/chutes-owner-vm-gpu.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+# The measured record the boot gate and the device checks read (chutes_owner_vm_stage0.gpu_launch): the GPU
+# profiles of the platform contract, the launch key and this image's driver release.
+- name: Create the measured GPU directory
+  ansible.builtin.file:
+    path: /etc/chutes-gpu
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install the GPU platform contract, the absence manifest and the build-input lock
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "/etc/chutes-gpu/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - src: "{{ playbook_dir }}/../../../host-tools/scripts/chutes/guest/gpu-platform-launch-profiles.json"
+      dest: gpu-platform-launch-profiles.json
+    - { src: ../../gpu-artifact/files/gpu-miner-absence.json, dest: miner-absence.json }
+    - { src: "{{ cpu_build_inputs_lock_path }}", dest: build-inputs.json }
+
+- name: Name the launch key and the build inputs of this stage 0
+  ansible.builtin.copy:
+    content: "{{ owner_vm_stage0_gpu_source_manifest | to_json(sort_keys=true) }}\n"
+    dest: /etc/chutes-gpu/source-manifest.json
+    owner: root
+    group: root
+    mode: '0644'
+  vars:
+    owner_vm_stage0_gpu_source_manifest: >-
+      {{ {
+           'schema': 'chutes.gpu-source-manifest',
+           'source_identity': owner_vm_stage0_gpu_platform_version,
+           'build_inputs_sha256': lookup('ansible.builtin.file', cpu_build_inputs_lock_path, rstrip=False) | hash('sha256'),
+           'launch_public_key_id': chutes_vm_launch_key_id,
+           'launch_public_key_epoch': (chutes_vm_launch_key_epoch | default(1)) | int,
+         } }}
+
+- name: Render the measured GPU record
+  ansible.builtin.script:
+    cmd: >-
+      {{ playbook_dir }}/../../../guest-tools/scripts/gpu-artifact-source.py
+      --profiles /etc/chutes-gpu/gpu-platform-launch-profiles.json
+      --source-manifest /etc/chutes-gpu/source-manifest.json
+      --build-inputs /etc/chutes-gpu/build-inputs.json
+      --source-identity {{ owner_vm_stage0_gpu_platform_version }}
+      --nvidia-driver-version {{ owner_vm_stage0_gpu_driver_version }}
+      --nvidia-container-toolkit-version {{ owner_vm_stage0_gpu_toolkit_version }}
+      --debug-console false --serial-journal false
+      --output /etc/chutes-gpu/artifact-source.json
+    executable: /usr/bin/python3
+
+- name: Create stage 0's drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/owner-vm-stage0.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install the driver unit and stage 0's order after it
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "/etc/systemd/system/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - { src: owner-vm-gpu.service, dest: owner-vm-gpu.service }
+    - { src: 20-owner-vm-gpu.conf, dest: owner-vm-stage0.service.d/20-owner-vm-gpu.conf }
+
+- name: Enable the driver unit (without starting it in the builder)
+  ansible.builtin.systemd:
+    name: owner-vm-gpu.service
+    enabled: true
+    daemon_reload: true

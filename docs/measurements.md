@@ -49,9 +49,12 @@ generated. The GPU mode gate, the provenance validators, `vm-artifact-measure.py
 validator's owner-artifact check enforce the same tokens.
 
 Managed CPU images (chute, storage, GCP) also carry `lockdown=integrity module.sig_enforce=1`
-after `ro`. A CPU owner image carries them only with `chutes_owner_kernel_lockdown: true`, and a GPU
-image never does: its DKMS-built NVIDIA modules are not signed by a key the guest kernel trusts. The
-gate (`MANAGED_KERNEL_TOKENS`) requires each token present at most once and in force
+after `ro`. A CPU owner image carries them unless built with `chutes_owner_kernel_lockdown: false`, and
+after them `module_blacklist=vfio,uio,nouveau sysctl.kernel.kexec_load_disabled=1`; the stage-0 image of
+an owner-administered VM carries the first two alone. A managed GPU image carries none of them: its
+DKMS-built NVIDIA modules are not signed by a key the guest kernel trusts. A GPU owner image with the
+switch has all four after `efi=noruntime`, and its boot check (`chutes_vm_guest.gpu`, the measured
+`kernel_lock` in `/etc/chutes-vm/config.json`) accepts exactly that line. The gate (`MANAGED_KERNEL_TOKENS`) requires each token present at most once and in force
 (`/sys/kernel/security/lockdown` selects `integrity` or `confidentiality`, `sig_enforce` reads `Y`),
 and `kernel.kexec_load_disabled` and `kernel.unprivileged_bpf_disabled` to read `1`.
 

@@ -39,15 +39,17 @@ list and refuses one of its `unsupported_profiles` list as uncharacterized.
 - **PCIe-only GPUs** (for example the RTX PRO 6000; mode `none`): confidential
   computing on in the production environment, developer tools off and no
   multi-GPU mode. GPU-only evidence that device-signs Protected PCIe or the
-  multi-GPU (MPT) mode is refused. The active Intel TDX RTX PRO 6000
-  profile (`rtxpro6000se-8gpu-008`) publishes only its two 1-GPU shapes. NVIDIA
+  multi-GPU (MPT) mode is refused. The Intel TDX RTX PRO 6000 profile
+  `rtxpro6000se-8gpu-008` is `inactive`, with no shape. NVIDIA
   supports this part for single-GPU passthrough (SPT) only, and its driver
   reports multi-GPU mode `nvle` for a TD that holds more than one GPU, which this
   posture refuses. The other RTX PRO 6000 profiles (Intel TDX `rtxpro6000-8gpu`,
   SEV-SNP `rtxpro6000-snp-8gpu`) are `inactive`: they list 1–8 candidate GPUs and
   have no measured shape.
-- **HGX H200 8-GPU baseboards** (mode `protected-pcie`; the `h200-8gpu` profile is
-  `inactive` in the committed contract): Protected PCIe runs with `CC State: OFF` and
+- **HGX H200 8-GPU baseboards** (mode `protected-pcie`; `h200-8gpu` is active in
+  the committed contract, one 8-GPU shape that also passes the four NVSwitches;
+  `h200-8gpu-spt` is active too, with one GPU per VM and mode `none`):
+  Protected PCIe runs with `CC State: OFF` and
   is still a protected mode, but it is supported only with attested NVSwitches and a
   verified topology: the TD collects the evidence of every GPU and every NVSwitch
   under one nonce, NVIDIA's Remote Attestation Service verifies both, every GPU and
@@ -107,5 +109,12 @@ above describes Intel TDX GPU VMs; an SEV-SNP GPU VM differs in these ways:
 ## HGX sub-baseboard placements
 
 The committed contract also lists HGX sub-baseboard profiles (single-GPU `spt` tiles of H200, B200
-and B300, and Blackwell `partitioned` 2-, 4- and 8-GPU partitions). All are `inactive`: the host
-launcher refuses a launch on them.
+and B300, and Blackwell `partitioned` 2-, 4- and 8-GPU partitions). The H200 `spt` tile
+`h200-8gpu-spt` is active in the committed contract: one GPU per TD (mode `none`, CC on), one 1-GPU
+shape per host NUMA node, with the NVSwitches left on the host with Protected PCIe off. All the
+others are `inactive`: the host launcher refuses a launch on them.
+
+One H200 host image serves both active profiles, `h200-8gpu` and `h200-8gpu-spt`. Its build profile
+lists them, and the signed L0 document that a host boots names the one in use, so a host changes
+between eight GPUs in one TD and one GPU per TD with a new signed document and a reboot. Its saved
+configuration stays the same.

@@ -758,6 +758,9 @@ async def _run() -> None:
                 await runner.sweep_delegations()
                 await runner.retire_interrupted_placement()
                 await _prepare_workload_ingress(config, runner)
+                # Prod registers a prod-compat TD before it schedules any chute, so its external
+                # surface serves from boot (a no-op unless the signed claims grant prod-compat).
+                await runner.start_prod_compat()
 
             # Raced against the running tasks so a host-stalled step cannot hide a fence that fired.
             await _before_fence(_prepare_runner(), list(tasks))

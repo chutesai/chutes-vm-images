@@ -2,6 +2,8 @@
 
 Layout under data_dir (e.g. /var/lib/chutefs):
     models/                         HF cache (hub/models--<repo>/snapshots/<rev>/...) for distribution
+    models/.chutefs-model-images/<manifest_sha256>/{image.erofs,image.verity,entry.json}
+                                    opaque dm-verity model images (never trusted for content)
     objects/<volume_id>/<object_id> object ciphertext (node-sealed CFS6 or client-sealed CFS7)
 
 LUKS (volume_setup.py) protects the state stored here; object payloads are also sealed (format 4
@@ -18,6 +20,7 @@ import json
 import os
 import re
 import shutil
+import uuid
 import stat
 import time
 from pathlib import Path
@@ -39,6 +42,38 @@ def chutefs_id(value: object) -> str:
 
 _AT_FDCWD = -100
 _RENAME_EXCHANGE = 2
+
+MODEL_IMAGES_DIRNAME = ".chutefs-model-images"
+MODEL_IMAGE_STAGING = ".staging"
+MODEL_IMAGE_ENTRY = "entry.json"
+MODEL_IMAGE_ENTRY_SCHEMA = "chutefs-model-image-entry-v1"
+MODEL_IMAGE_PARTS = {"image": "image.erofs", "tree": "image.verity"}
+# Protection keys for model images share the model cache's protected set with repository ids.
+MODEL_IMAGE_PROTECT_PREFIX = "model-image:"
+MODEL_IMAGE_BLOCK_BYTES = 4096
+_MANIFEST_RE = re.compile(r"[0-9a-f]{64}")
+_REVISION_RE = re.compile(r"[0-9a-f]{40}")
+
+
+class ModelImageChanged(Exception):
+    """The held image is not the one the reader opened: another upload replaced it."""
+
+
+def model_image_tree_bytes(image_bytes: int) -> int:
+    """The exact size of a whole image's superblock-less SHA-256 dm-verity hash tree (4096-byte
+    blocks); ValueError unless the image is a whole number of at least two blocks. A sanity bound
+    only: the agent checks every image itself."""
+    if (
+        type(image_bytes) is not int
+        or image_bytes % MODEL_IMAGE_BLOCK_BYTES
+        or image_bytes < 2 * MODEL_IMAGE_BLOCK_BYTES
+    ):
+        raise ValueError("a model image is a whole number of at least two 4096-byte blocks")
+    blocks, total = image_bytes // MODEL_IMAGE_BLOCK_BYTES, 0
+    while blocks > 1:
+        blocks = -(-blocks // (MODEL_IMAGE_BLOCK_BYTES // 32))
+        total += blocks
+    return total * MODEL_IMAGE_BLOCK_BYTES
 
 
 def _rename_exchange(left: Path, right: Path) -> None:
@@ -212,6 +247,9 @@ class ContentStore:
     def disk_free_bytes(self) -> int:
         return int(shutil.disk_usage(self.data_dir).free)
 
+    def disk_total_bytes(self) -> int:
+        return int(shutil.disk_usage(self.data_dir).total)
+
     # --- models ----------------------------------------------------------------------------------
 
     def model_repo_dir(self, repo_id: str) -> Path:
@@ -276,8 +314,40 @@ class ContentStore:
             self._fsync_directory(staging_root)
 
     def cleanup_model_staging(self, max_age_seconds: int = 24 * 3600) -> int:
-        """Remove crash-left unpublished model attempts without following symlinks."""
+        """Remove crash-left unpublished model attempts and model image uploads without following
+        symlinks."""
         self.assert_storage_owner()
+        return self._cleanup_model_attempts(max_age_seconds) + self.cleanup_model_image_staging(
+            max_age_seconds
+        )
+
+    def cleanup_model_image_staging(self, max_age_seconds: int = 24 * 3600) -> int:
+        """Remove crash-left model image uploads (never a published entry)."""
+        self.assert_storage_owner()
+        staging_root = self.model_images_root() / MODEL_IMAGE_STAGING
+        if staging_root.is_symlink():
+            staging_root.unlink()
+            return 1
+        if not staging_root.is_dir():
+            return 0
+        cutoff = time.time() - max(0, max_age_seconds)
+        removed = 0
+        for attempt in list(staging_root.iterdir()):
+            try:
+                if attempt.lstat().st_mtime > cutoff:
+                    continue
+                if attempt.is_symlink() or not attempt.is_dir():
+                    attempt.unlink()
+                else:
+                    shutil.rmtree(attempt)
+                removed += 1
+            except FileNotFoundError:
+                continue
+        if removed:
+            self._fsync_directory(staging_root)
+        return removed
+
+    def _cleanup_model_attempts(self, max_age_seconds: int) -> int:
         staging_root = Path(self.models_dir).resolve() / ".chutefs-model-staging"
         if staging_root.is_symlink():
             staging_root.unlink()
@@ -509,7 +579,9 @@ class ContentStore:
         object_headroom_bytes: int,
         exclude_repo_ids: Optional[Set[str]] = None,
     ) -> List[str]:
-        """Evict least-recently-used model repos only; object generations are never candidates."""
+        """Evict least-recently-used model repos and model images only (an image is excluded by
+        ``MODEL_IMAGE_PROTECT_PREFIX`` + its manifest digest); object generations are never
+        candidates."""
         self.assert_storage_owner()
         entries = []
         seen = set()
@@ -546,7 +618,16 @@ class ContentStore:
                     )
                 except OSError:
                     continue
-        total = sum(entry[2] for entry in entries)
+        for lru_time, directory, image_bytes, manifest in self._model_image_candidates():
+            entries.append(
+                (
+                    lru_time,
+                    directory,
+                    image_bytes,
+                    MODEL_IMAGE_PROTECT_PREFIX + manifest in (exclude_repo_ids or set()),
+                )
+            )
+        total = sum(entry[2] for entry in entries) + self._model_image_staging_bytes()
         evicted: List[str] = []
         for _lru_time, repo_dir, repo_bytes, excluded in sorted(
             entries, key=lambda entry: (entry[0], str(entry[1]))
@@ -565,6 +646,12 @@ class ContentStore:
             except OSError:
                 continue
         return evicted
+
+    def _model_image_staging_bytes(self) -> int:
+        staging = self.model_images_root() / MODEL_IMAGE_STAGING
+        if not staging.is_dir() or staging.is_symlink():
+            return 0
+        return self._tree_physical_bytes(staging)
 
     def model_repo_physical_bytes(self, repo_id: str) -> int:
         """Return physical bytes owned by one repo across either supported cache layout."""
@@ -585,8 +672,8 @@ class ContentStore:
         return total
 
     def model_cache_bytes(self) -> int:
-        """Return physical regular-file bytes in the public model cache."""
-        total = 0
+        """Return physical regular-file bytes in the public model cache and the model images."""
+        total = self.model_images_bytes()
         seen = set()
         for root in (Path(self.models_dir), Path(self.models_dir) / "hub"):
             if not root.exists():
@@ -605,6 +692,167 @@ class ContentStore:
                 except OSError:
                     continue
         return total
+
+    # --- model images ----------------------------------------------------------------------------
+
+    def model_images_root(self) -> Path:
+        return Path(self.models_dir).resolve() / MODEL_IMAGES_DIRNAME
+
+    def model_image_dir(self, manifest_sha256: str) -> Path:
+        if not isinstance(manifest_sha256, str) or not _MANIFEST_RE.fullmatch(manifest_sha256):
+            raise ValueError("a model image is named by a 64-hex manifest digest")
+        root = self.model_images_root()
+        if root.is_symlink():
+            raise ValueError("the model image root must be a real directory")
+        return root / manifest_sha256
+
+    def model_image_entry(self, manifest_sha256: str) -> Optional[dict]:
+        """The held entry for ``manifest_sha256`` (root hash, sizes, repository and commit), or
+        None when absent or inconsistent with its files."""
+        directory = self.model_image_dir(manifest_sha256)
+        try:
+            if directory.is_symlink() or not directory.is_dir():
+                return None
+            entry = json.loads((directory / MODEL_IMAGE_ENTRY).read_text())
+        except (OSError, ValueError):
+            return None
+        try:
+            if (
+                not isinstance(entry, dict)
+                or entry.get("schema") != MODEL_IMAGE_ENTRY_SCHEMA
+                or entry.get("manifest_sha256") != manifest_sha256
+                or not isinstance(entry.get("root_hash"), str)
+                or not _MANIFEST_RE.fullmatch(entry["root_hash"])
+                or entry.get("tree_bytes") != model_image_tree_bytes(entry.get("image_bytes"))
+            ):
+                return None
+            for part, size in (("image", entry["image_bytes"]), ("tree", entry["tree_bytes"])):
+                path = directory / MODEL_IMAGE_PARTS[part]
+                metadata = path.lstat()
+                if not stat.S_ISREG(metadata.st_mode) or metadata.st_size != size:
+                    return None
+        except (OSError, ValueError):
+            return None
+        return entry
+
+    def open_model_image_part(self, manifest_sha256: str, part: str, root_hash: str):
+        """The open file of one part of the entry whose root hash is ``root_hash``; None when nothing
+        is held. ``ModelImageChanged`` when the held entry has another root hash. An upload replaces
+        an entry's directory as a whole, so the root hash and the part are read through one open
+        directory."""
+        if part not in MODEL_IMAGE_PARTS or self.model_image_entry(manifest_sha256) is None:
+            return None
+        directory = os.open(
+            self.model_image_dir(manifest_sha256),
+            os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+        )
+        try:
+            flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC
+            with open(os.open(MODEL_IMAGE_ENTRY, flags, dir_fd=directory), "rb") as handle:
+                held = json.loads(handle.read())
+            if held.get("root_hash") != root_hash:
+                raise ModelImageChanged(manifest_sha256)
+            return open(os.open(MODEL_IMAGE_PARTS[part], flags, dir_fd=directory), "rb")
+        except (FileNotFoundError, ValueError):
+            # Replaced or dropped between the two reads.
+            raise ModelImageChanged(manifest_sha256) from None
+        finally:
+            os.close(directory)
+
+    def model_image_staging(self) -> Path:
+        """A fresh directory for one upload, beside the entries (same filesystem)."""
+        self.assert_storage_owner()
+        staging_root = self.model_images_root() / MODEL_IMAGE_STAGING
+        self.ensure_directory_durable(staging_root)
+        if staging_root.is_symlink():
+            raise ValueError("the model image staging root must be a real directory")
+        staged = staging_root / uuid.uuid4().hex
+        staged.mkdir(mode=0o700)
+        return staged
+
+    def discard_model_image_staging(self, staged: Path) -> None:
+        staging_root = self.model_images_root() / MODEL_IMAGE_STAGING
+        candidate = Path(os.path.abspath(staged))
+        if candidate.parent != staging_root:
+            raise ValueError("refusing to remove a non-staging model image path")
+        shutil.rmtree(candidate, ignore_errors=True)
+
+    def publish_model_image(self, manifest_sha256: str, staged: Path, entry: dict) -> None:
+        """Write ``entry`` beside the staged parts and publish them as the image's entry, replacing
+        any entry it had."""
+        self.assert_storage_owner()
+        directory = self.model_image_dir(manifest_sha256)
+        staged = Path(os.path.abspath(staged))
+        if staged.parent != self.model_images_root() / MODEL_IMAGE_STAGING:
+            raise ValueError("the staged model image is outside its staging root")
+        document = {**entry, "schema": MODEL_IMAGE_ENTRY_SCHEMA, "manifest_sha256": manifest_sha256}
+        with open(staged / MODEL_IMAGE_ENTRY, "x", encoding="ascii") as handle:
+            json.dump(document, handle, sort_keys=True, separators=(",", ":"))
+            handle.flush()
+            os.fsync(handle.fileno())
+        for name in MODEL_IMAGE_PARTS.values():
+            with open(staged / name, "rb") as handle:
+                os.fsync(handle.fileno())
+        if self.model_image_entry_raw_exists(manifest_sha256):
+            _rename_exchange(staged, directory)
+            shutil.rmtree(staged)
+        else:
+            os.rename(staged, directory)
+        self._fsync_directory(directory.parent)
+        self._fsync_directory(staged.parent)
+
+    def model_image_entry_raw_exists(self, manifest_sha256: str) -> bool:
+        return os.path.lexists(self.model_image_dir(manifest_sha256))
+
+    def remove_model_image(self, manifest_sha256: str, root_hash: Optional[str] = None) -> bool:
+        """Remove the held image; one with another root hash than ``root_hash``, if given, stays."""
+        self.assert_storage_owner()
+        directory = self.model_image_dir(manifest_sha256)
+        if not os.path.lexists(directory):
+            return False
+        held = self.model_image_entry(manifest_sha256) if root_hash is not None else None
+        if held is not None and held["root_hash"] != root_hash:
+            return False
+        if directory.is_symlink() or not directory.is_dir():
+            directory.unlink()
+        else:
+            shutil.rmtree(directory)
+        self._fsync_directory(directory.parent)
+        return True
+
+    def touch_model_image(self, manifest_sha256: str) -> None:
+        """Update the image's LRU marker after an open or a served read."""
+        directory = self.model_image_dir(manifest_sha256)
+        try:
+            os.utime(directory / MODEL_IMAGE_ENTRY, None, follow_symlinks=False)
+        except OSError:
+            pass
+
+    def _model_image_candidates(self) -> List[Tuple[float, Path, int, str]]:
+        """(LRU time, directory, bytes, manifest) of every held image entry."""
+        root = self.model_images_root()
+        found = []
+        if not root.is_dir() or root.is_symlink():
+            return found
+        for directory in root.iterdir():
+            if not _MANIFEST_RE.fullmatch(directory.name):
+                continue
+            try:
+                if directory.is_symlink() or not directory.is_dir():
+                    continue
+                marker = directory / MODEL_IMAGE_ENTRY
+                lru_time = marker.lstat().st_mtime if marker.exists() else directory.lstat().st_mtime
+                found.append((lru_time, directory, self._tree_physical_bytes(directory), directory.name))
+            except OSError:
+                continue
+        return found
+
+    def model_images_bytes(self) -> int:
+        """Physical bytes of the held images and their staging."""
+        root = self.model_images_root()
+        if not root.is_dir() or root.is_symlink():
+            return 0
+        return self._tree_physical_bytes(root)
 
     # --- objects ---------------------------------------------------------------------------------
 

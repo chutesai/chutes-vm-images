@@ -36,9 +36,51 @@ Q_GETQUOTA = 0x800007
 IMAGE_COPY_DIRECTORY_NAME = "tmp"
 IMAGE_COPY_DIRECTORY_MODE = 0o711
 
+# The guest's NUMA nodes: node<N>/cpulist, the CPUs of node N.
+NUMA_NODES = Path("/sys/devices/system/node")
+
 # A whole-guest job uses every vCPU, so the workload tree's CPU weight drops below the default 100
 # and the agent, attestation service and ingress gates outrank it. Reserved placements leave it unset.
 WHOLE_GUEST_WORKLOAD_CPU_WEIGHT = "10"
+
+
+def _cpu_list(text):
+    """The CPUs of a kernel list format string such as ``0-59,120``."""
+    cpus = []
+    for part in text.strip().split(","):
+        if part:
+            first, _, last = part.partition("-")
+            cpus += range(int(first), int(last or first) + 1)
+    return cpus
+
+
+def _format_cpus(cpus):
+    """The kernel's list format of ``cpus``, as ``cpuset.cpus`` reads back."""
+    ranges = []
+    for cpu in sorted(cpus):
+        if ranges and cpu == ranges[-1][1] + 1:
+            ranges[-1][1] = cpu
+        else:
+            ranges.append([cpu, cpu])
+    return ",".join(str(a) if a == b else f"{a}-{b}" for a, b in ranges)
+
+
+def workload_cpus(count, *, numa_nodes=NUMA_NODES):
+    """The ``cpuset.cpus`` of a workload with ``count`` CPUs: never CPU 0, which stays with the
+    control services, and an equal share of every NUMA node. The GPUs of a multi-GPU guest hang off
+    several nodes, and each one's transfers and NCCL threads run on the CPUs of its own node. A
+    guest with one node gets CPUs 1 to ``count``."""
+    nodes = []
+    for path in sorted(Path(numa_nodes).glob("node[0-9]*/cpulist"), key=lambda p: int(p.parent.name[4:])):
+        nodes.append([cpu for cpu in _cpu_list(path.read_text()) if cpu != 0])
+    chosen = []
+    while len(chosen) < count and any(nodes):
+        for node in nodes:
+            if node and len(chosen) < count:
+                chosen.append(node.pop(0))
+    if len(chosen) < count:
+        chosen = range(1, count + 1)
+    return _format_cpus(chosen)
 
 
 def image_copy_directory(scratch):
@@ -167,7 +209,8 @@ def native_runtime_state_root(*, create=False):
 
 
 class RuntimeResources:
-    def __init__(self, launch, scratch, *, quota=None, cgroup_root="/sys/fs/cgroup", state_base=None):
+    def __init__(self, launch, scratch, *, quota=None, cgroup_root="/sys/fs/cgroup", state_base=None,
+                 numa_nodes=NUMA_NODES):
         self.policy = validate_runtime_policy(launch.get("runtime_policy"), launch.get("runtime_policy_sha256"))
         self.identity = {key: launch[key] for key in (
             "server_id", "config_id", "enrollment_generation", "placement_generation", "operation_id")}
@@ -204,9 +247,8 @@ class RuntimeResources:
                 "pids.max": str(self.policy["runtime"]["pids_limit"])}
             self.tree_controls = {"cpu.weight": WHOLE_GUEST_WORKLOAD_CPU_WEIGHT}
         else:
-            last_cpu = (a["cpu_millis"] + 999) // 1000
             self.controls = {"cpu.max": f"{a['cpu_millis'] * 100} 100000",
-                "cpuset.cpus": "1" if last_cpu == 1 else f"1-{last_cpu}",
+                "cpuset.cpus": workload_cpus((a["cpu_millis"] + 999) // 1000, numa_nodes=numa_nodes),
                 "memory.max": str(a["memory_bytes"]), "memory.swap.max": "0", "memory.oom.group": "1",
                 "pids.max": str(self.policy["runtime"]["pids_limit"])}
             self.tree_controls = {}
@@ -287,6 +329,18 @@ class RuntimeResources:
     def _sshd_privsep(self):
         """An empty directory owned by the container's root, bound read-only at /run/sshd."""
         return self.root / "sshd-privsep"
+
+    def model_scratch(self):
+        """The agent-only directory (0700, never bound into the container) that holds the
+        placement's model images, their trees and fill downloads, charged to the signed cache
+        budget's project quota."""
+        directory = self.root / "models"
+        directory.mkdir(mode=0o700, exist_ok=True)
+        if directory.is_symlink() or not directory.is_dir():
+            raise RuntimeError("Model scratch is not a directory")
+        os.chmod(directory, 0o700)
+        self.quota.assign(directory, self.projects["cache"])
+        return directory
 
     def container_args(self):
         p = self.policy

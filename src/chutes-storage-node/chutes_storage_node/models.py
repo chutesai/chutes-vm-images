@@ -23,7 +23,7 @@ from uuid import uuid4
 import aiohttp
 from loguru import logger
 
-from chutes_storage_node import integrity
+from chutes_storage_node import integrity, model_reads
 from chutes_storage_node.config import StorageNodeConfig
 from chutes_storage_node.hf_download import snapshot_download_with_retry
 from chutes_storage_node.peer_auth import peer_client_ssl_context
@@ -201,10 +201,16 @@ async def _fetch_from_peer(
                         f"manifest lacks a content hash or exact size for {path}"
                     )
                 params = {"repo_id": repo_id, "revision": revision, "path": path}
+                request_options = {}
+                if getattr(config, "model_read_grants", False) is True:
+                    request_options["headers"] = await await_storage_worker(
+                        _peer_read_headers, config, peer, repo_id, revision, path
+                    )
                 async with session.get(
                     f"{base_url}/storage/model/file",
                     params=params,
                     timeout=aiohttp.ClientTimeout(total=3600),
+                    **request_options,
                 ) as resp:
                     if resp.status != 200:
                         logger.warning(
@@ -264,6 +270,22 @@ async def _fetch_from_peer(
         await _discard_staging(store, snapshot_dir)
         return False
     return await _verify_local(config, repo_id, revision)
+
+
+def _peer_read_headers(
+    config: StorageNodeConfig, peer: Dict, repo_id: str, revision: str, path: str
+) -> Dict[str, str]:
+    """CHUTEFS_MODEL_READ_GRANTS: sign this peer-first read with the attested TLS key, for the
+    serving peer to verify against the certificate the validator vouches for."""
+    return model_reads.peer_read_headers(
+        key_path=config.key_path,
+        requester_server_id=config.server_id,
+        target_server_id=peer["server_id"],
+        target_spki_sha256=str(peer["cert_pubkey_hash"]).lower(),
+        repo_id=repo_id,
+        revision=revision,
+        path=path,
+    )
 
 
 def _fsync_directory(path: Path) -> None:

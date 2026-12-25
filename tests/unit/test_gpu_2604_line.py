@@ -286,14 +286,14 @@ def test_dkms_and_libxnvctrl0_are_pinned_verified_and_never_installed_unversione
         for item in defaults["gpu_required_driver_support_packages"]
     }
     assert support["dkms"] == "1:3.4.3-1ubuntu1"
-    assert support["libxnvctrl0"] == "595.71.05-1ubuntu1"
+    assert support["libxnvctrl0"] == "595.112.13-1ubuntu1"
     variables = _convergence()["vars"]
     filenames = {
         item["name"]: item["filename"]
         for item in variables["nvidia_support_locked_packages"]
     }
     assert filenames["dkms"] == "dkms_3.4.3-1ubuntu1_all.deb"
-    assert filenames["libxnvctrl0"] == "libxnvctrl0_595.71.05-1ubuntu1_amd64.deb"
+    assert filenames["libxnvctrl0"] == "libxnvctrl0_595.112.13-1ubuntu1_amd64.deb"
     # The prerequisite task installs only the kernel headers from the snapshot; no task of the role
     # names dkms or libxnvctrl0 in an apt package list.
     prerequisites = _task(

@@ -172,6 +172,8 @@ def _fresh_stub_sdk(tmp_path, monkeypatch):
     NSCQHandler.observed = []
     # The NSCQ lock file lives in the test's own directory, never /run/lock.
     monkeypatch.setattr(nvswitch_state, "NSCQ_LOCK_PATH", tmp_path / "nscq.lock")
+    # So does the guest-wide evidence lock.
+    monkeypatch.setattr(nvswitch_state, "EVIDENCE_LOCK_PATH", tmp_path / "evidence.lock")
     yield
 
 

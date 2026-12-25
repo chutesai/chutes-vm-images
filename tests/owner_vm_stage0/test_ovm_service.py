@@ -256,11 +256,28 @@ async def test_a_first_claim_from_the_seed_end_to_end(make, owner):
     assert h.volume.ops == [
         "inspect"
     ]  # nothing opened, formatted or mounted before the keys
+    assert h.stage0.disk is None
+    seen, format_ = [], h.volume.format
+
+    async def format_disk(key, progress):
+        seen.append(h.stage0.disk)
+        for percent in (1, 10, 11):
+            progress(percent)
+        seen.append(h.stage0.phase)
+        await format_(key)
+
+    h.volume.format = format_disk
 
     response = await h.keys(claim_message)
     assert response.status_code == 200
     status = await h.status()
     assert status["stage"] == "ready_for_commit"
+    # The validator hears both states of the disk, the owner's client every tenth percent.
+    assert seen == [
+        "preparing",
+        "formatting the volume (integrity tags over the whole disk): 10 %",
+    ]
+    assert h.stage0.disk == "ready"
     assert len(h.register.extended) == 1  # keys never extend
     # The open-to-record order: format, open on the copy, owner-root, the record (1) before the seed
     # is copied.
@@ -496,7 +513,7 @@ async def test_an_unreadable_record_after_the_format_is_not_volume_foreign(
     volume = FakeVolume("blank")
     formatted = volume.format
 
-    async def format_then_unreadable(key):
+    async def format_then_unreadable(key, _progress):
         await formatted(key)
         volume.record = error
 

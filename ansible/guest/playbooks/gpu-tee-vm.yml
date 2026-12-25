@@ -564,6 +564,7 @@
         name: chutes-ingress-policy
       vars:
         chutes_provision_workload_only: true
+        chutes_ingress_prod_compat: true
 
 - name: Install workload-only GPU owner access
   hosts: vm

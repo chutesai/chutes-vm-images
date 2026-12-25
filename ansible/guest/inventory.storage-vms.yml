@@ -35,6 +35,8 @@ all:
 
     # --- ChuteFS storage TD ---
     storage_node: true
+    # A model is served only to a holder of this node's grant or to another storage node.
+    chutefs_model_read_grants: true
 
     guest_ssh_keys: []
 

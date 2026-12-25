@@ -631,8 +631,12 @@ def format_argv(
     label: Optional[str] = None,
     key_file: str = "-",
     batch_mode: bool = True,
+    wipe: bool = True,
 ) -> list:
     """The only ``cryptsetup luksFormat`` a consumer may build.
+
+    ``wipe=False`` is for a caller that writes every sector itself right after it (the tag wipe with
+    more than one writer).
 
     Every algorithm and geometry flag comes from the policy; the integrity flags are emitted
     only under an integrity policy. ``label`` defaults to ``policy.label`` (no flag when the
@@ -680,7 +684,7 @@ def format_argv(
         argv.extend(["--offset", str(policy.data_offset // SECTOR_BYTES)])
     if policy.integrity is not None:
         argv.extend(["--integrity", _INTEGRITY_WIRE_NAMES[policy.integrity]])
-        if not policy.integrity_wipe:
+        if not (policy.integrity_wipe and wipe):
             argv.append("--integrity-no-wipe")
     argv.extend(["--key-file", key_file])
     if batch_mode:
@@ -705,8 +709,10 @@ def open_argv(
     key_file: str = "-",
     readonly: bool = False,
     batch_mode: bool = False,
+    journal: bool = True,
 ) -> list:
-    """The only ``cryptsetup open`` a consumer may build: typed, detached header, no host parse."""
+    """The only ``cryptsetup open`` a consumer may build: typed, detached header, no host parse.
+    ``journal=False`` is for the tag wipe of a volume that holds nothing yet, as in cryptsetup's own."""
     argv = [
         "cryptsetup",
         "open",
@@ -725,9 +731,9 @@ def open_argv(
     if (
         policy is not None
         and policy.integrity is not None
-        and not policy.integrity_journal
+        and not (policy.integrity_journal and journal)
     ):
-        # An activation flag, emitted only for a no-journal (per-boot) integrity policy.
+        # An activation flag, emitted for a no-journal (per-boot) integrity policy and for a tag wipe.
         argv.append("--integrity-no-journal")
     argv.extend([device, mapper])
     return argv

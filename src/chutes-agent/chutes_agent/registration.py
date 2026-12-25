@@ -524,8 +524,15 @@ async def _gpu_evidence(
 ) -> list[Dict[str, Any]]:
     from chutes_guest_services.providers.nvtrust import NvEvidenceProvider
 
-    with NvEvidenceProvider() as provider:
-        raw = await provider.get_evidence(server_id, nonce, gpu_uuids)
+    from chutes_agent.prod_compat import (
+        AGENT_EVIDENCE_QUEUE_TIMEOUT_SECONDS,
+        shared_evidence_gate,
+    )
+
+    # The agent's one evidence slot, shared with the prod-compat surfaces.
+    async with shared_evidence_gate().slot(AGENT_EVIDENCE_QUEUE_TIMEOUT_SECONDS):
+        with NvEvidenceProvider() as provider:
+            raw = await provider.get_evidence(server_id, nonce, gpu_uuids)
     value = json.loads(raw)
     if not isinstance(value, list) or len(value) != len(gpu_uuids):
         raise RuntimeError("NVTrust evidence does not cover the exact GPU UUID set")
@@ -546,14 +553,20 @@ async def _gpu_fabric_evidence(
 
     from chutes_guest_services.providers.nvtrust import NvEvidenceProvider, fabric_evidence_items
 
-    with NvEvidenceProvider() as provider:
-        raw = await provider.get_evidence(
-            server_id,
-            nonce,
-            gpu_uuids,
-            multi_gpu_mode="protected-pcie",
-            nvswitch_count=nvswitch_count,
-        )
+    from chutes_agent.prod_compat import (
+        AGENT_EVIDENCE_QUEUE_TIMEOUT_SECONDS,
+        shared_evidence_gate,
+    )
+
+    async with shared_evidence_gate().slot(AGENT_EVIDENCE_QUEUE_TIMEOUT_SECONDS):
+        with NvEvidenceProvider() as provider:
+            raw = await provider.get_evidence(
+                server_id,
+                nonce,
+                gpu_uuids,
+                multi_gpu_mode="protected-pcie",
+                nvswitch_count=nvswitch_count,
+            )
     gpus, switches = fabric_evidence_items(raw, "protected-pcie")
     if len(gpus) != len(gpu_uuids) or len(switches) != nvswitch_count:
         raise RuntimeError(

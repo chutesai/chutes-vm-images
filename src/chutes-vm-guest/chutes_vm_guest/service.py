@@ -17,6 +17,7 @@ from pathlib import Path
 import httpcore
 import httpx
 import uvicorn
+from chutes_vm_guest import INTEGRATION_VERSION
 from chutes_vm_guest.boot import read_regular, run_boot_gate, startup_status
 from chutes_vm_guest.gpu import is_gpu_owner, placement_binding, placement_id, tee_type
 from chutes_vm_guest.listener import ListenerEventLoop, config_options
@@ -36,13 +37,16 @@ FAILURE_REPORT_TIMEOUT_SECONDS = 5
 # tags) the guest heartbeats at this interval so the Chutes validator's 90 s deadline holds.
 PREPARE_HEARTBEAT_SECONDS = 30
 HEARTBEAT_SECONDS = 30
-# The Chutes validator's heartbeat deadline, 3 x its 30 s heartbeat interval after registration,
-# ready and every accepted heartbeat. Past it the Chutes validator marks the VM lost and stops it.
+# The Chutes validator's heartbeat deadline after registration, ready and every accepted heartbeat:
+# 3 x its 30 s heartbeat interval, or the ``heartbeat_deadline_s`` its replies name, at most
+# HEARTBEAT_DEADLINE_MAX_SECONDS. Past it the Chutes validator marks the VM lost and stops it, and
+# the guest powers off.
 HEARTBEAT_DEADLINE_SECONDS = 90
-# A heartbeat that fails for local resource exhaustion is retried after 1, 2, 4, 8, 16, 30, 30
-# ... seconds while the Chutes validator's heartbeat deadline has not passed.
-RESOURCE_RETRY_FIRST_SECONDS = 1
-RESOURCE_RETRY_MAX_SECONDS = 30
+HEARTBEAT_DEADLINE_MAX_SECONDS = 900
+# A heartbeat that fails for local resource exhaustion, or because the Chutes validator does not
+# answer, is retried after 1, 2, 4, 8, 16, 30, 30 ... seconds until that deadline.
+HEARTBEAT_RETRY_FIRST_SECONDS = 1
+HEARTBEAT_RETRY_MAX_SECONDS = 30
 # Local exhaustion an unauthenticated peer can cause by holding connections: the process's or the
 # system's descriptors, socket buffers, kernel memory.
 RESOURCE_ERRNOS = frozenset({errno.EMFILE, errno.ENFILE, errno.ENOBUFS, errno.ENOMEM})
@@ -104,8 +108,27 @@ def _caused_by_exhaustion(exc, path):
     )
 
 
+def is_validator_unavailable(exc):
+    """Whether ``exc`` says the Chutes validator did not answer, rather than what it answered: no
+    complete response (``httpx.TransportError``), a server error, or 429 (too many requests). Every
+    other status is its answer."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return exc.response.status_code >= 500 or exc.response.status_code == 429
+    return isinstance(exc, httpx.TransportError)
+
+
+def heartbeat_deadline_seconds(reply):
+    """The heartbeat deadline an accepted ready or heartbeat names, within the guest's own bounds."""
+    seconds = reply.get("heartbeat_deadline_s")
+    if type(seconds) is not int:
+        return HEARTBEAT_DEADLINE_SECONDS
+    return min(
+        max(seconds, HEARTBEAT_DEADLINE_SECONDS), HEARTBEAT_DEADLINE_MAX_SECONDS
+    )
+
+
 class _MountsUnhealthy(Exception):
-    """The steady-state mount check's negative verdict, raised out of the resource-error retry
+    """The steady-state mount check's negative verdict, raised out of the heartbeat retry
     so that the stop and the failure heartbeat that follow it are never retried."""
 
 
@@ -234,7 +257,7 @@ class VmService:
         self.config = None
         self.registration = None
         # A lower bound on the validator's heartbeat deadline (monotonic); 0 until registration, so
-        # no resource error is retried before.
+        # nothing is retried before.
         self.heartbeat_deadline = 0.0
 
     async def register(self):
@@ -568,19 +591,20 @@ class VmService:
         reply = await self.api(
             f'/vm/guest/{self.claims["vm_workload_id"]}/heartbeat', payload
         )
-        self.heartbeat_deadline = sent + HEARTBEAT_DEADLINE_SECONDS
+        self.heartbeat_deadline = sent + heartbeat_deadline_seconds(reply)
         return reply
 
-    async def retry_resource_errors(self, attempt):
+    async def retry_until_deadline(self, attempt):
         """Run ``attempt`` and retry it with backoff while it fails only for local resource
-        exhaustion (``is_resource_error``), until the guest's bound on the validator's heartbeat
+        exhaustion (``is_resource_error``) or an unanswering validator
+        (``is_validator_unavailable``), until the guest's bound on the validator's heartbeat
         deadline.
 
-        No retry starts or returns after the deadline; the last resource error is then raised. Any
+        No retry starts or returns after the deadline; the last such error is then raised. Any
         other failure is raised at once, so the service ends and its unit powers the VM off. The
         validator's own deadline stays the authority.
         """
-        delay = RESOURCE_RETRY_FIRST_SECONDS
+        delay = HEARTBEAT_RETRY_FIRST_SECONDS
         bound = None
         while True:
             try:
@@ -589,13 +613,13 @@ class VmService:
             except Exception as exc:
                 if bound is not None and bound.expired():
                     break
-                if not is_resource_error(exc):
+                if not (is_resource_error(exc) or is_validator_unavailable(exc)):
                     raise
                 error = exc
             remaining = self.heartbeat_deadline - time.monotonic()
             if remaining > 0:
                 await asyncio.sleep(min(delay, remaining))
-                delay = min(2 * delay, RESOURCE_RETRY_MAX_SECONDS)
+                delay = min(2 * delay, HEARTBEAT_RETRY_MAX_SECONDS)
                 remaining = self.heartbeat_deadline - time.monotonic()
             if remaining <= 0:
                 break
@@ -693,7 +717,7 @@ class VmService:
                 if done:
                     break
                 try:
-                    reply = await self.retry_resource_errors(
+                    reply = await self.retry_until_deadline(
                         lambda: self.attested_heartbeat("activating")
                     )
                     if reply.get("desired_state") != "running":
@@ -728,7 +752,7 @@ class VmService:
                         self.keys_ready.wait(), timeout=min(30, remaining)
                     )
                 except asyncio.TimeoutError:
-                    result = await self.retry_resource_errors(
+                    result = await self.retry_until_deadline(
                         lambda: self.attested_heartbeat("inactive")
                     )
                     if result.get("desired_state") != "running":
@@ -754,20 +778,20 @@ class VmService:
                 {
                     "launch_generation": self.claims["vm_launch_generation"],
                     "mounts": results,
-                    "guest_integration_version": "1.0.0",
+                    "guest_integration_version": INTEGRATION_VERSION,
                 },
             )
             if reply.get("desired_state") != "running":
                 raise RuntimeError("VM launch was withdrawn")
             # An accepted ready sets the validator's heartbeat deadline as a heartbeat does.
-            self.heartbeat_deadline = sent + HEARTBEAT_DEADLINE_SECONDS
+            self.heartbeat_deadline = sent + heartbeat_deadline_seconds(reply)
             await self.start_service("app")
             if self.measured["ssh_enabled"]:
                 await self.start_service("ssh")
         while not self.stopping:
             await asyncio.sleep(HEARTBEAT_SECONDS)
             try:
-                reply = await self.retry_resource_errors(self.running_heartbeat)
+                reply = await self.retry_until_deadline(self.running_heartbeat)
             except _MountsUnhealthy:
                 reply = await self.unhealthy_mounts_heartbeat()
             if reply.get("desired_state") != "running":

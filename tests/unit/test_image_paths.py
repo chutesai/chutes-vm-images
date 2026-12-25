@@ -35,7 +35,7 @@ gate = _gate()
         "src/chutes-sandbox-common",
         "nvevidence/chutes_nvevidence/cli.py",
         "nvevidence/poetry.lock",
-        "guest-tools/build-inputs/cpu-1.22.8.json",
+        "guest-tools/build-inputs/cpu-1.22.9.json",
         "guest-tools/site-trust/ca.crt",
         "guest-tools/sbx-site-trust/sbx-ca.crt",
         "guest-tools/snp-platform-tables.26.04.json",

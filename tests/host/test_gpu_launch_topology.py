@@ -96,10 +96,14 @@ def test_gpu_builder_rejects_unsupported_b300_and_mode_attachment_mismatch():
         )
 
 
-def test_qmp_control_socket_is_live_only_and_does_not_change_measurement_shape():
+def test_qmp_sockets_are_live_only_and_do_not_change_measurement_shape():
     profile = load_gpu_tdx_launch_contract().by_id("b200-8gpu")
     bdfs, nodes, paths, identity = _inputs(profile, "miner")
-    with_qmp = replace(identity, qmp_socket="/run/chutes/tds/tdx-td-gpu-test.qmp")
+    with_qmp = replace(
+        identity,
+        qmp_socket="/run/chutes/tds/tdx-td-gpu-test.qmp",
+        qmp_events_socket="/run/chutes/tds/tdx-td-gpu-test.events.qmp",
+    )
     live = build_live_gpu_qemu_argv(
         qemu_binary="/opt/qemu/qemu-system-x86_64",
         profile=profile,
@@ -109,9 +113,10 @@ def test_qmp_control_socket_is_live_only_and_does_not_change_measurement_shape()
         paths=paths,
         identity=with_qmp,
     )
-    assert live[live.index("-qmp") + 1] == (
-        "unix:/run/chutes/tds/tdx-td-gpu-test.qmp,server=on,wait=off"
-    )
+    assert [value for key, value in zip(live, live[1:]) if key == "-qmp"] == [
+        "unix:/run/chutes/tds/tdx-td-gpu-test.qmp,server=on,wait=off",
+        "unix:/run/chutes/tds/tdx-td-gpu-test.events.qmp,server=on,wait=off",
+    ]
     assert build_measurement_gpu_qemu_shape(
         profile=profile,
         management_mode="miner",

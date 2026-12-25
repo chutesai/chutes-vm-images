@@ -26,6 +26,17 @@
     state: present
     update_cache: true
 
+# Podman only recommends it. The agent creates containers with `--init`, which fails without it.
+- name: Install the process 1 that Podman puts into a container
+  ansible.builtin.apt:
+    name: "catatonit={{ catatonit_package_version }}"
+    state: present
+    install_recommends: false
+
+- name: Check that Podman finds it
+  ansible.builtin.command: /usr/libexec/podman/catatonit --version
+  changed_when: false
+
 # Native workloads use Podman; stop Docker so its daemon installs no competing forwarding policy.
 - name: Retire Docker services in the native workload guest
   ansible.builtin.systemd:

@@ -61,7 +61,8 @@ def application_tree_sha256(directory: Path) -> str:
             elif stat.S_ISREG(info.st_mode):
                 if info.st_nlink != 1 or info.st_mode & 0o7022:
                     raise ValueError(
-                        "Application file is linked, writable or privileged"
+                        f"Application file is linked, writable or privileged: {relative}"
+                        " (chmod -R go-w DIR takes away write access for others)"
                     )
                 child = os.open(
                     name,
@@ -181,10 +182,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("entrypoint", nargs="?")
     parser.add_argument("--application-dir", type=Path)
-    parser.add_argument("--expected-sha256")
+    parser.add_argument("--expected-sha256", help="without it, the directory's digest is printed")
     args = parser.parse_args()
     try:
-        if args.application_dir is not None:
+        if args.application_dir is not None and args.expected_sha256 is None:
+            if args.entrypoint is not None:
+                raise ValueError("Name the application directory alone to print its digest")
+            print(application_tree_sha256(args.application_dir))
+        elif args.application_dir is not None:
             if args.entrypoint is not None or not re.fullmatch(
                 r"[0-9a-f]{64}", args.expected_sha256 or ""
             ):

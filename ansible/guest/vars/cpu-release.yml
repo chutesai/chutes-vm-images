@@ -5,8 +5,30 @@ ubuntu_minor: "04"
 ubuntu_version: "26.04"
 ubuntu_base_image_url: "https://cloud-images.ubuntu.com/releases/resolute/release-20260823/ubuntu-26.04-server-cloudimg-amd64.img"
 ubuntu_base_image_sha256: "8196be9d7958059cb56c6c75c80fdf6cee8a8885bc149ea791d7db1c7ef93035"
-guest_native_kernel_version: "7.0.0-30.30"
-guest_native_kernel_release: "7.0.0-30-generic"
+guest_native_kernel_version: "{{ owner_kernel.version if (chutes_byovm | default(false) | bool) else '7.0.0-30.30' }}"
+guest_native_kernel_release: "{{ owner_kernel.release if (chutes_byovm | default(false) | bool) else '7.0.0-30-generic' }}"
+# The kernel of the owner images (cpu-byovm.yml and owner-vm-stage0.yml): Ubuntu's signed kernel as packaged, newer than
+# the apt snapshot, so its packages are pinned one by one. The digests are those of the package index that the
+# snapshot's signed InRelease names; vmlinuz_sha256 is the /boot/vmlinuz-<release> of linux-image. A Chutes validator
+# starts customers' images with the kernels it lists by that digest: change the kernel here once it lists the new one.
+owner_kernel:
+  version: "7.0.0-56.56"
+  release: "7.0.0-56-generic"
+  vmlinuz_sha256: "63bd303c089e039b6719fc9f675a633cd3e1cace2a1a405907291f626046012d"
+  package_base_url: "https://snapshot.ubuntu.com/ubuntu/20261224T000000Z/pool/main/l"
+  packages:
+    - path: linux/linux-modules-7.0.0-56-generic_7.0.0-56.56_amd64.deb
+      sha256: "2434e3476eb8f77d37905fd3faddf87026507e4a66aa3e04d12ddccf2e3d34ae"
+    - path: linux-main-signed/linux-main-modules-zfs-7.0.0-56-generic_7.0.0-56.56_amd64.deb
+      sha256: "b05bba6634f6ebbc9cb3f10a16fdfb40fcd7507379a12bc545befdc1cfef3128"
+    - path: linux-main-signed/linux-main-modules-v4l2loopback-7.0.0-56-generic_7.0.0-56.56_amd64.deb
+      sha256: "1a1cd125b40a128e2a7ed3ae655400406f5f901a039be188850cf8f6040ab1c1"
+    - path: linux-signed/linux-image-7.0.0-56-generic_7.0.0-56.56_amd64.deb
+      sha256: "8151b2f53785fdd46b228b1765ab64bc4ba43e6f5b700e83357f5844a3bbfdba"
+    - path: linux/linux-headers-7.0.0-56_7.0.0-56.56_all.deb
+      sha256: "8f1c8403525f9c9dfb3de3b2df3c3e7ff457280235b900f5c677a5a231881c5b"
+    - path: linux/linux-headers-7.0.0-56-generic_7.0.0-56.56_amd64.deb
+      sha256: "5838a4261e0cd28c4ad307dc16dd376fd3e1ab1c2975d292c0908ee448e45893"
 # The CPU line's kernel build lock (managed bare-metal builds install its bzImage).
 guest_kernel_lock_path: "{{ playbook_dir }}/../../../guest-tools/build-inputs/kernel-7.0.0-30.30.json"
 podman_package_version: "5.7.0+ds2-3build1"

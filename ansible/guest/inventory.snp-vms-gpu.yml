@@ -29,6 +29,8 @@ all:
     debug_logging: false
     force_dm_verity: true
     verity_external_scratch: true
+    # As in inventory.tdx-vms-gpu.yml: the working disk's integrity tags stay in guest memory.
+    scratch_memory_tags: true
     # SEV-SNP has no RTMRs: no rtmr3-measure role, no rtmr3-extend.service.
     rtmr3_runtime_service: false
     rtmr3_gpu_platform_only: false

@@ -109,6 +109,16 @@ def workload_gpu_subset_digest(gpu_uuids: list[str], gpu_bdfs: list[str]) -> str
     return _canonical_sha256({"pairs": pairs})
 
 
+def _exact_switch_slots(value: Optional[list[str]]) -> Optional[list[str]]:
+    if value is not None and (
+        not value or tuple(value) != platform_guest_nvswitch_slot_map(len(value))
+    ):
+        raise ValueError(
+            "GPU workload NVSwitch guest slots must be the fixed switch slot plan"
+        )
+    return value
+
+
 class GpuPlatformJobPortV1(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -175,6 +185,68 @@ class GpuPlatformWorkloadIdentityV1(BaseModel):
         return self
 
 
+PROD_COMPAT_CLAIMS_SCHEMA = "chutes.gpu-prod-compat-claims.v1"
+# A Bittensor ss58 address (base58, 46 to 48 characters); the guest decodes it again before use.
+_SS58_RE = re.compile(r"^[1-9A-HJ-NP-Za-km-z]{46,48}$")
+
+
+class GpuProdCompatClaimsV1(BaseModel):
+    """The signed prod-compat object of a per-workload launch (an official Chutes chute registered
+    with prod chutes-api): the prod validator hotkey that signs prod's calls to this TD (the guest
+    also needs it in its measured allow-list), the hotkey of the miner whose machine runs the TD
+    (the chute runs under it, and the miner registers the TD with prod under it), and the
+    chute's vms-published build (``chutes-build-manifest/v1``): ``build_manifest_sha256`` (the
+    build's ``document_sha256``), ``code_sha256`` (the chute module's SHA-256, prod's
+    ``sha256(chute.code)``) and ``models``, its declared models (1 to 4 exact ``{repo_id, revision,
+    manifest_sha256}``, sorted by repository and commit; ``model_check.validate_models``), which
+    the agent checks before the container starts. Every field is required and exact as signed."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
+
+    schema_: Literal["chutes.gpu-prod-compat-claims.v1"] = Field(alias="schema")
+    version: Literal[1]
+    prod_validator_ss58: str = Field(..., pattern=_SS58_RE.pattern)
+    prod_miner_ss58: str = Field(..., pattern=_SS58_RE.pattern)
+    models: list[dict[str, str]]
+    code_sha256: str
+    build_manifest_sha256: str
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_explicit_null(cls, value: Any) -> Any:
+        if isinstance(value, dict) and any(item is None for item in value.values()):
+            raise ValueError("prod-compat claims carry no null field")
+        return value
+
+    @field_validator("version", mode="before")
+    @classmethod
+    def _exact_integer_version(cls, value: Any) -> int:
+        return _exact_version(value, 1, "GPU prod-compat claims")
+
+    @field_validator("models", mode="before")
+    @classmethod
+    def _declared_models(cls, value: Any) -> list[dict[str, str]]:
+        from chutes_agent.model_check import ModelCheckRefused, validate_models
+
+        try:
+            return validate_models(value)
+        except ModelCheckRefused as exc:
+            raise ValueError(str(exc)) from None
+
+    @field_validator("code_sha256", "build_manifest_sha256", mode="before")
+    @classmethod
+    def _exact_digest(cls, value: Any) -> str:
+        if not isinstance(value, str) or not _SHA256_RE.fullmatch(value):
+            raise ValueError("a prod-compat digest must be 64 lowercase hex characters")
+        return value
+
+    @model_validator(mode="after")
+    def _distinct_identities(self) -> "GpuProdCompatClaimsV1":
+        if self.prod_validator_ss58 == self.prod_miner_ss58:
+            raise ValueError("the prod validator and the miner hotkey must differ")
+        return self
+
+
 class GpuWorkloadLaunchClaimsV1(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
 
@@ -232,7 +304,7 @@ class GpuWorkloadLaunchClaimsV1(BaseModel):
         default=None, min_length=1, max_length=256
     )
     # Signed NVSwitch slots (protected-pcie) and ``"nvle"`` mode; None when absent, never [], so the
-    # digest matches the validator's serialization. Owner-VM claims V2 carry neither.
+    # digest matches the validator's serialization. Owner-VM claims V2 carry the slots, never the mode.
     expected_guest_nvswitch_slots: Optional[list[str]] = Field(
         default=None, min_length=1, max_length=64
     )
@@ -241,6 +313,9 @@ class GpuWorkloadLaunchClaimsV1(BaseModel):
     launch_nonce: str
     issued_at: datetime
     expires_at: datetime
+    # An official Chutes chute registered with prod chutes-api (``chutes_agent.prod_compat``).
+    # Omitted when absent, so every other launch's canonical digest is unchanged.
+    prod_compat: Optional[GpuProdCompatClaimsV1] = None
 
     @field_validator("version", mode="before")
     @classmethod
@@ -250,13 +325,7 @@ class GpuWorkloadLaunchClaimsV1(BaseModel):
     @field_validator("expected_guest_nvswitch_slots")
     @classmethod
     def _switch_slot_plan(cls, value: Optional[list[str]]) -> Optional[list[str]]:
-        if value is None:
-            return value
-        if not value or tuple(value) != platform_guest_nvswitch_slot_map(len(value)):
-            raise ValueError(
-                "GPU workload NVSwitch guest slots must be the fixed switch slot plan"
-            )
-        return value
+        return _exact_switch_slots(value)
 
     @field_validator(
         "topology_fingerprint",
@@ -296,6 +365,15 @@ class GpuWorkloadLaunchClaimsV1(BaseModel):
                 "GPU workload claim ancillary BDFs must be sorted unique and canonical"
             )
         return value
+
+    @model_validator(mode="after")
+    def _prod_compat_chute(self) -> "GpuWorkloadLaunchClaimsV1":
+        # Prod-compat runs one official chute: never a job, never with job ports.
+        if self.prod_compat is not None and (
+            self.workload_identity.job_id is not None or self.workload_identity.job_ports
+        ):
+            raise ValueError("a prod-compat GPU workload is a chute, never a job")
+        return self
 
     @model_validator(mode="after")
     def _ancillary_disjoint(self) -> "GpuWorkloadLaunchClaimsV1":
@@ -609,6 +687,10 @@ class GpuWorkloadLaunchClaimsV2(_GpuWorkloadPhysicalClaims):
     ssh_enabled: bool = Field(..., strict=True)
     allowed_custody_policy_ids: list[str] = Field(..., max_length=16)
     allow_external_egress: bool = Field(..., strict=True)
+    # The NVSwitches of a whole board (protected-pcie), as in V1: None when absent, never [].
+    expected_guest_nvswitch_slots: Optional[list[str]] = Field(
+        default=None, min_length=1, max_length=64
+    )
 
     @field_validator("version", mode="before")
     @classmethod
@@ -628,6 +710,11 @@ class GpuWorkloadLaunchClaimsV2(_GpuWorkloadPhysicalClaims):
             raise ValueError("GPU owner VM identity must be a canonical UUID")
         return value
 
+    @field_validator("expected_guest_nvswitch_slots")
+    @classmethod
+    def _owner_switch_slot_plan(cls, value: Optional[list[str]]) -> Optional[list[str]]:
+        return _exact_switch_slots(value)
+
     @field_validator("allowed_custody_policy_ids")
     @classmethod
     def _policy_ids(cls, value: list[str]) -> list[str]:
@@ -643,6 +730,12 @@ class GpuWorkloadLaunchClaimsV2(_GpuWorkloadPhysicalClaims):
     def _owner_boot_identity(self) -> "GpuWorkloadLaunchClaimsV2":
         if self.server_id != "vm-" + self.process_incarnation:
             raise ValueError("GPU owner server identity differs from its process")
+        if set(self.expected_guest_nvswitch_slots or ()) & set(
+            self.expected_guest_pci_slots
+        ):
+            raise ValueError(
+                "GPU owner NVSwitch guest slots must be disjoint from its GPU slots"
+            )
         if (
             self.artifact_root_sha256 != self.image_sha256
             or self.artifact_kernel_sha256 != self.kernel_sha256

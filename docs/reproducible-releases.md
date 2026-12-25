@@ -81,11 +81,12 @@ The workflow:
    files. Start every build with `PYTHONDONTWRITEBYTECODE=1`
    ([build command](building-images.md#build-command)).
 2. Build with the guest playbook, started with `PYTHONDONTWRITEBYTECODE=1`. A CPU/storage build
-   writes unsigned canonical provenance by default (`cpu_pipeline_phase=prepare`). A GPU builder
-   writes it after collecting the hardware evidence, with `guest-image-provenance.py --prepare-only`
-   and the arguments `gpu-artifact-workflow.py finalize` passes
-   ([build guide, GPU release step](building-images.md#stages)); `finalize` later recomputes these bytes and
-   requires them to equal the record's.
+   writes unsigned canonical provenance by default (`cpu_pipeline_phase=prepare`). For a GPU image the
+   release operator writes it once, after the hardware evidence was collected, with
+   `guest-image-provenance.py --prepare-only` and the arguments `gpu-artifact-workflow.py finalize`
+   passes ([build guide, GPU release step](building-images.md#stages)). Both builders record this file
+   and do not check the hardware evidence themselves; `finalize` checks it again, recomputes these bytes
+   and requires them to equal the records'.
 3. Invoke `build-record.py --inputs <identities.json> --repository-root <checkout>
    --source-manifest <manifest> --generated-allowlist <allowlist> --build-lock
    <lock> --base-image <base> --artifact NAME=PATH ... [--build-binding <GPU

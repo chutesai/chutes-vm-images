@@ -1,0 +1,24 @@
+[Unit]
+Description=Owner VM stage 0: load the NVIDIA driver and check the GPUs against the launch
+Requires=owner-vm-boot-gate.service
+After=systemd-modules-load.service systemd-udev-trigger.service owner-vm-boot-gate.service
+Before=owner-vm-stage0.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=PYTHONPATH=/opt/chutes-owner-vm-stage0:/opt/chutes-vm-guest:/opt/chutes-agent:/opt/chutes-guest-common
+# NVIDIA's programs and libraries for the checks and the evidence runtime.
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/chutes-nvidia/usr/bin
+Environment=LD_LIBRARY_PATH=/usr/lib/chutes-nvidia/usr/lib/x86_64-linux-gnu
+# The evidence runtime's working directory (providers.nvtrust).
+LogsDirectory=attestation-service
+ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_owner_vm_stage0.gpu start
+# The links of a whole board, then its evidence. The program ends by itself before that and leaves its
+# result; stage 0 tells the validator a failed one and resets the VM.
+TimeoutStartSec=1500
+# No result: reset, as for stage 0's own failure.
+FailureAction=reboot-force
+
+[Install]
+WantedBy=multi-user.target

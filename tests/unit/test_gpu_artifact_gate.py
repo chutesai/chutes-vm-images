@@ -13,6 +13,7 @@ from chutes_agent.gpu_boot_gate import (
     CMDLINE_HARDENING_TOKENS,
     DEBUG_CONSOLE_TOKEN,
     EFI_NORUNTIME_TOKEN,
+    KERNEL_LOCK_TOKENS,
     PLATFORM_TABLES_KEY,
     GpuBootGateError,
     enforce_miner_absence,
@@ -59,13 +60,14 @@ def _platform_sidecar(
     mode: str = "platform",
     platform_tables_token: str | None = None,
     debug_console: bool = False,
+    kernel_lock: tuple[str, ...] = (),
 ) -> str:
     """The measured GPU platform sidecar without its trailing newline."""
 
     sidecar = (
         "root=/dev/mapper/verity-root "
         f"verity.roothash={roothash} fastboot {HARDENING} ro management_mode={mode} "
-        f"{EFI_NORUNTIME_TOKEN}"
+        + " ".join((EFI_NORUNTIME_TOKEN, *kernel_lock))
     )
     if platform_tables_token is not None:
         sidecar += f" {platform_tables_token}"
@@ -334,7 +336,7 @@ def _fixture(
                 "expected_gpu_identifiers": ["b200"],
             }
         },
-        "nvidia_driver_version": "595.71.05",
+        "nvidia_driver_version": "595.112.13",
         "nvidia_container_toolkit_version": "1.19.1-1",
         "diagnostics": _diagnostics(
             debug_console,
@@ -684,6 +686,7 @@ def _workload_fixture(
     declared_debug_console: bool | None = None,
     declared_serial_journal: bool | None = None,
     platform_tables_token: str | None = None,
+    kernel_lock: tuple[str, ...] = (),
 ):
     """The committed per-workload claims fixture, re-signed for this gate.
 
@@ -713,6 +716,7 @@ def _workload_fixture(
         roothash,
         platform_tables_token=platform_tables_token,
         debug_console=debug_console,
+        kernel_lock=kernel_lock,
     )
     # An owner VM's measurement and registration sign the canonical command string
     # without a newline; managed GPU artifacts sign the text sidecar with one.
@@ -855,7 +859,7 @@ def _workload_fixture(
                 "expected_gpu_identifiers": ["rtxpro6000"],
             }
         },
-        "nvidia_driver_version": "595.71.05",
+        "nvidia_driver_version": "595.112.13",
         "nvidia_container_toolkit_version": "1.19.1-1",
         "diagnostics": _diagnostics(
             debug_console,
@@ -1462,6 +1466,32 @@ def test_owner_vm_claims_never_boot_a_fabric_record(tmp_path, record):
     )
     with pytest.raises(GpuBootGateError, match="differs from the measured artifact"):
         _verify_workload(cmdline, config, public_key, source, absence)
+
+
+def test_the_kernel_lock_is_required_exactly_where_the_caller_says_so():
+    locked = "initrd=initrd " + _platform_sidecar(
+        "7" * 64, kernel_lock=KERNEL_LOCK_TOKENS
+    )
+    plain = "initrd=initrd " + _platform_sidecar("7" * 64)
+
+    def mode(line, lock):
+        return parse_kernel_mode(
+            line, tee_type="tdx", debug_console=False, kernel_lock=lock
+        )
+
+    assert mode(locked, KERNEL_LOCK_TOKENS) == mode(plain, ()) == ("platform", "7" * 64)
+    shuffled = locked.replace(
+        "lockdown=integrity module.sig_enforce=1",
+        "module.sig_enforce=1 lockdown=integrity",
+    )
+    for line, lock in (
+        (plain, KERNEL_LOCK_TOKENS),
+        (locked, ()),
+        (shuffled, KERNEL_LOCK_TOKENS),
+        (locked.replace(" module.sig_enforce=1", ""), KERNEL_LOCK_TOKENS),
+    ):
+        with pytest.raises(GpuBootGateError, match="dm-verity contract"):
+            mode(line, lock)
 
 
 # --- efi=noruntime and the SEV-SNP platform-table token -------------

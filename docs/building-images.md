@@ -51,12 +51,12 @@ a failed build.
 
 `ansible/guest/playbooks/cpu-tee-vm.yml` builds the CPU and storage guests, on bare metal and on
 Google Cloud. `ansible/guest/vars/cpu-release.yml` pins the Ubuntu 26.04 cloud image
-(`release-20260823`), the kernel `7.0.0-30.30` and Podman `5.7.0+ds2-3build1` by digest. The CPU
-build-input lock `guest-tools/build-inputs/cpu-1.22.8.json` pins the CPython 3.13 archive, the Go
+(`release-20260823`), the kernel `7.0.0-30.30` (owner images: `owner_kernel`, below) and Podman `5.7.0+ds2-3build1` by digest. The CPU
+build-input lock `guest-tools/build-inputs/cpu-1.22.9.json` pins the CPython 3.13 archive, the Go
 toolchain and the guest-kernel build lock. It leaves the `chutes-mount` helper `not-declared`, so a
 managed build with `private_mounts` (off by default) refuses to build.
 
-The CPU-family images take their release label (`vm_version`) from `ansible/guest/VERSION` (1.22.8)
+The CPU-family images take their release label (`vm_version`) from `ansible/guest/VERSION` (1.22.9)
 unless the inventory sets one, as the site inventories do (below).
 
 ### Inventories
@@ -77,6 +77,12 @@ The inventory selects the image; the playbook is the same for every image of a f
 measurement unless they pass `-e snp_measure_tool_lock=<declared lock>`; their `-vms` twins name a
 declared lock.
 
+The storage guest of a GPU host sets two measured options (`roles/storage-node/defaults/main.yml`):
+`chutefs_model_cache_max_percent`, the share of the data volume that may hold model images (75 keeps a
+quarter for objects; without it the cache is capped at 100 GiB), and `chutefs_model_read_grants`,
+which serves a model file only to a holder of the node's own grant or to another storage node. The
+site's storage inventories set the second one. A model image always needs the grant.
+
 These inventories bake the Chutes production validator identity (`wss://ws.chutes.ai`,
 `registry.chutes.ai`). Each site inventory (its name carries `-vms`) builds its base inventory's
 image for the site with the site validator's identity and managed-control URL, its own `build_env`
@@ -91,8 +97,11 @@ also set:
   the guest's own sshd (:22). The owner's own access (the job's sshd on :2202 over WireGuard, the
   image and volume keys) does not use it.
 - `scratch_memory_tags: true`, in the six chute-guest inventories (bare-metal TDX, the three
-  bare-metal SEV-SNP families, GCP TDX and GCP SEV-SNP): the container scratch keeps its integrity
-  tags in guest memory. The storage inventories run no container and keep their scratch as it was.
+  bare-metal SEV-SNP families, GCP TDX and GCP SEV-SNP) and the GPU inventories: the container
+  scratch keeps its integrity tags in guest memory. The storage inventories run no container and
+  keep their scratch on disk alone.
+- `chutefs_model_read_grants: true`, in the storage inventories. The guest images that read models
+  from such a node send the grant.
 - Bare-metal SEV-SNP: the firmware `firmware/OVMF.amdsev.fd`, the launch policy and processor model,
   and the declared lock `sev-snp-measure.vms.lock.json`. `inventory.snp-vms.yml` and
   `inventory.storage-snp-vms.yml` build for AMD Genoa; their `-turin-` and `-siena-` variants differ
@@ -195,7 +204,9 @@ guest). It builds for bare-metal TDX with `inventory.tdx-vms-gpu.yml`. The SEV-S
 (`inventory.snp-vms-gpu.yml`, `--tee-type sev-snp`) is in the tree, but its contract
 `gpu-platform-launch-profiles.sev-snp.json` has no active profile and `snp-platform-tables.26.04.json`
 has no GPU section, so an SEV-SNP GPU build stops when it seals the image ("no SEV-SNP GPU shape is
-committed"). Both GPU inventories bake the vms.chutes.ai site validator's identity.
+committed"). Both GPU inventories bake the vms.chutes.ai site validator's identity. The TDX
+inventory also names the Chutes production validator (`chutes_prod_compat_validator_ss58s`): a guest
+whose signed boot claims name it runs an official Chutes chute instead of an owner's workload.
 
 `gpu-artifact-workflow.py` builds it: it runs `playbooks/gpu-tee-vm.yml` with the inventory and passes
 `-e vm_version=1.14.0`, the only `vm_version` the GPU playbook and the `gpu-artifact` role admit. The
@@ -212,7 +223,7 @@ an overlay that sets a pipeline argument ([development-builds.md](development-bu
 these:
 
 - `vm_version == 1.14.0`, the GPU line's version, which the workflow passes (`ansible/guest/VERSION`
-  is the CPU line's 1.22.8);
+  is the CPU line's 1.22.9);
 - the Ubuntu 26.04 base and `apt_mirror == https://snapshot.ubuntu.com/ubuntu/20260901T000000Z`;
 - `debug_build` false, `force_dm_verity`, `verity_external_scratch`, `rtmr3_gpu_platform_only` (TDX)
   and `no_cache == 'true'`;
@@ -220,13 +231,13 @@ these:
   and its digest, and the image installs it at `/etc/chutes-gpu/build-binding.json`, so the sealed
   root names the source manifest, the build inputs and any overlay. A direct `ansible-playbook`
   build supplies its own preimage;
-- the NVIDIA driver `595.71.05-1ubuntu1`, the container toolkit `1.19.1-1`, and the GPU inventories'
+- the NVIDIA driver `595.112.13-1ubuntu1`, the container toolkit `1.19.1-1`, and the GPU inventories'
   validator identity and managed-control origin.
 
 | Input | Role |
 |---|---|
 | `guest-tools/build-inputs/gpu-1.14.0.json`, `gpu-snp-1.14.0.json` | build-input locks (TDX, SEV-SNP): `apt_snapshot` and every deb, image and archive digest; `gpu-resolved-build-inputs.py` checks the resolved manifest against them |
-| `host-tools/scripts/chutes/guest/gpu-platform-launch-profiles.json` (SEV-SNP: `gpu-platform-launch-profiles.sev-snp.json`) | the platform profile contract (`chutes.gpu-platform-profile-contract.v1`), installed into the guest at `/etc/chutes-gpu/gpu-platform-launch-profiles.json`. The TDX document's only active profile is `rtxpro6000se-8gpu-008`, with the 1-GPU shapes `rtxpro6000se-8gpu-008-1gpu-n0` and `-n1`; the SEV-SNP document has none |
+| `host-tools/scripts/chutes/guest/gpu-platform-launch-profiles.json` (SEV-SNP: `gpu-platform-launch-profiles.sev-snp.json`) | the platform profile contract (`chutes.gpu-platform-profile-contract.v1`), installed into the guest at `/etc/chutes-gpu/gpu-platform-launch-profiles.json`. The TDX document's active profiles are `h200-8gpu`, with the 8-GPU Protected-PCIe shape `h200-8gpu-8gpu-n00001111`, and `h200-8gpu-spt`, one GPU per VM, with the shapes `h200-8gpu-spt-1gpu-n0` and `h200-8gpu-spt-1gpu-n1`; the SEV-SNP document has none |
 | `ansible/guest/roles/rtmr3-measure/files/tdx-measure-gpu-platform.json` | the RTMR3 measured-path list of the platform chain |
 | `guest-tools/tdx-measure/` | the predictor source: a link to `external/chutes-tdx-measure/platform-predictor`, the `chutesai/chutes-tdx-measure` submodule at the commit this repository records; `CHUTES-UPSTREAM.md` lists its changes from upstream |
 
@@ -272,11 +283,11 @@ the `source` stage's output directory, `$GUEST` the build's output directory
    --roothash $GUEST/$V.qcow2.roothash --rtmr3-platform $GUEST/$V.rtmr3.platform --tdx-measure
    <pinned binary> --metadata-dir <inputs>/metadata --launch-environments
    <inputs>/launch-environments.json --output <predictions>/gpu-$V.predicted-measurements.json`
-   (the active profile's two shapes). An SEV-SNP build uses `snp-predict` (`--image --kernel
+   (the active profile's shapes). An SEV-SNP build uses `snp-predict` (`--image --kernel
    --initrd --cmdline --roothash --ovmf --snp-launch-contract --snp-measure-tool-lock
    --launch-environments --processor-model --output`): one launch digest per active shape.
 6. **qualify** (static, non-release): `gpu-artifact-workflow.py qualify --image … --prediction …
-   --source-manifest $GUEST/$V.source-manifest.json --target-profile-id rtxpro6000se-8gpu-008
+   --source-manifest $GUEST/$V.source-manifest.json --target-profile-id h200-8gpu
    --signing-key <cosign key> --output <qdir>/gpu-$V.static-qualification.json --signature-output
    <…>.sig`, with `COSIGN_PASSWORD` read from a file (`IFS= read -r`). The [static
    qualification](measurements.md#gpu-static-qualification) is not release provenance, and its
@@ -286,8 +297,8 @@ the `source` stage's output directory, `$GUEST` the build's output directory
    verifies it.
 7. **Release.** After every shape has real target quote/CCEL (or SEV-SNP report) evidence,
    `capture --prediction … --measurement-name … --cert … --output …` records one target capture and
-   `evidence --prediction … --evidence-dir …` checks the set. Each builder then prepares the
-   provenance with the arguments `finalize` passes plus `--prepare-only`:
+   `evidence --prediction … --evidence-dir …` checks the set. The release operator then prepares the
+   provenance once, with the arguments `finalize` passes plus `--prepare-only`:
 
    ```bash
    guest-image-provenance.py --prepare-only --role gpu --provider bare-metal --tee-type tdx \
@@ -297,7 +308,8 @@ the `source` stage's output directory, `$GUEST` the build's output directory
      --gpu-hardware-evidence-dir <evidence dir> --output <dir>/$V.provenance.json
    ```
 
-   It then signs a build record with `build-record.py`
+   Each builder checks that this file names its own image, prediction and source manifest, and signs
+   a build record over it with `build-record.py`
    ([reproducible-releases.md](reproducible-releases.md), step 3). `reproduce --record …
    --record-signature … --builder-keys … --output … --signature-output … --signing-key …` compares
    the two records. `finalize --image … --prediction … --source-manifest … --evidence-dir …
@@ -319,13 +331,17 @@ NO_CACHE=true PYTHONDONTWRITEBYTECODE=1 ansible-playbook -i inventory.snp-gcp.ym
 NO_CACHE=true PYTHONDONTWRITEBYTECODE=1 ansible-playbook -i inventory.tdx-gcp.yml playbooks/owner-vm-stage0.yml -e @inputs.yml   # GCP TDX
 ```
 
+`-e owner_vm_stage0_gpu=true` on the bare-metal TDX command builds the stage 0 of a VM with NVIDIA GPUs
+([owner-vm.md](owner-vm.md#a-vm-with-nvidia-gpus)). It boots the locked line of the GPU owner images
+([cpu-byovm.md](cpu-byovm.md)), and the build predicts no measurements for it: `tdx-predict-measurements.py --role gpu --owner-vm` does, once per GPU shape.
+
 `PYTHONDONTWRITEBYTECODE=1` keeps Ansible from writing bytecode under `ansible/guest`, which the build
 identity would record as an unclean tree and a production stage 0 refuses (see the
 [build command](#build-command)).
 
 Every play carries the owner class (`owner_vm_stage0`, `chutes_byovm`, `chutes_owner_kernel_lockdown`,
 `cpu_only`, `owner_connect: false`, `verity_external_scratch: true`, `debug_build: false`) and its own
-`build_env` (`owner-vm-stage0-tdx`, `-snp`, `-gcp-snp` or `-gcp-tdx`), so outputs never share a
+`build_env` (`owner-vm-stage0-tdx`, `-gpu-tdx`, `-snp`, `-gcp-snp` or `-gcp-tdx`), so outputs never share a
 managed class's directory. Before the build VM starts, the first play refuses:
 
 - a release name that does not match `s0-...`, or a backend other than bare metal or GCP (an
@@ -346,6 +362,7 @@ managed class's directory. Before the build VM starts, the first play refuses:
 | `chutes_managed_control_url`, `chutes_vm_api_ca_src` | bare metal | the Chutes validator's origin and CA for the attested client (registration, heartbeat, `ready`, `seal`) |
 | `chutes_vm_launch_key_id`, `chutes_validator_pubkey_src` | bare metal | the validator launch key that signs the launch claims on the config disk |
 | `guest_python_archive_src` | all | the locked CPython archive (its digest comes from the lock) |
+| `nvevidence_python_archive_src` | a GPU stage 0 | the CPython 3.12 archive of NVIDIA's evidence runtime (its digest comes from the GPU guest's lock) |
 | `apt_mirror` | all | the pinned apt snapshot (the seed is part of the measured root) |
 | `apt_fetch_base_url` | all (optional) | a build-time mirror of that snapshot; the build fetches through it and seals `apt_mirror`; not a build input |
 | `owner_vm_stage0_channel` | all | `development` (the default) or `production` ([production builds](#production-builds)) |
@@ -417,15 +434,16 @@ PYTHONDONTWRITEBYTECODE=1 NO_CACHE=true ansible-playbook -i inventory.cpu.yml pl
 The owner overlay (`owner-build.yml`) carries the inputs the `chutes-vm-guest` role's first task
 asserts, the CPython archive and the [trust inputs](#trust-inputs):
 
-- `chutes_vm_application_src` with its `chutes_vm_application_sha256`, and
-  `chutes_vm_application_entrypoint` (below `/opt/application/`);
+- `chutes_vm_application_src` with its `chutes_vm_application_sha256`, which
+  `python3 ansible/guest/roles/chutes-vm-guest/files/validate-application-entrypoint.py --application-dir DIR`
+  prints, and `chutes_vm_application_entrypoint` (below `/opt/application/`). A file that its group or others
+  can write is refused, and Ubuntu's default umask creates files like that: `chmod -R go-w DIR` first;
 - `chutes_managed_control_url`, `chutes_vm_api_ca_src`, `chutes_validator_pubkey_src` (the launch
   public key, which also verifies provisioning tokens), `chutes_vm_launch_key_id` and
   `chutes_vm_launch_key_epoch`;
 - `guest_python_archive_src` with its `guest_python_archive_sha256`;
 - optionally the measured `chutes_vm_ssh_enabled`, which must match the signed artifact's
-  capability, and `chutes_owner_kernel_lockdown`
-  ([kernel lockdown](cpu-byovm.md#kernel-lockdown)).
+  capability. The kernel lock is on ([kernel lockdown](cpu-byovm.md#kernel-lockdown)).
 
 ### GPU owner image
 
@@ -484,7 +502,7 @@ named after `vm_version` (`ansible/guest/VERSION` unless the inventory sets a re
 | `<V>.qcow2`, `<V>.qcow2.sha256` | finalize + dm-verity + checksum step | the sealed image |
 | `<V>.qcow2.roothash` | dm-verity role | verity root hash (also in the command line) |
 | `<V>.vmlinuz`, `<V>.initrd` (+ `.sha256`) | dm-verity role | direct-boot kernel and the scrubbed initramfs |
-| `<V>.tdx-cmdline` / `<V>.snp-cmdline` (each + `.sha256`) | dm-verity role | the exact [measured command line](measurements.md#measured-command-line), e.g. `root=/dev/mapper/verity-root verity.roothash=<hash> fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro` (GPU platform sidecars append ` management_mode=platform efi=noruntime`; managed CPU images, and a CPU owner image built with `chutes_owner_kernel_lockdown: true`, append the managed kernel tokens ` lockdown=integrity module.sig_enforce=1` right after `ro`, never a GPU image; debug builds then append ` console=ttyS0,115200n8`) |
+| `<V>.tdx-cmdline` / `<V>.snp-cmdline` (each + `.sha256`) | dm-verity role | the exact [measured command line](measurements.md#measured-command-line), e.g. `root=/dev/mapper/verity-root verity.roothash=<hash> fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro` (GPU platform sidecars append ` management_mode=platform efi=noruntime`; managed CPU images, and a CPU owner image unless built with `chutes_owner_kernel_lockdown: false`, append the managed kernel tokens ` lockdown=integrity module.sig_enforce=1` right after `ro`, never a managed GPU image; that CPU owner image, except the owner-VM stage 0, then appends ` module_blacklist=vfio,uio,nouveau sysctl.kernel.kexec_load_disabled=1`; debug builds then append ` console=ttyS0,115200n8`) |
 | `<V>.rtmr3` | dm-verity role (`rtmr3-predict.py`) | predicted RTMR3 including the root-hash extend |
 | `<V>.tdx-measurements.json` | `tdx-predict-measurements.py` | the predicted matrix (1/2/4/8 vCPU × 8/16/32/64 GiB) for `--role cpu\|storage` |
 | `<V>.build-identity.json` | `cpu-build-identity.py` (first play, managed builds only) | the [build identity](measurements.md#build-identity) (`chutes.cpu-build-identity` v1) the provenance embeds as `build_identity` |

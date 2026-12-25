@@ -50,17 +50,30 @@ def placement_binding(claims, spki):
     }
 
 
+def kernel_lock(measured):
+    """The lock words this image's command line must have: all of them in an image built with
+    ``chutes_owner_kernel_lockdown`` (the measured ``kernel_lock``), none in any other."""
+    from chutes_agent.gpu_boot_gate import KERNEL_LOCK_TOKENS
+
+    locked = measured.get("kernel_lock", False)
+    if type(locked) is not bool:
+        raise ValueError("the measured kernel_lock must be a boolean")
+    return KERNEL_LOCK_TOKENS if locked else ()
+
+
 def consume_gpu_config(directory, measured):
     from chutes_agent.gpu_boot_gate import verify_boot, write_verified_state
     from chutes_vm_guest.boot import read_regular
 
     if measured.get("gpu_enabled") is not True:
         raise ValueError("GPU owner claims require the measured GPU integration")
+    lock = kernel_lock(measured)
     mode, envelope, environment = verify_boot(
         command_line=read_regular("/proc/cmdline", 8192).decode("ascii"),
         config_dir=Path(directory),
         public_key_path=Path("/etc/chutes-gpu/validator-launch.pub"),
         source_manifest_path=Path("/etc/chutes-gpu/artifact-source.json"),
+        kernel_lock=lock,
     )
     claims = envelope["claims"]
     if not is_gpu_owner(claims):
@@ -80,6 +93,7 @@ def consume_gpu_config(directory, measured):
         read_regular("/proc/cmdline", 8192).decode("ascii"),
         source_manifest_path=Path("/etc/chutes-gpu/artifact-source.json"),
         device_root=Path("/"),
+        kernel_lock=lock,
     )
     if claims["verity_root_hash"] != roothash:
         raise ValueError("owner GPU verity identity differs from signed claims")

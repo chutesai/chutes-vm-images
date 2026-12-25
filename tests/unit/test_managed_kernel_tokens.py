@@ -73,19 +73,28 @@ def test_the_gate_array_is_the_source_of_record():
 
 def test_the_dm_verity_literals_carry_the_identical_pair_under_one_lockdown_literal():
     text = DM_VERITY.read_text()
-    # The CPU sidecar, the grub replacement and the grub assertion (regex form).
-    assert text.count(f"' {PAIR}' if {LOCKDOWN_LITERAL} else ''") == 2
+    # The CPU sidecar (never a GPU stage 0's), the grub replacement and the grub assertion (regex form).
+    sidecar_literal = LOCKDOWN_LITERAL.replace(
+        " and (", " and not (owner_vm_stage0_gpu | default(false) | bool) and (", 1
+    )
+    for literal in (sidecar_literal, LOCKDOWN_LITERAL):
+        assert text.count(f"' {PAIR}' if {literal} else ''") == 1
     assert (
         text.count(
             f"' lockdown=integrity module[.]sig_enforce=1' if {LOCKDOWN_LITERAL} else ''"
         )
         == 1
     )
-    assert text.count(LOCKDOWN_LITERAL) == 3
-    # No GPU sidecar line (management_mode=platform) ever carries either key.
-    for line in text.splitlines():
-        if "management_mode=platform" in line:
-            assert "lockdown=" not in line and "sig_enforce" not in line, line
+    assert text.count(LOCKDOWN_LITERAL) == 2
+    # Of the GPU sidecar lines (management_mode=platform), only an owner VM's stage 0 names the pair itself.
+    locked = [
+        line.strip()
+        for line in text.splitlines()
+        if "management_mode=platform" in line and PAIR in line
+    ]
+    assert len(locked) == 1 and locked[0].startswith('token_suffix="')
+    branch = text[: text.index(locked[0])].rstrip().splitlines()[-1]
+    assert "owner_vm_stage0_gpu | default(false) | bool" in branch
 
 
 def test_the_docs_carry_the_pair():
@@ -195,4 +204,3 @@ def test_a_gpu_owner_build_refuses_the_switch_at_its_first_play():
     assert not {
         hashlib.sha256(word.lower().encode()).hexdigest() for word in words
     } & set(deny["validator_host_sha256"])
-

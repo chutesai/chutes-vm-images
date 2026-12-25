@@ -213,19 +213,26 @@ class StorageTracker:
         repo_id: str,
         revision: str,
         requested_revision: str,
+        *,
+        manifest_sha256: Optional[str] = None,
+        held: Optional[bool] = None,
     ) -> Dict:
-        """Consume one requester-issued model capability as this exact mTLS target."""
+        """Consume one requester-issued model capability as this exact mTLS target. A capability
+        that binds a model's manifest digest (a model image open) is consumed only with exactly
+        that ``manifest_sha256`` and with ``held``, whether this node holds the image: the validator
+        gives a download token only for one that is not held. Any other is consumed without both."""
+        body = {
+            "capability": capability,
+            "request_id": request_id,
+            "repo_id": repo_id,
+            "revision": revision,
+            "requested_revision": requested_revision,
+        }
+        if manifest_sha256 is not None:
+            body["manifest_sha256"] = manifest_sha256
+            body["held"] = held is True
         async with self._client() as client:
-            resp = await client.post(
-                "/storage/model/capabilities/consume",
-                json={
-                    "capability": capability,
-                    "request_id": request_id,
-                    "repo_id": repo_id,
-                    "revision": revision,
-                    "requested_revision": requested_revision,
-                },
-            )
+            resp = await client.post("/storage/model/capabilities/consume", json=body)
             resp.raise_for_status()
             return resp.json()
 

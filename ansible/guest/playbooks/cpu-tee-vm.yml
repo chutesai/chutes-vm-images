@@ -1000,6 +1000,21 @@
       register: _snp_meas_matrix
       changed_when: true
 
+    # What a measurement needs to know of an owner's image beside its files.
+    - name: Describe the owner image for its measurement
+      when: chutes_byovm | default(false) | bool
+      ansible.builtin.copy:
+        content: >-
+          {{ {'schema': 'chutes.owner-image-build.v1', 'compute_type': 'cpu', 'tee_type': (tee_type | default('tdx')),
+              'guest_integration_version': owner_image_integration, 'ssh': (chutes_vm_ssh_enabled | default(false) | bool)}
+             | to_json(sort_keys=true) }}
+        dest: "{{ final_img_path | splitext | first }}.owner-image.json"
+        mode: "0644"
+      vars:
+        owner_image_integration: >-
+          {{ lookup('ansible.builtin.file', repo_root ~ '/src/chutes-vm-guest/chutes_vm_guest/__init__.py')
+             | regex_findall('INTEGRATION_VERSION = "([0-9.]+)"') | first }}
+
     # A managed build's launch contract binds its role's declared platform-table transcripts; an
     # owner (BYOVM) build reads no platform tables and its contract carries none.
     - name: Record exact SNP launch inputs for provenance v2 (owner build)

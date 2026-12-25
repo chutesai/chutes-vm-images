@@ -13,7 +13,12 @@ RemainAfterExit=yes
 Environment="PATH=/opt/chutes-guest/venv/bin:/opt/chutes-nvevidence/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 Environment="PYTHONPATH=/opt/chutes-agent:/opt/chutes-nvevidence"
 ExecStart=/opt/chutes-guest/venv/bin/python -m chutes_agent.gpu_devices
+# After a check that failed or took too long the validator hears why, once; not after one that was stopped
+# from outside ("signal"). The time is bounded here, and FailureAction= then forces the VM off whatever
+# came of it.
+ExecStopPost=-/bin/sh -c 'case "$$SERVICE_RESULT" in exit-code|timeout) exec /usr/bin/timeout --kill-after=1 15 /opt/chutes-guest/venv/bin/python -m chutes_agent.gpu_start_failure ;; esac'
 TimeoutStartSec=600
+TimeoutStopSec=20
 StandardOutput=journal
 StandardError=journal
 

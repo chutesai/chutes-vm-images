@@ -2669,6 +2669,23 @@ def create_gpu_platform_provenance(
             Path(temporary_name).unlink(missing_ok=True)
 
 
+def _predicts_every_active_profile(
+    prediction: dict[str, Any], contract: GpuPlatformProfileContract
+) -> bool:
+    """One launch environment per active profile, in contract order, and measurements for each."""
+
+    active = [
+        profile.profile_id
+        for profile in contract.profiles
+        if profile.status == "active"
+    ]
+    return [
+        item.get("profile_id") for item in prediction["launch_environments"]
+    ] == active and {
+        item.get("profile_id") for item in prediction["measurements"]
+    } == set(active)
+
+
 def create_gpu_static_qualification(
     *,
     image_path: Path,
@@ -2729,17 +2746,9 @@ def create_gpu_static_qualification(
         )
 
     target_profile = platform_contract.by_id(target_profile_id)
-    environment_profiles = [
-        item.get("profile_id") for item in prediction["launch_environments"]
-    ]
-    measurement_profiles = {
-        item.get("profile_id") for item in prediction["measurements"]
-    }
-    if environment_profiles != [target_profile.profile_id] or measurement_profiles != {
-        target_profile.profile_id
-    }:
+    if not _predicts_every_active_profile(prediction, platform_contract):
         raise ValueError(
-            "GPU static qualification must bind exactly one target profile"
+            "GPU static qualification must predict exactly the active profiles"
         )
 
     document = {
@@ -2949,7 +2958,8 @@ def load_gpu_static_qualification(
         raise ValueError(
             f"{path}: static qualification profile contract is not committed"
         )
-    target_profile = platform_contract.by_id(root["target_profile_id"])
+    # The target is one of the active profiles (by_id refuses any other).
+    platform_contract.by_id(root["target_profile_id"])
     temporary_name = None
     try:
         with tempfile.NamedTemporaryFile("wb", delete=False) as temporary:
@@ -2983,13 +2993,9 @@ def load_gpu_static_qualification(
             prediction["launch_contract"]["platform_tables"]["token"] if snp else None
         ),
     )
-    if [item["profile_id"] for item in prediction["launch_environments"]] != [
-        target_profile.profile_id
-    ] or {item["profile_id"] for item in prediction["measurements"]} != {
-        target_profile.profile_id
-    }:
+    if not _predicts_every_active_profile(prediction, platform_contract):
         raise ValueError(
-            f"{path}: static qualification does not bind exactly its target profile"
+            f"{path}: static qualification does not predict exactly the active profiles"
         )
     return root
 

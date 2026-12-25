@@ -1192,17 +1192,26 @@
                   "${base}.tdx-cmdline.miner" "${base}.tdx-cmdline.miner.sha256" \
                   "${base}.snp-cmdline" "${base}.snp-cmdline.sha256"
                 # gpu_debug_console (development only) adds one console token; the sidecar digest changes, so the
-                # measurement is distinct. efi=noruntime follows the mode.
-                console_suffix="{{ ' console=ttyS0,115200n8' if (gpu_debug_console | default(false) | bool) else '' }}"; printf 'root=/dev/mapper/verity-root verity.roothash=%s fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime%s\n' "$roothash" "$console_suffix" > "${base}.tdx-cmdline.platform"
-                expected="root=/dev/mapper/verity-root verity.roothash=${roothash} fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime${console_suffix}"
+                # measurement is distinct. efi=noruntime follows the mode, then on an owner image with
+                # chutes_owner_kernel_lockdown=true the kernel lock, as below.
+                owner_lock_suffix="{{ ' lockdown=integrity module.sig_enforce=1 module_blacklist=vfio,uio,nouveau sysctl.kernel.kexec_load_disabled=1' if ((chutes_byovm | default(false) | bool) and (chutes_owner_kernel_lockdown | default(false) | bool)) else '' }}"
+                console_suffix="{{ ' console=ttyS0,115200n8' if (gpu_debug_console | default(false) | bool) else '' }}"; printf 'root=/dev/mapper/verity-root verity.roothash=%s fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime%s\n' "$roothash" "${owner_lock_suffix}${console_suffix}" > "${base}.tdx-cmdline.platform"
+                expected="root=/dev/mapper/verity-root verity.roothash=${roothash} fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro management_mode=platform efi=noruntime${owner_lock_suffix}${console_suffix}"
                 sidecar="${base}.tdx-cmdline.platform"
               else
                 # Managed CPU kernel tokens: every managed CPU image, a CPU owner image only with
-                # chutes_owner_kernel_lockdown=true, never a GPU image (DKMS-built NVIDIA modules).
-                managed_suffix="{{ ' lockdown=integrity module.sig_enforce=1' if ((cpu_only | default(false) | bool) and ((not (chutes_byovm | default(false) | bool)) or (chutes_owner_kernel_lockdown | default(false) | bool))) else '' }}"
+                # chutes_owner_kernel_lockdown=true, never a GPU image (its line has its own suffix above).
+                managed_suffix="{{ ' lockdown=integrity module.sig_enforce=1' if ((cpu_only | default(false) | bool) and not (owner_vm_stage0_gpu | default(false) | bool) and ((not (chutes_byovm | default(false) | bool)) or (chutes_owner_kernel_lockdown | default(false) | bool))) else '' }}"
+                # A GPU stage 0 boots the locked line of the GPU owner images above.
+                if [ "{{ (owner_vm_stage0_gpu | default(false) | bool) | ternary('true', 'false') }}" = true ]; then
+                  token_suffix=" management_mode=platform efi=noruntime lockdown=integrity module.sig_enforce=1 module_blacklist=vfio,uio,nouveau sysctl.kernel.kexec_load_disabled=1"
+                fi
+                # A locked owner image other than the owner-VM stage 0 also blocks what lockdown does not cover: the
+                # modules that hand a device to user space, and a second start of the same signed kernel unlocked.
+                owner_seal_suffix="{{ ' module_blacklist=vfio,uio,nouveau sysctl.kernel.kexec_load_disabled=1' if ((chutes_byovm | default(false) | bool) and (chutes_owner_kernel_lockdown | default(false) | bool) and not (owner_vm_stage0 | default(false) | bool)) else '' }}"
                 # A managed SEV-SNP line carries its token after the managed pair.
-                console_suffix="{{ ' console=ttyS0,115200n8' if (debug_build | default(false) | bool) else '' }}"; printf 'root=/dev/mapper/verity-root verity.roothash=%s fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro%s\n' "$roothash" "${managed_suffix}${token_suffix}${console_suffix}" > "${base}.${cmdline_suffix}"
-                expected="root=/dev/mapper/verity-root verity.roothash=${roothash} fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro${managed_suffix}${token_suffix}${console_suffix}"
+                console_suffix="{{ ' console=ttyS0,115200n8' if (debug_build | default(false) | bool) else '' }}"; printf 'root=/dev/mapper/verity-root verity.roothash=%s fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro%s\n' "$roothash" "${managed_suffix}${owner_seal_suffix}${token_suffix}${console_suffix}" > "${base}.${cmdline_suffix}"
+                expected="root=/dev/mapper/verity-root verity.roothash=${roothash} fastboot panic=1 systemd.import_credentials=no systemd.ssh_auto=no ro${managed_suffix}${owner_seal_suffix}${token_suffix}${console_suffix}"
                 sidecar="${base}.${cmdline_suffix}"
               fi
               # Exported sidecar assertion: exactly one line, byte-identical to the grammar.

@@ -32,13 +32,20 @@ HARDENING = " ".join(CMDLINE_HARDENING_TOKENS)
 # literal") that decides where they go: every managed CPU image, a CPU owner image only with
 # chutes_owner_kernel_lockdown, never a GPU image.
 MANAGED_PAIR = "lockdown=integrity module.sig_enforce=1"
+# What a locked owner image's line carries after the pair.
+OWNER_SEAL = "module_blacklist=vfio,uio,nouveau sysctl.kernel.kexec_load_disabled=1"
 LOCKDOWN_LITERAL = (
     "((cpu_only | default(false) | bool) and ((not (chutes_byovm | default(false) | bool))"
     " or (chutes_owner_kernel_lockdown | default(false) | bool)))"
 )
 MANAGED_SUFFIX_LINE = (
     "managed_suffix=\"{{ ' lockdown=integrity module.sig_enforce=1' if "
-    + LOCKDOWN_LITERAL
+    # A GPU stage 0 has the locked line of the GPU owner images instead.
+    + LOCKDOWN_LITERAL.replace(
+        "| bool) and (",
+        "| bool) and not (owner_vm_stage0_gpu | default(false) | bool) and (",
+        1,
+    )
     + " else '' }}\""
 )
 
@@ -158,10 +165,11 @@ def test_dm_verity_sidecar_printf_lines_carry_the_tuple_between_fastboot_and_ro(
     snp_platform = snp_platform_line.split("; ", 1)[1]
     platform = platform_line.split("; ", 1)[1]
     generic = generic_line.split("; ", 1)[1]
-    # Both GPU sidecars carry efi=noruntime after the mode; the SEV-SNP one
-    # then its platform-table token (one printf argument before the console token).
+    # Both GPU sidecars carry efi=noruntime after the mode; the TDX one then an owner's
+    # kernel lock, the SEV-SNP one its platform-table token (one printf argument before the
+    # console token).
     assert snp_platform_line == platform_line.replace(
-        '"$console_suffix" > "${base}.tdx-cmdline.platform"',
+        '"${owner_lock_suffix}${console_suffix}" > "${base}.tdx-cmdline.platform"',
         '"${token_suffix}${console_suffix}" > "${base}.snp-cmdline.platform"',
     )
     assert platform.startswith(
@@ -169,7 +177,7 @@ def test_dm_verity_sidecar_printf_lines_carry_the_tuple_between_fastboot_and_ro(
         f"{HARDENING} ro management_mode=platform efi=noruntime%s\\n'"
     )
     assert platform.endswith(
-        '"$roothash" "$console_suffix" > "${base}.tdx-cmdline.platform"'
+        '"$roothash" "${owner_lock_suffix}${console_suffix}" > "${base}.tdx-cmdline.platform"'
     )
     assert snp_platform.endswith(
         '"$roothash" "${token_suffix}${console_suffix}" > "${base}.snp-cmdline.platform"'
@@ -182,7 +190,7 @@ def test_dm_verity_sidecar_printf_lines_carry_the_tuple_between_fastboot_and_ro(
     # printf argument, so the ``fastboot <tuple> ro`` substring stays literal; a
     # managed SEV-SNP line's token follows the managed pair.
     assert generic.endswith(
-        '"$roothash" "${managed_suffix}${token_suffix}${console_suffix}" > '
+        '"$roothash" "${managed_suffix}${owner_seal_suffix}${token_suffix}${console_suffix}" > '
         '"${base}.${cmdline_suffix}"'
     )
     managed_lines = [
@@ -222,17 +230,17 @@ def test_dm_verity_export_task_re_reads_and_asserts_the_written_sidecar():
     # The SEV-SNP GPU platform sidecar re-reads the same platform grammar.
     assert len(expected_lines) == 3
     snp_platform, platform, generic = expected_lines
-    # efi=noruntime on both GPU lines, the SEV-SNP token after it.
-    assert snp_platform == platform.replace(
-        "${console_suffix}", "${token_suffix}${console_suffix}"
-    )
+    # efi=noruntime on both GPU lines, then an owner's kernel lock on TDX, the SEV-SNP token.
+    assert snp_platform == platform.replace("${owner_lock_suffix}", "${token_suffix}")
     assert platform == (
         'expected="root=/dev/mapper/verity-root verity.roothash=${roothash} fastboot '
-        f'{HARDENING} ro management_mode=platform efi=noruntime${{console_suffix}}"'
+        f"{HARDENING} ro management_mode=platform efi=noruntime"
+        '${owner_lock_suffix}${console_suffix}"'
     )
     assert generic == (
         'expected="root=/dev/mapper/verity-root verity.roothash=${roothash} fastboot '
-        f'{HARDENING} ro${{managed_suffix}}${{token_suffix}}${{console_suffix}}"'
+        f"{HARDENING} ro${{managed_suffix}}"
+        '${owner_seal_suffix}${token_suffix}${console_suffix}"'
     )
     assert '[ "$(wc -l < "$sidecar")" -eq 1 ]' in cmd
     assert 'grep -Fxq -- "$expected" "$sidecar" ||' in cmd
@@ -673,9 +681,24 @@ def test_cpu_sidecar_export_carries_the_pair_exactly_when_the_lockdown_literal_h
     assert sidecar.read_text() == (
         base
         + (" " + MANAGED_PAIR if expected else "")
+        + (" " + OWNER_SEAL if expected and owner else "")
         + (" " + token if token else "")
         + "\n"
     )
+
+
+def test_the_owner_vm_stage0_line_keeps_the_pair_alone(tmp_path):
+    result = _export_sidecar(
+        tmp_path,
+        gpu_artifact=False,
+        cpu_only=True,
+        chutes_byovm=True,
+        chutes_owner_kernel_lockdown=True,
+        owner_vm_stage0=True,
+    )
+    assert result.returncode == 0, result.stderr
+    line = (tmp_path / "out/1.14.0.tdx-cmdline").read_text()
+    assert line.endswith(f" ro {MANAGED_PAIR}\n")
 
 
 def test_cpu_sidecar_export_keeps_the_console_token_after_the_managed_pair(tmp_path):
@@ -687,6 +710,22 @@ def test_cpu_sidecar_export_keeps_the_console_token_after_the_managed_pair(tmp_p
         (tmp_path / "out/1.14.0.tdx-cmdline")
         .read_text()
         .endswith(f" ro {MANAGED_PAIR} console=ttyS0,115200n8\n")
+    )
+
+
+def test_a_gpu_stage0_boots_the_locked_line_of_the_gpu_owner_images(tmp_path):
+    result = _export_sidecar(
+        tmp_path,
+        cpu_only=True,
+        chutes_byovm=True,
+        chutes_owner_kernel_lockdown=True,
+        owner_vm_stage0=True,
+        owner_vm_stage0_gpu=True,
+        gpu_artifact=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "out/1.14.0.tdx-cmdline").read_text().endswith(
+        f" {HARDENING} ro management_mode=platform efi=noruntime {MANAGED_PAIR} {OWNER_SEAL}\n"
     )
 
 
@@ -730,6 +769,11 @@ def test_the_platform_table_key_is_identical_in_every_copy():
     # efi=noruntime is one literal too.
     assert gpu_boot_gate.EFI_NORUNTIME_TOKEN == provenance.EFI_NORUNTIME_TOKEN
     assert gpu_boot_gate.EFI_NORUNTIME_TOKEN == "efi=noruntime"
+    # An owner VM's GPU stage 0 boots, and its gate requires, the locked line of the GPU owner images.
+    lock = " ".join(gpu_boot_gate.KERNEL_LOCK_TOKENS)
+    assert lock == f"{MANAGED_PAIR} {OWNER_SEAL}"
+    role = (REPO_ROOT / "ansible/guest/roles/dm-verity/tasks/main.yml").read_text()
+    assert f'token_suffix=" management_mode=platform efi=noruntime {lock}"' in role
     # The dm-verity export never spells the key: it takes the token from the driver alone.
     tasks = DM_VERITY_TASKS.read_text()
     assert "chutes.platform_tables" not in tasks

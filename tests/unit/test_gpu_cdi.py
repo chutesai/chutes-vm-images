@@ -12,6 +12,7 @@ import pytest
 from chutes_agent.gpu_claims import canonical_gpu_claim_bytes, parse_exact_gpu_claims
 from chutes_agent.gpu_devices import (
     GpuDeviceGateError,
+    GpuFabricError,
     assigned_cdi_document,
     bind_workload_evidence,
     boot_nonce_sha256,
@@ -168,17 +169,17 @@ def test_fabric_manager_gate_fails_closed_in_both_directions():
 
     # none (PCIe-only): the guest Fabric Manager must be inactive.
     validate_devices(claims, source, inventory, {}, fabric_manager_active=False)
-    with pytest.raises(GpuDeviceGateError, match="must run without it"):
+    with pytest.raises(GpuFabricError, match="must run without it"):
         validate_devices(claims, source, inventory, {}, fabric_manager_active=True)
 
     # protected-pcie: the guest Fabric Manager must be active and every GPU registered.
     record.update(multi_gpu_mode="protected-pcie", nvswitch_count=4)
-    with pytest.raises(GpuDeviceGateError, match="not active"):
+    with pytest.raises(GpuFabricError, match="not active"):
         validate_devices(
             claims, source, inventory, completed, fabric_manager_active=False
         )
     validate_devices(claims, source, inventory, completed, fabric_manager_active=True)
-    with pytest.raises(GpuDeviceGateError, match="fabric is not ready"):
+    with pytest.raises(GpuFabricError, match="fabric is not ready"):
         validate_devices(claims, source, inventory, {}, fabric_manager_active=True)
 
     # nvle: the host FM manages the NVLink fabric, so the guest FM stays inactive
@@ -192,11 +193,11 @@ def test_fabric_manager_gate_fails_closed_in_both_directions():
         {uuid: ("Completed", "NVML_SUCCESS") for uuid in UUIDS},
         fabric_manager_active=False,
     )
-    with pytest.raises(GpuDeviceGateError, match="must run without it"):
+    with pytest.raises(GpuFabricError, match="must run without it"):
         validate_devices(
             claims, source, inventory, completed, fabric_manager_active=True
         )
-    with pytest.raises(GpuDeviceGateError, match="fabric is not ready"):
+    with pytest.raises(GpuFabricError, match="fabric is not ready"):
         validate_devices(
             claims,
             source,
@@ -310,9 +311,7 @@ def test_device_readiness_document_is_lineage_versioned_and_byte_stable():
         "boot_nonce_sha256": digest,
     }
     assert "reservation_id" not in workload_document
-    assert "lease_id" not in v1_document and "lease_generation" not in (
-        v1_document
-    )
+    assert "lease_id" not in v1_document and "lease_generation" not in (v1_document)
     assert "evidence" not in v1_document and "evidence" not in workload_document
 
 
@@ -653,6 +652,17 @@ def test_generate_assigned_cdi_disables_additional_gids(tmp_path):
 # --- Stage gpu.cc_state before gpu.evidence ------
 
 
+def _only_ecc(gpu_uuids):
+    """``nvidia-smi`` for a gate whose inventory is patched: it answers the question for ECC alone."""
+
+    def run(argv):
+        if "--query-gpu=uuid,ecc.mode.current,ecc.mode.pending" in argv:
+            return "\n".join(f"{uuid}, Enabled, Enabled" for uuid in gpu_uuids)
+        return ""
+
+    return run
+
+
 def _gate_harness(tmp_path, monkeypatch, nvml_spec: dict, *, mode: str = "none"):
     """Drive ``gpu_devices.main`` to its CC-state stage with a fake ``pynvml`` module.
 
@@ -691,7 +701,7 @@ def _gate_harness(tmp_path, monkeypatch, nvml_spec: dict, *, mode: str = "none")
     monkeypatch.setattr(
         gpu_devices, "parse_verified_launch_state", lambda _doc: (claims, "c" * 64)
     )
-    monkeypatch.setattr(gpu_devices, "_run", lambda _argv: "")
+    monkeypatch.setattr(gpu_devices, "_run", _only_ecc(claims["gpu_uuids"]))
     monkeypatch.setattr(gpu_devices, "parse_nvidia_inventory", lambda _out: [])
     monkeypatch.setattr(gpu_devices, "parse_fabric_state", lambda _out: {})
     monkeypatch.setattr(gpu_devices, "fabric_manager_active", lambda: False)
@@ -755,6 +765,7 @@ def test_the_gate_stops_at_gpu_cc_state_before_any_evidence(
         "gpu.inventory",
         "gpu.fabric",
         "gpu.identity",
+        "gpu.ecc",
         "gpu.nvswitch",
         "gpu.cc_state",
     ]
@@ -816,7 +827,7 @@ def _complete_gate_run(tmp_path, monkeypatch):
     monkeypatch.setitem(
         sys.modules, "pynvml", fake_nvml(_cc_vector("none-compliant"), [])
     )
-    monkeypatch.setattr(gpu_devices, "_run", lambda _argv: "")
+    monkeypatch.setattr(gpu_devices, "_run", _only_ecc(claims["gpu_uuids"]))
     monkeypatch.setattr(gpu_devices, "parse_nvidia_inventory", lambda _out: [])
     monkeypatch.setattr(gpu_devices, "parse_fabric_state", lambda _out: {})
     monkeypatch.setattr(gpu_devices, "fabric_manager_active", lambda: False)
@@ -914,6 +925,7 @@ def test_the_gate_reaches_gpu_ready_through_cc_state_before_the_boot_evidence(
         "gpu.inventory",
         "gpu.fabric",
         "gpu.identity",
+        "gpu.ecc",
         "gpu.nvswitch",
         "gpu.cc_state",
         "gpu.evidence",

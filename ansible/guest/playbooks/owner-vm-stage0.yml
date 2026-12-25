@@ -7,13 +7,17 @@
 #   GCP SEV-SNP      ansible-playbook -i inventory.snp-gcp.yml playbooks/owner-vm-stage0.yml -e @<inputs>
 #   GCP TDX          ansible-playbook -i inventory.tdx-gcp.yml playbooks/owner-vm-stage0.yml -e @<inputs>
 #
+# Bare metal TDX with -e owner_vm_stage0_gpu=true: the stage 0 of a VM with NVIDIA GPUs, an image and a
+# kernel command line of its own (role owner-vm-stage0-gpu).
+#
 # Stage 0 is the measured kernel, initrd, cmdline and dm-verity root: the stage-0 service, the seed,
 # stage 0's tools and the Docker module set; no chutes-agent, chutes-provision or attestation service.
 #
 # Build inputs (-e): owner_vm_stage0_release (s0-...), owner_vm_claim_token_key_srcs (bare metal
 # defaults to chutes_validator_pubkey_src), bare metal's chutes_managed_control_url,
 # chutes_vm_launch_key_id, chutes_validator_pubkey_src and chutes_vm_api_ca_src, and
-# guest_python_archive_src (the locked CPython 3.13 archive). Run with NO_CACHE=true.
+# guest_python_archive_src (the locked CPython 3.13 archive); a GPU stage 0 also
+# nvevidence_python_archive_src (the GPU lock's CPython 3.12 archive). Run with NO_CACHE=true.
 
 - name: Confirm the owner-VM stage-0 build configuration
   hosts: host
@@ -22,6 +26,8 @@
     - ../vars/cpu-release.yml
   vars: &owner_vm_stage0_vars
     owner_vm_stage0: true
+    # The class with the NVIDIA driver (bare metal TDX only).
+    owner_vm_stage0_gpu: false
     # An owner-class image: the owner kernel line (with the lockdown pair), no managed identity,
     # provenance or chutes-agent.
     chutes_byovm: true
@@ -46,13 +52,18 @@
     owner_vm_stage0_channel: development
     # Its own image directory, never a managed class's.
     build_env: >-
-      {{ ('owner-vm-stage0-gcp-snp' if (tee_type | default('tdx')) == 'sev-snp' else 'owner-vm-stage0-gcp-tdx')
+      {{ 'owner-vm-stage0-gpu-tdx' if (owner_vm_stage0_gpu | bool)
+         else ('owner-vm-stage0-gcp-snp' if (tee_type | default('tdx')) == 'sev-snp' else 'owner-vm-stage0-gcp-tdx')
          if (provider | default('')) == 'gcp'
          else ('owner-vm-stage0-snp' if (tee_type | default('tdx')) == 'sev-snp' else 'owner-vm-stage0-tdx') }}
     # The stage-0 runtime uses the committed lock's CPython archive digest.
     guest_python_archive_sha256: >-
       {{ (lookup('ansible.builtin.file', cpu_build_inputs_lock_path) | from_json).inputs
          | selectattr('name', 'equalto', 'cpython-3.13-archive') | map(attribute='sha256') | first }}
+    # A GPU stage 0's NVIDIA evidence runtime is the GPU guest's: its committed lock's CPython 3.12.
+    nvevidence_python_archive_sha256: >-
+      {{ (lookup('ansible.builtin.file', playbook_dir ~ '/../../../guest-tools/build-inputs/gpu-1.14.0.json') | from_json).inputs
+         | selectattr('name', 'equalto', 'cpython-3.12-archive') | map(attribute='sha256') | first }}
   become: false
   tags:
     - always
@@ -94,11 +105,13 @@
           - (owner_vm_stage0_release | default('')) is match('^s0-[0-9A-Za-z][0-9A-Za-z.-]{0,62}$')
           - (provider | default('')) in ['', 'bare-metal', 'baremetal', 'gcp']
           - (tee_type | default('tdx')) in ['tdx', 'sev-snp']
+          - not (owner_vm_stage0_gpu | bool) or ((provider | default('')) != 'gcp' and (tee_type | default('tdx')) == 'tdx')
           - no_cache == 'true'
           - (build_checkpoint | default('')) | length == 0
           - guest_python_archive_sha256 is match('^[0-9a-f]{64}$')
         fail_msg: >-
-          The stage-0 build needs owner_vm_stage0_release (s0-...), bare metal or GCP (TDX or SEV-SNP),
+          The stage-0 build needs owner_vm_stage0_release (s0-...), bare metal or GCP (TDX or SEV-SNP;
+          with owner_vm_stage0_gpu bare metal TDX only),
           NO_CACHE=true (a fresh build), no build checkpoint, and the committed lock's declared
           cpython-3.13-archive digest.
 
@@ -121,7 +134,8 @@
           - not (gpu_artifact | bool)
           - not (debug_build | bool)
           - >-
-            build_env == ((('owner-vm-stage0-gcp-snp' if (tee_type | default('tdx')) == 'sev-snp' else 'owner-vm-stage0-gcp-tdx')
+            build_env == ('owner-vm-stage0-gpu-tdx' if (owner_vm_stage0_gpu | bool)
+            else (('owner-vm-stage0-gcp-snp' if (tee_type | default('tdx')) == 'sev-snp' else 'owner-vm-stage0-gcp-tdx')
             if (provider | default('')) == 'gcp'
             else ('owner-vm-stage0-snp' if (tee_type | default('tdx')) == 'sev-snp' else 'owner-vm-stage0-tdx')))
           - >-
@@ -129,12 +143,18 @@
             == ((lookup('ansible.builtin.file', playbook_dir ~ '/../../../guest-tools/build-inputs/cpu-'
                 ~ (lookup('ansible.builtin.file', playbook_dir ~ '/../VERSION') | trim) ~ '.json') | from_json).inputs
                 | selectattr('name', 'equalto', 'cpython-3.13-archive') | map(attribute='sha256') | first)
+          - >-
+            not (owner_vm_stage0_gpu | bool)
+            or nvevidence_python_archive_sha256
+            == ((lookup('ansible.builtin.file', playbook_dir ~ '/../../../guest-tools/build-inputs/gpu-1.14.0.json') | from_json).inputs
+                | selectattr('name', 'equalto', 'cpython-3.12-archive') | map(attribute='sha256') | first)
         fail_msg: >-
           owner-vm-stage0.yml builds the fixed stage-0 class (owner_vm_stage0, chutes_byovm,
           chutes_owner_kernel_lockdown, cpu_only, attestation_standalone, force_dm_verity and
           verity_external_scratch true; owner_connect, storage_node, private_mounts, gpu, gpu_artifact and
           debug_build false; its own build_env) on the committed lock's
-          cpython-3.13-archive digest; no extra-var may change them.
+          cpython-3.13-archive digest (and a GPU stage 0's evidence runtime on the GPU lock's
+          cpython-3.12-archive digest); no extra-var may change them.
 
     # As in cpu-tee-vm.yml: a forged build_checkpoint_hit would reach run-vm's hit path.
     - name: Refuse a variable the keyed checkpoint derives (every build)
@@ -189,15 +209,17 @@
           - >-
             query('ansible.builtin.varnames',
             '^owner_vm_seed_(packages_before|packages_after|builder_packages|size|digest)$',
-            '^owner_vm_stage0_(modules_package|kernel_modules_check|sudoers|dbus_diverted|dbus_left|disabled|masked|allowlist)$')
+            '^owner_vm_stage0_(modules_package|kernel_modules_check|sudoers|dbus_diverted|dbus_left|disabled|masked|allowlist)$',
+            '^owner_vm_stage0_gpu_')
             | length == 0
         fail_msg: >-
           {{ query('ansible.builtin.varnames',
           '^owner_vm_seed_(packages_before|packages_after|builder_packages|size|digest)$',
-          '^owner_vm_stage0_(modules_package|kernel_modules_check|sudoers|dbus_diverted|dbus_left|disabled|masked|allowlist)$')
+          '^owner_vm_stage0_(modules_package|kernel_modules_check|sudoers|dbus_diverted|dbus_left|disabled|masked|allowlist)$',
+          '^owner_vm_stage0_gpu_')
           | join(', ') }}: the stage-0 roles' gates derive these themselves (the seed builder's packages, the seed's
-          size and digest, the kernel module, sudoers and D-Bus checks, the deny-by-default passes and the allowlist
-          assertion); no extra-var, inventory or vars file may set them.
+          size and digest, the kernel module, sudoers and D-Bus checks, the deny-by-default passes, the allowlist
+          assertion and the GPU driver's packages); no extra-var, inventory or vars file may set them.
 
     # A build-time mirror is passed as apt_fetch_base_url only.
     - name: Refuse a variable named as the derived apt URLs (every build)
@@ -325,6 +347,27 @@
     - name: Owner-VM seed
       ansible.builtin.include_role:
         name: owner-vm-seed
+
+- name: Add the NVIDIA driver of a GPU stage 0
+  hosts: vm
+  gather_facts: false
+  vars_files:
+    - ../vars/cpu-release.yml
+  vars: *owner_vm_stage0_vars
+  become: true
+  tags: [owner-vm-stage0-gpu]
+  tasks:
+    - name: The NVIDIA driver tree, its signed modules and its unit
+      ansible.builtin.include_role:
+        name: owner-vm-stage0-gpu
+      when: owner_vm_stage0_gpu | bool
+
+    # The collector every GPU guest has (nvevidence/, on its own locked Python).
+    - name: NVIDIA's evidence runtime
+      ansible.builtin.include_role:
+        name: guest-services
+        tasks_from: install-nvevidence-cli.yml
+      when: owner_vm_stage0_gpu | bool
 
 - name: Install stage 0 (service, units, masks, rescue sshd unit, settings, keys)
   hosts: vm
@@ -569,10 +612,13 @@
           - "{{ repo_root }}/guest-tools/tdx-measure/target/chutes/tdx-measure"
       changed_when: true
 
+    # A GPU stage 0 is predicted per GPU shape instead (tdx-predict-measurements.py --role gpu --owner-vm),
+    # with the launch environments of the platforms it is released for.
     - name: Predict the owner-VM TDX direct-boot matrix offline
       when:
         - (tee_type | default('tdx')) == 'tdx'
         - (provider | default('')) != 'gcp'
+        - not (owner_vm_stage0_gpu | bool)
       ansible.builtin.command:
         argv:
           - python3

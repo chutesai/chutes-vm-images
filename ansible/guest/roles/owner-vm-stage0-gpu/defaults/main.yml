@@ -1,0 +1,79 @@
+---
+# owner-vm-stage0-gpu: the NVIDIA driver of a GPU stage 0 (chutes_owner_vm_stage0.gpu); included only by
+# playbooks/owner-vm-stage0.yml with owner_vm_stage0_gpu=true.
+
+# NVIDIA's packages, unpacked (never installed) with their own paths into one directory: a "driver root"
+# to NVIDIA's container tools. Stage 0 and the owner OS see it read-only at the same path.
+owner_vm_stage0_gpu_tree: /usr/lib/chutes-nvidia
+# The driver release follows the kernel: Ubuntu signs one release per kernel (owner_vm_stage0_gpu_modules), so it
+# can differ from the GPU guest's. NVIDIA's packages of that release, pinned by digest below gpu_nvidia_repo_base_url.
+owner_vm_stage0_gpu_driver_version: "595.112.07"
+owner_vm_stage0_gpu_toolkit_version: "1.19.1-1"
+# The version of the GPU guest release this stage 0 starts beside: the signed launch names it
+# (platform_image_version), and the boot gate requires it.
+owner_vm_stage0_gpu_platform_version: "1.14.0"
+owner_vm_stage0_gpu_repo: ubuntu2604/x86_64
+owner_vm_stage0_gpu_packages:
+  - name: libnvidia-cfg1
+    file: libnvidia-cfg1_595.112.07-1ubuntu1_amd64.deb
+    sha256: 235e16462eccec3cf55ecbf1d786d73c67d28fe76a42728ad5cb79111d466e51
+  - name: libnvidia-compute
+    file: libnvidia-compute_595.112.07-1ubuntu1_amd64.deb
+    sha256: 843a6adfea7bc16f2aad3d3d2daca931fd67cb57cf32e2622b17b0eba914bec2
+  - name: libnvidia-decode
+    file: libnvidia-decode_595.112.07-1ubuntu1_amd64.deb
+    sha256: 63fbc54d2393da4e71c98e4a49f702603b8b36c3f6293d46acad5eb544c3e345
+  - name: libnvidia-encode
+    file: libnvidia-encode_595.112.07-1ubuntu1_amd64.deb
+    sha256: 492de16c2511a02c97486bc8b98c57aaf946f4ecaf34e12fa1b843167ec6e561
+  - name: libnvidia-gpucomp
+    file: libnvidia-gpucomp_595.112.07-1ubuntu1_amd64.deb
+    sha256: acfdf29ce30452e2993933587b91703d3fb4e2642dbd171aeafeaf27b36048e2
+  - name: nvidia-firmware
+    file: nvidia-firmware_595.112.07-1ubuntu1_amd64.deb
+    sha256: 4e0519908df12faf6d293138bb65877d0067dbb529096e7f6965e8892a3756b7
+  - name: nvidia-modprobe
+    file: nvidia-modprobe_595.112.07-1ubuntu1_amd64.deb
+    sha256: 295ea9c974ab1ead392922dce1dbfca2a6822a05b312acdb8b84880936c664f3
+  - name: nvidia-persistenced
+    file: nvidia-persistenced_595.112.07-1ubuntu1_amd64.deb
+    sha256: 23081a95cb67026202fbbb4d019252f7a81e120a3bd3b6932ae77a556f0d51a2
+  - name: nvidia-fabricmanager
+    file: nvidia-fabricmanager_595.112.07-1ubuntu1_amd64.deb
+    sha256: a764c61951f45e2973359cc23d8d0818f460808fae42e22567455a6cf6b9cc08
+  # The NVSwitches' state and evidence.
+  - name: libnvidia-nscq
+    file: libnvidia-nscq_595.112.07-1ubuntu1_amd64.deb
+    sha256: a0d5949485da985de5734499f82289b6464597190cbbb49eb5c217d4029b5f5d
+  - name: nvidia-container-toolkit-base
+    file: nvidia-container-toolkit-base_1.19.1-1_amd64.deb
+    sha256: 3ee2a9202294fdd27cd79e23f35b7a1f24ea0fa934ab03229f25c89b3245defe
+
+# The kernel modules Ubuntu built and signed for the stage-0 kernel (module.sig_enforce=1 admits no
+# others): a new stage-0 kernel needs its own package here, and the driver release that package names.
+owner_vm_stage0_gpu_modules:
+  kernel_release: 7.0.0-56-generic
+  package_base_url: https://snapshot.ubuntu.com/ubuntu/20261224T000000Z/pool/restricted/l
+  path: linux-restricted-signatures/linux-modules-nvidia-595-server-open-7.0.0-56-generic_7.0.0-56.56_amd64.deb
+  sha256: 813a0c4f94cd891f6626cb4363cc3e9b32812577a99d43a71ecf9d8de4f96839
+  signer: Canonical Ltd. Kernel Module Signing
+
+# Library names without a version, as programs built against a driver package may ask for them. NVIDIA's packages carry
+# only some; without ours, the linker would take those of another driver release in the owner's image.
+owner_vm_stage0_gpu_links:
+  - libnvidia-cfg.so.1
+  - libnvidia-ml.so.1
+  - libnvidia-nvvm.so.4
+  - libnvidia-nvvm70.so.4
+  - libnvidia-ptxjitcompiler.so.1
+
+# Not for this image: units and configuration of the installed packages, manual pages, firmware of other
+# GPU generations, the display decoder and the container runtime shim (containers use CDI).
+owner_vm_stage0_gpu_unused:
+  - etc
+  - usr/share/lintian
+  - usr/share/man
+  - usr/lib/systemd
+  - usr/lib/x86_64-linux-gnu/vdpau
+  - usr/bin/nvidia-container-runtime
+  - "lib/firmware/nvidia/{{ owner_vm_stage0_gpu_driver_version }}/gsp_tu10x.bin"

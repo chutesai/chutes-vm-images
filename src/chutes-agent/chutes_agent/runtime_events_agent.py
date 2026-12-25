@@ -3,7 +3,8 @@
 On an image with the capability the agent extends, each before the step takes effect:
 ``agent-ready`` at every start (before registration), ``placement`` when it accepts a signed launch
 (under the peer-map lock, before any key wait, pull or volume), ``key-release`` when an image or
-volume key arrives (before it is used) and ``teardown`` when the placement ends. A failed extension
+volume key arrives (before it is used), ``model`` when the files of a declared model passed their
+manifest check (before the workload starts) and ``teardown`` when the placement ends. A failed extension
 fails the step: no registration, no placement, no key used. On any other image every function here
 is a no-op.
 """
@@ -136,6 +137,21 @@ async def record_key_release(
     await log.extend(
         rt.KEY_RELEASE,
         {"config_id": config_id, "kind": kind, "volume_id": volume_id, "path": path},
+        store,
+    )
+
+
+async def record_model(config_id: str, model: dict, store=None) -> None:
+    """Extend ``model`` for a model of the open placement whose files were checked against
+    their manifest digest (``model_check.check_and_record``), before the workload starts."""
+    await log.extend(
+        rt.MODEL,
+        {
+            "config_id": config_id,
+            "repo_id": model["repo_id"],
+            "revision": model["revision"],
+            "manifest_sha256": model["manifest_sha256"],
+        },
         store,
     )
 

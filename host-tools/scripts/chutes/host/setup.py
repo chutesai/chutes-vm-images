@@ -1141,6 +1141,29 @@ def gpu_l0_package_specs(
     return gpu_profile, tuple(profile_packages)
 
 
+def require_same_gpu_l0_packages(
+    profile: HostProfile, profile_id: str, others: tuple[str, ...]
+) -> None:
+    """One host image for several GPU layouts: they must need the same packages, QEMU and firmware."""
+
+    def needs(item: str) -> tuple:
+        document, packages = gpu_l0_package_specs(profile, item)
+        return (
+            sorted(packages),
+            document["qemu"],
+            document["policy"]["fabric_manager_required"],
+            document.get("platform_profile_contract_sha256"),
+        )
+
+    expected = needs(profile_id)
+    for other in others:
+        if needs(other) != expected:
+            raise ValueError(
+                f"GPU profiles {profile_id} and {other} need different host packages and "
+                "cannot share one host image"
+            )
+
+
 def _install_launch_artifact(source: str, kind: str, digest: str, filename: str) -> str:
     if not os.path.isfile(source) or _sha256_file(source) != digest:
         raise RuntimeError(
@@ -1968,6 +1991,12 @@ def setup_host(
             profile,
             str(gpu_profile_id),
         )
+        if locked is not None:
+            require_same_gpu_l0_packages(
+                profile,
+                str(gpu_profile_id),
+                build_inputs.class_gpu_profiles(locked.document, locked.cls),
+            )
     fabric_manager_required = bool(
         gpu_profile is not None
         and gpu_profile["policy"]["fabric_manager_required"] is True

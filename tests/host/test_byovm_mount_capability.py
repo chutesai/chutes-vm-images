@@ -153,6 +153,8 @@ def test_real_mount_helper_install_preserves_each_consumers_measured_config(
             assert measured["private_mounts_enabled"] is enabled
             assert measured["managed_control_url"] == "https://validator.example"
             assert measured.get("gpu_enabled", False) is gpu
+            # The CPU guest reads no lock word; the GPU guest's boot check does.
+            assert measured.get("kernel_lock") is (False if gpu else None)
         else:
             assert (
                 agent.read_text()

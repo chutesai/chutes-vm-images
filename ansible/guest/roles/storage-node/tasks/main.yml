@@ -126,6 +126,28 @@
     line: "CHUTEFS_CUSTODY_CLIENT_ENABLED={{ 'true' if (chutefs_custody_client_enabled | bool) else 'false' }}"
     create: false
 
+- name: Render the model read-grant opt-in in the measured storage env
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-storage/storage.env
+    regexp: '^CHUTEFS_MODEL_READ_GRANTS='
+    line: "CHUTEFS_MODEL_READ_GRANTS={{ 'true' if (chutefs_model_read_grants | bool) else 'false' }}"
+    create: false
+
+- name: Require a model cache share from 1 to 100 percent when one is set
+  ansible.builtin.assert:
+    that:
+      - (chutefs_model_cache_max_percent | string) is match('^([1-9][0-9]?|100)$')
+    fail_msg: chutefs_model_cache_max_percent must be an integer from 1 to 100.
+  when: (chutefs_model_cache_max_percent | string | length) > 0
+
+- name: Render the model cache share of the volume in the measured storage env
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-storage/storage.env
+    regexp: '^CHUTEFS_MODEL_CACHE_MAX_PERCENT='
+    line: "CHUTEFS_MODEL_CACHE_MAX_PERCENT={{ chutefs_model_cache_max_percent | int }}"
+    create: false
+  when: (chutefs_model_cache_max_percent | string | length) > 0
+
 - name: Install the persistent-data-volume setup systemd unit
   ansible.builtin.copy:
     src: chutes-storage-data-setup.service

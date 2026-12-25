@@ -50,10 +50,20 @@ gpu_required_driver_support_packages:
   - name: dkms
     version: "1:3.4.3-1ubuntu1"
   - name: libxnvctrl0
-    version: 595.71.05-1ubuntu1
+    version: 595.112.13-1ubuntu1
 
 gpu_required_container_packages:
   - libnvidia-container-tools
   - libnvidia-container1
   - nvidia-container-toolkit
   - nvidia-container-toolkit-base
+
+# The agent's model images (chutes_agent.model_images): mkfs.erofs and veritysetup, from the build's
+# Ubuntu apt snapshot (the line's lock), kept as manual packages through cleanup and re-verified with
+# the class kernel's erofs and dm_verity modules before the seal.
+gpu_model_image_packages:
+  - erofs-utils
+  - cryptsetup-bin
+gpu_model_image_kernel_modules:
+  - erofs
+  - dm_verity

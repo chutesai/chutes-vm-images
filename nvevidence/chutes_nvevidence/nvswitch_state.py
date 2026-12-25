@@ -37,6 +37,8 @@ from pathlib import Path
 from typing import Any, Iterator, Optional
 
 NSCQ_LOCK_PATH = Path("/run/lock/chutes-nvevidence-nscq.lock")
+# Held for every evidence collection, whatever process runs it (taken before the NSCQ lock).
+EVIDENCE_LOCK_PATH = Path("/run/lock/chutes-nvevidence.lock")
 NVSWITCH_STATE_SCHEMA = "chutes.nvswitch-state"
 NVSWITCH_STATE_VERSION = 1
 NSCQ_RC_SUCCESS = 0
@@ -54,6 +56,20 @@ def nscq_lock(path: Optional[Path] = None) -> Iterator[None]:
 
     descriptor = os.open(
         path if path is not None else NSCQ_LOCK_PATH, os.O_RDONLY | os.O_CREAT, 0o644
+    )
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(descriptor)
+
+
+@contextlib.contextmanager
+def evidence_lock(path: Optional[Path] = None) -> Iterator[None]:
+    """Hold the guest-wide exclusive evidence-collection lock (``flock`` on a run file)."""
+
+    descriptor = os.open(
+        path if path is not None else EVIDENCE_LOCK_PATH, os.O_RDONLY | os.O_CREAT, 0o644
     )
     try:
         fcntl.flock(descriptor, fcntl.LOCK_EX)
