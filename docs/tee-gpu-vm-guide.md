@@ -47,7 +47,8 @@ list and refuses one of its `unsupported_profiles` list as uncharacterized.
   SEV-SNP `rtxpro6000-snp-8gpu`) are `inactive`: they list 1–8 candidate GPUs and
   have no measured shape.
 - **HGX H200 8-GPU baseboards** (mode `protected-pcie`; `h200-8gpu` is active in
-  the committed contract, one 8-GPU shape that also passes the four NVSwitches):
+  the committed contract, one 8-GPU shape that also passes the four NVSwitches;
+  `h200-8gpu-spt` is active too, with one GPU per VM and mode `none`):
   Protected PCIe runs with `CC State: OFF` and
   is still a protected mode, but it is supported only with attested NVSwitches and a
   verified topology: the TD collects the evidence of every GPU and every NVSwitch

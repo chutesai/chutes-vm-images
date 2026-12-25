@@ -237,7 +237,7 @@ these:
 | Input | Role |
 |---|---|
 | `guest-tools/build-inputs/gpu-1.14.0.json`, `gpu-snp-1.14.0.json` | build-input locks (TDX, SEV-SNP): `apt_snapshot` and every deb, image and archive digest; `gpu-resolved-build-inputs.py` checks the resolved manifest against them |
-| `host-tools/scripts/chutes/guest/gpu-platform-launch-profiles.json` (SEV-SNP: `gpu-platform-launch-profiles.sev-snp.json`) | the platform profile contract (`chutes.gpu-platform-profile-contract.v1`), installed into the guest at `/etc/chutes-gpu/gpu-platform-launch-profiles.json`. The TDX document's only active profile is `h200-8gpu`, with the 8-GPU Protected-PCIe shape `h200-8gpu-8gpu-n00001111`; the SEV-SNP document has none |
+| `host-tools/scripts/chutes/guest/gpu-platform-launch-profiles.json` (SEV-SNP: `gpu-platform-launch-profiles.sev-snp.json`) | the platform profile contract (`chutes.gpu-platform-profile-contract.v1`), installed into the guest at `/etc/chutes-gpu/gpu-platform-launch-profiles.json`. The TDX document's active profiles are `h200-8gpu`, with the 8-GPU Protected-PCIe shape `h200-8gpu-8gpu-n00001111`, and `h200-8gpu-spt`, one GPU per VM, with the shapes `h200-8gpu-spt-1gpu-n0` and `h200-8gpu-spt-1gpu-n1`; the SEV-SNP document has none |
 | `ansible/guest/roles/rtmr3-measure/files/tdx-measure-gpu-platform.json` | the RTMR3 measured-path list of the platform chain |
 | `guest-tools/tdx-measure/` | the predictor source: a link to `external/chutes-tdx-measure/platform-predictor`, the `chutesai/chutes-tdx-measure` submodule at the commit this repository records; `CHUTES-UPSTREAM.md` lists its changes from upstream |
 
@@ -297,8 +297,8 @@ the `source` stage's output directory, `$GUEST` the build's output directory
    verifies it.
 7. **Release.** After every shape has real target quote/CCEL (or SEV-SNP report) evidence,
    `capture --prediction … --measurement-name … --cert … --output …` records one target capture and
-   `evidence --prediction … --evidence-dir …` checks the set. Each builder then prepares the
-   provenance with the arguments `finalize` passes plus `--prepare-only`:
+   `evidence --prediction … --evidence-dir …` checks the set. The release operator then prepares the
+   provenance once, with the arguments `finalize` passes plus `--prepare-only`:
 
    ```bash
    guest-image-provenance.py --prepare-only --role gpu --provider bare-metal --tee-type tdx \
@@ -308,7 +308,8 @@ the `source` stage's output directory, `$GUEST` the build's output directory
      --gpu-hardware-evidence-dir <evidence dir> --output <dir>/$V.provenance.json
    ```
 
-   It then signs a build record with `build-record.py`
+   Each builder checks that this file names its own image, prediction and source manifest, and signs
+   a build record over it with `build-record.py`
    ([reproducible-releases.md](reproducible-releases.md), step 3). `reproduce --record …
    --record-signature … --builder-keys … --output … --signature-output … --signing-key …` compares
    the two records. `finalize --image … --prediction … --source-manifest … --evidence-dir …
