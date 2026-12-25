@@ -771,6 +771,7 @@ def prepare_nvidia_inventory_runtime(
     fabric_tenancy: str | None = None,
     fabric_client: Any = None,
     flr_first_every_gpu: bool = False,
+    kept_settings_path: str | Path | None = None,
 ) -> list[dict[str, Any]] | None:
     """Make idle GPUs host-readable for inventory, once per boot, before they are parked.
 
@@ -778,8 +779,10 @@ def prepare_nvidia_inventory_runtime(
     :func:`_require_switch_flr_first`), the tenancy pre-checks (:func:`_prepare_fabric_tenancy`),
     on an ``spt`` host PPCIe off on every NVSwitch (:func:`_switch_ppcie_off`), then the GPUs'
     CC/PPCIe off and NVML discovery. The host RM cannot attach a CC-on GPU, so a failed first read
-    switches every idle GPU CC-off with an FLR and retries. Returns the confirmed Shared-NVSwitch
-    partition table for ``partitioned``, else ``None``.
+    switches every idle GPU CC-off with an FLR and retries. With ``kept_settings_path``, the settings
+    Hopper GPUs and NVSwitches keep across resets must equal that baseline
+    (:mod:`~chutes.guest.gpu.kept_settings`), before any mode switch. Returns the confirmed
+    Shared-NVSwitch partition table for ``partitioned``, else ``None``.
     """
 
     if fabric_tenancy not in (None, "spt", "partitioned"):
@@ -805,6 +808,11 @@ def prepare_nvidia_inventory_runtime(
             "cannot enumerate NVSwitch PCI functions for host inventory",
         ) from exc
     _require_switch_flr_first(sysfs, switch_bdfs)
+    kept = (
+        _kept_settings(sysfs, gpu_bdfs, runner=runner)
+        if kept_settings_path is not None
+        else {}
+    )
     table = (
         _prepare_fabric_tenancy(fabric_tenancy, fabric_client, runner=runner)
         if fabric_tenancy is not None
@@ -843,10 +851,12 @@ def prepare_nvidia_inventory_runtime(
     _run(["udevadm", "settle", "--timeout=30"], runner=runner)
     # NVML must cover every display function sysfs shows, or the fallback transition runs.
     try:
-        if _nvml_display_function_bdfs(runner=runner) == gpu_bdfs:
-            return table
+        visible = _nvml_display_function_bdfs(runner=runner) == gpu_bdfs
     except GpuAllocationFailure:
-        pass
+        visible = False
+    if visible:
+        _check_first_inventory_settings(kept, kept_settings_path, runner=runner)
+        return table
 
     for bdf in gpu_bdfs:
         _run(
@@ -870,7 +880,48 @@ def prepare_nvidia_inventory_runtime(
             "after CC-off recovery",
             evidence={"expected_bdfs": gpu_bdfs, "observed_bdfs": observed_bdfs},
         )
+    _check_first_inventory_settings(kept, kept_settings_path, runner=runner)
     return table
+
+
+def _kept_settings(
+    sysfs: Path,
+    gpu_bdfs: list[str],
+    *,
+    runner: Callable[..., subprocess.CompletedProcess],
+) -> dict[str, dict[str, str]]:
+    """The kept settings of the host's Hopper GPUs and their NVSwitches; none for other GPUs."""
+
+    from chutes.guest.gpu import kept_settings
+
+    hopper = [
+        bdf
+        for bdf in gpu_bdfs
+        if _ppcie_capable_device_id(_sysfs_pci_hex(sysfs / bdf, "device", 4))
+    ]
+    if not hopper:
+        return {}
+    return {
+        bdf: kept_settings.read_knobs(bdf, runner=runner)
+        for bdf in [*hopper, *_nvidia_nvswitch_bdfs(sysfs)]
+    }
+
+
+def _check_first_inventory_settings(
+    kept: dict[str, dict[str, str]],
+    path: str | Path | None,
+    *,
+    runner: Callable[..., subprocess.CompletedProcess],
+) -> None:
+    """Compare the settings read before the mode switches, with what the host driver shows now."""
+
+    from chutes.guest.gpu import kept_settings
+
+    if not kept or path is None:
+        return
+    view = kept_settings.read_driver_view(runner=runner)
+    current = {bdf: {**knobs, **view.get(bdf, {})} for bdf, knobs in kept.items()}
+    kept_settings.check(current, path, first_inventory=True)
 
 
 def _nvml_display_function_bdfs(
@@ -948,8 +999,12 @@ def park_idle_gpu_cohort(
     sysfs_root: str | Path = "/sys/bus/pci/devices",
     runner: Callable[..., subprocess.CompletedProcess] = subprocess.run,
     settle_seconds: float = PARK_SETTLE_SECS,
+    park_nvswitches: bool = False,
 ) -> dict[str, Any]:
     """Park every GPU of a fresh snapshot on vfio-pci and record that restore target.
+
+    ``park_nvswitches`` (an ``spt`` host, whose guests never hold a switch) parks the NVSwitches too,
+    so that the host's NVIDIA driver serves no device a guest's GPU is linked to.
 
     The host RM meets a GPU only once per boot (the discovery NVML pass): handing a GPU a guest ran
     on back to it can reset the host (RTX PRO 6000). The rewrite re-derives the topology fingerprint
@@ -965,8 +1020,10 @@ def park_idle_gpu_cohort(
         )
     _run(["modprobe", "vfio-pci"], runner=runner)
     sysfs = Path(sysfs_root)
-    for device in devices:
-        bdf = device["physical_bdf"]
+    parked_bdfs = [device["physical_bdf"] for device in devices]
+    if park_nvswitches:
+        parked_bdfs += [switch["bdf"] for switch in snapshot.get("nvswitches") or []]
+    for bdf in parked_bdfs:
         driver = _get_bound_driver(bdf)
         if driver == PARKED_GPU_DRIVER:
             continue
@@ -988,7 +1045,7 @@ def park_idle_gpu_cohort(
                 "gpu_park_failed", f"could not probe GPU {bdf} onto vfio-pci"
             )
     deadline = time.monotonic() + settle_seconds
-    pending = [device["physical_bdf"] for device in devices]
+    pending = parked_bdfs
     while True:
         pending = [
             bdf for bdf in pending if _get_bound_driver(bdf) != PARKED_GPU_DRIVER
@@ -2469,15 +2526,22 @@ def reset_lease_subset(
     platform_profile: Any = None,
     fabric_partition: dict[str, Any] | None = None,
     fabric_client: Any = None,
+    kept_settings_path: str | Path | None = None,
+    restore_ecc: bool = False,
 ) -> dict[str, Any]:
     """Reset and reprobe exactly one lease's subset and verify its original identity.
 
     The reset plan (:func:`~chutes.guest.gpu.profiles.lease_reset_args` per domain, one flat list)
     is fixed before any mutation and returned as ``reset_args``; later exceptions carry it as
     ``planned_reset_args``. A ``partitioned`` lease's partition is deactivated first; the unbind and
-    reset run regardless and a deactivation failure is raised after them.
+    reset run regardless and a deactivation failure is raised after them. With
+    ``kept_settings_path``, a Hopper device whose kept settings differ from that baseline fails the
+    reset the same way, after the devices are back on their drivers. ``restore_ecc`` also puts a Hopper
+    GPU's ECC back on where a guest left it off (:func:`~chutes.guest.gpu.kept_settings.restore_ecc`).
     """
 
+    if restore_ecc and kept_settings_path is None:
+        raise ValueError("restore_ecc needs the kept-settings baseline")
     if not qemu_absent:
         raise GpuAllocationFailure(
             "qemu_identity_ambiguous",
@@ -2549,6 +2613,8 @@ def reset_lease_subset(
             tenancy=tenancy,
             fabric_partition=fabric_partition,
             fabric_client=fabric_client,
+            kept_settings_path=kept_settings_path,
+            restore_ecc=restore_ecc,
         )
     except GpuAllocationFailure as exc:
         exc.evidence = {**(exc.evidence or {}), "planned_reset_args": list(plan)}
@@ -2642,6 +2708,41 @@ def _deactivate_lease_partition(
     return None
 
 
+def _kept_settings_failure(
+    devices: list[dict[str, Any]],
+    path: str | Path | None,
+    *,
+    runner: Callable[..., subprocess.CompletedProcess],
+    restore_ecc: bool = False,
+) -> GpuAllocationFailure | None:
+    """The failure of a lease's Hopper devices against the kept-settings baseline, returned instead of
+    raised so that the devices go back to their drivers first."""
+
+    if path is None:
+        return None
+    from chutes.guest.gpu import kept_settings
+
+    bdfs = [
+        item["bdf"]
+        for item in devices
+        if item.get("pci_device_id") is None  # an NVSwitch entry records none
+        or _ppcie_capable_device_id(str(item["pci_device_id"]))
+    ]
+    try:
+        if bdfs:
+            kept_settings.check(
+                {bdf: kept_settings.read_knobs(bdf, runner=runner) for bdf in bdfs},
+                path,
+                first_inventory=False,
+            )
+        for item in devices if restore_ecc else ():
+            if _ppcie_capable_device_id(item.get("pci_device_id")):
+                kept_settings.restore_ecc(item["bdf"], path, runner=runner)
+    except GpuAllocationFailure as exc:
+        return exc
+    return None
+
+
 def _reset_planned_lease_subset(
     subset: dict[str, Any],
     *,
@@ -2654,6 +2755,8 @@ def _reset_planned_lease_subset(
     tenancy: str | None,
     fabric_partition: dict[str, Any] | None,
     fabric_client: Any,
+    kept_settings_path: str | Path | None = None,
+    restore_ecc: bool = False,
 ) -> dict[str, Any]:
     """The body of :func:`reset_lease_subset` after the plan; the wrapper attaches it to errors."""
 
@@ -2750,6 +2853,12 @@ def _reset_planned_lease_subset(
                 f"reset domain {domain} wedged during SBR",
             )
     time.sleep(LEASE_RESET_SETTLE_SECS)
+    settings_failure = _kept_settings_failure(
+        [*expected["devices"], *expected["nvswitches"]],
+        kept_settings_path,
+        runner=runner,
+        restore_ecc=restore_ecc,
+    )
     sysfs = Path(sysfs_root)
     # NVSwitches always return to vfio-pci: host driver init of a unit reset by SBR in the same boot
     # resets the host. Switch entries record no driver, so the check below skips them.
@@ -2814,6 +2923,8 @@ def _reset_planned_lease_subset(
         )
     if deactivation_failure is not None:
         raise deactivation_failure
+    if settings_failure is not None:
+        raise settings_failure
     return {
         "qemu_absent": True,
         "reset_succeeded": True,

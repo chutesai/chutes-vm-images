@@ -30,7 +30,7 @@ from chutes.guest.gpu_tdx_profiles import (
     platform_pxb_bus_number,
 )
 from chutes.guest.machine import BOARD_GLOBALS, machine_option
-from chutes.guest.qemu import serial_sink, snp_guest_object
+from chutes.guest.qemu import qmp_socket_args, serial_sink, snp_guest_object
 from chutes.guest.tdx_profiles import load_tdx_launch_contract
 
 # QEMU CPU of every TDX platform shape; each launch passes its own machine type.
@@ -138,6 +138,8 @@ class GpuLaunchIdentity:
     mac: str
     tap: str
     qmp_socket: str | None = None
+    # The host agent's exit monitor of a VM started from Chutes' stage 0 (as on CPU hosts).
+    qmp_events_socket: str | None = None
 
 
 def _require_inputs(
@@ -498,13 +500,11 @@ def _assemble_live_gpu_argv(
                 identity.pidfile,
             ]
         )
-    if identity.qmp_socket:
-        argv.extend(
-            [
-                "-qmp",
-                f"unix:{identity.qmp_socket},server=on,wait=off",
-            ]
+    argv.extend(
+        qmp_socket_args(
+            [p for p in (identity.qmp_socket, identity.qmp_events_socket) if p]
         )
+    )
     for value in sections["drives"]:
         argv.extend(["-drive", value])
     for value in sections["netdevs"]:
