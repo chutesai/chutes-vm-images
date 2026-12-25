@@ -1,0 +1,50 @@
+# gpu-ready
+
+The ready-made container image for rented NVIDIA GPUs on [vms.chutes.ai](https://vms.chutes.ai): Ubuntu 24.04 with
+Python 3.12, PyTorch and CUDA.
+
+- **PyTorch** 2.16.0 for CUDA 13.2, NumPy, and the Hugging Face client with its `hf` command
+- **Tools:** compilers, CMake, git and git-lfs, tmux, htop, nvtop, rsync, curl, wget, jq, nano, vim and ffmpeg
+- **`gpu-check`:** a short PyTorch test on every GPU
+
+The machine brings NVIDIA's driver and `nvidia-smi`; the image contains neither.
+
+## Use it
+
+```
+vms run pytorch --gpu h200 --ttl 3h --egress
+```
+
+Once you are connected, check the GPUs:
+
+```
+nvidia-smi
+gpu-check
+```
+
+Models and datasets from Hugging Face go to `/cache`, the machine's large disk (`HF_HOME`). `pip install` works without a
+virtual environment. Without a command of its own, the container stays up until the rental ends.
+
+The image also runs elsewhere, with Docker and NVIDIA's container toolkit:
+
+```
+docker run --rm --gpus all ghcr.io/chutesai/gpu-ready:torch2.16.0-cuda13.2-1 gpu-check
+```
+
+## Build it
+
+```
+docker build --tag gpu-ready gpu-ready
+```
+
+Every input is pinned: the base image by its digest, Ubuntu's packages by a date of the snapshot archive (`SNAPSHOT` in the
+Dockerfile), and Python's packages by their checksums in `requirements.txt`. To update them, set a new base digest and
+snapshot date, change `requirements.in`, and run
+
+```
+uv pip compile --python-version 3.12 --python-platform x86_64-manylinux_2_39 --generate-hashes \
+  --only-binary :all: -o requirements.txt requirements.in
+```
+
+`.github/workflows/gpu-ready.yml` builds the image for every change to this directory. A tag `gpu-ready-<version>` also
+publishes it as `ghcr.io/chutesai/gpu-ready:<version>`. A published version never changes.

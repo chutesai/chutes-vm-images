@@ -1,0 +1,46 @@
+# The gpu-ready container image: built and tried for every change to it, and published to ghcr.io/chutesai/gpu-ready for a tag
+# gpu-ready-<version>. actions/checkout pinned by commit (v4.2.2).
+name: gpu-ready
+on:
+  pull_request:
+    paths: ["gpu-ready/**", ".github/workflows/gpu-ready.yml"]
+  push:
+    tags: ["gpu-ready-*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  IMAGE: ghcr.io/chutesai/gpu-ready
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          persist-credentials: false
+      # The image is 7 GB before compression; these SDKs, which it doesn't use, take the runner's space.
+      - run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h /
+      - run: docker build --provenance=false --tag gpu-ready gpu-ready
+      - name: Try it
+        run: |
+          docker run --rm gpu-ready python -c 'import torch; assert torch.version.cuda == "13.2", torch.version.cuda; print(torch.__version__)'
+          docker run --rm gpu-ready pip check
+          docker run --rm gpu-ready bash -c 'for tool in git tmux htop nvtop rsync jq cmake ninja ffmpeg gcc hf; do command -v "$tool"; done'
+          # The runner has no GPU, so the check has to say so and fail.
+          if docker run --rm gpu-ready gpu-check --count 1; then exit 1; fi
+          docker image inspect gpu-ready --format 'uncompressed {{.Size}} bytes'
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/gpu-ready-')
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#gpu-ready-}"
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          if docker manifest inspect "$IMAGE:$version" > /dev/null 2>&1; then echo "$version is published already"; exit 1; fi
+          docker tag gpu-ready "$IMAGE:$version"
+          docker push "$IMAGE:$version"
+          docker image inspect "$IMAGE:$version" --format '{{index .RepoDigests 0}}' | tee -a "$GITHUB_STEP_SUMMARY"

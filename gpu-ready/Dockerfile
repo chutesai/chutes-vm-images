@@ -1,0 +1,50 @@
+# The ready-made GPU container image of vms.chutes.ai: Ubuntu 24.04 with Python 3.12, PyTorch, CUDA, the usual tools and
+# gpu-check. NVIDIA's driver, nvidia-smi and libcuda come from the machine when the container starts.
+#
+# Every input is pinned: the base by its digest, Ubuntu's packages by the date of the snapshot archive, and Python's
+# packages by the checksums in requirements.txt (made from requirements.in with uv, see README.md).
+FROM docker.io/library/ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+
+ARG SNAPSHOT=20261225T000000Z
+
+# snapshot.ubuntu.com answers over https only, and the base has no CA certificates, so this step reads it without checking
+# the server's certificate. Ubuntu's archive key signs the index, and the index names every package's checksum. The image
+# keeps the normal archive as its package source.
+RUN set -eu; \
+    mkdir /tmp/apt; \
+    printf 'Types: deb\nURIs: https://snapshot.ubuntu.com/ubuntu/%s\nSuites: noble noble-updates noble-security\nComponents: main universe multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
+        "$SNAPSHOT" > /tmp/apt/snapshot.sources; \
+    printf 'Dir::Etc::SourceList "/dev/null";\nDir::Etc::SourceParts "/tmp/apt";\nAcquire::https::snapshot.ubuntu.com::Verify-Peer "false";\nAcquire::https::snapshot.ubuntu.com::Verify-Host "false";\n' \
+        > /tmp/apt/apt.conf; \
+    export APT_CONFIG=/tmp/apt/apt.conf DEBIAN_FRONTEND=noninteractive; \
+    apt-get update; \
+    apt-get install --yes --no-install-recommends \
+        ca-certificates curl wget git git-lfs openssh-client openssh-server rsync \
+        tmux htop nvtop procps less nano vim-tiny jq unzip zip \
+        build-essential cmake ninja-build pkg-config \
+        python-is-python3 python3 python3-dev python3-pip python3-venv \
+        ffmpeg libgl1 libglib2.0-0t64; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/* /tmp/apt /etc/ssh/ssh_host_*
+
+# pip installs for this image's own Python, outside a virtual environment too.
+COPY pip.conf /etc/pip.conf
+COPY requirements.txt /usr/local/share/gpu-ready/requirements.txt
+RUN pip install --no-cache-dir --require-hashes --no-deps --only-binary :all: --ignore-installed \
+        -r /usr/local/share/gpu-ready/requirements.txt
+
+# Models and datasets from Hugging Face go to /cache, the machine's large disk. An SSH session gets PATH from the image and
+# no other variable, so shells read it from a file.
+COPY gpu-ready.sh /etc/profile.d/gpu-ready.sh
+RUN sed -i '1i . /etc/profile.d/gpu-ready.sh' /etc/bash.bashrc && mkdir -p /cache && chmod 1777 /cache
+ENV HF_HOME=/cache
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/home/ubuntu/.local/bin
+
+COPY --chmod=0755 gpu-check /usr/local/bin/gpu-check
+
+LABEL org.opencontainers.image.title="gpu-ready" \
+      org.opencontainers.image.description="Ubuntu 24.04 with Python 3.12, PyTorch, CUDA and the usual tools, for a GPU container on vms.chutes.ai." \
+      org.opencontainers.image.source="https://github.com/chutesai/chutes-vm-images"
+
+# Without a command of its own, the container stays up and is reached over SSH.
+CMD ["sleep", "infinity"]
