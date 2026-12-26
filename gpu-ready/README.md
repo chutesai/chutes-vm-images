@@ -7,7 +7,7 @@ Python 3.12, PyTorch and CUDA.
 - **Tools:** compilers, CMake, git and git-lfs, tmux, htop, nvtop, rsync, curl, wget, jq, nano, vim and ffmpeg
 - **`gpu-check`:** a short PyTorch test on every GPU
 
-The machine brings NVIDIA's driver and `nvidia-smi`; the image contains neither.
+The machine brings NVIDIA's driver and `nvidia-smi`.
 
 ## Use it
 
@@ -49,5 +49,7 @@ uv pip compile --python-version 3.12 --python-platform x86_64-manylinux_2_39 --g
   --only-binary :all: -o requirements.txt requirements.in
 ```
 
-`.github/workflows/gpu-ready.yml` builds the image for every change to this directory. A tag `gpu-ready-<version>` also
-publishes it as `ghcr.io/chutesai/gpu-ready:<version>`. A published version never changes.
+`gpu-ready/test.sh gpu-ready` then tries it on a machine without a GPU.
+
+`.github/workflows/gpu-ready.yml` builds and tries the image for every pull request that changes this directory. A tag
+`gpu-ready-<version>` publishes it as `ghcr.io/chutesai/gpu-ready:<version>`. A published version never changes.
