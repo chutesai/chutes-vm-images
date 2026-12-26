@@ -240,7 +240,9 @@
     group: root
     mode: "0755"
 
-- name: Install the sandbox namespace tables (the runner's adds the API relay rule)
+# A runner's table adds the API relay rule, and a grader's whose plan is v3 the rule that leaves its
+# one destination unanswered.
+- name: Install the sandbox namespace tables
   ansible.builtin.template:
     src: "{{ item }}.j2"
     dest: "{{ sandbox_etc }}/{{ item }}"
@@ -250,6 +252,7 @@
   loop:
     - sbx_egress.nft
     - sbx_egress_runner.nft
+    - sbx_egress_unanswered.nft
 
 # The relay ingress (templates/sbx_relay_ingress.nft.j2): the model relay port of a variant
 # run's runner from the member network, its origin guard, and the port in the base ingress

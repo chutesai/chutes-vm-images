@@ -456,6 +456,16 @@ def test_the_rendered_runner_table_equals_the_template():
         assert rendered == network.runner_table_text(API)
 
 
+def test_the_rendered_unanswered_table_equals_the_template():
+    """A static file: it holds no template expression, and it is the runtime's own table."""
+    template = REPO / (
+        "ansible/guest/roles/sandbox-node/templates/sbx_egress_unanswered.nft.j2"
+    )
+    text = template.read_text("utf-8")
+    assert "{{" not in text and "{%" not in text
+    assert text == network.unanswered_table_text()
+
+
 def test_the_runner_table_adds_one_rule_ahead_of_the_broker_dnat():
     v1 = network.TABLE_TEXT.splitlines()
     runner = network.runner_table_text(API).splitlines()

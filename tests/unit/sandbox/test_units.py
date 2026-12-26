@@ -697,6 +697,8 @@ def test_no_shared_unit_names_the_relay_or_the_release_key():
 
 
 def test_the_role_installs_the_relay_socket_unit():
+    from chutes_sandbox import network
+
     tasks = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text("utf-8"))
     install = next(
         t for t in tasks if t["name"].startswith("Install the sandbox units")
@@ -708,7 +710,11 @@ def test_the_role_installs_the_relay_socket_unit():
     tables = next(
         t for t in tasks if t["name"].startswith("Install the sandbox namespace table")
     )
-    assert tables["loop"] == ["sbx_egress.nft", "sbx_egress_runner.nft"]
+    assert tables["loop"] == [
+        network.TABLE_FILE,
+        network.RUNNER_TABLE_FILE,
+        network.UNANSWERED_TABLE_FILE,
+    ]
 
 
 def test_the_runner_dropin_loads_r_from_the_staging_directory():
