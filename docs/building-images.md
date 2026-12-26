@@ -116,6 +116,11 @@ pinned one by one. `roles/run-vm` installs them offline before the build VM's fi
 base image's kernel with its modules, headers and metapackages, and refuses a disk that is not left
 with exactly this kernel.
 
+A sandbox offers TCP and UDP. `/etc/modprobe.d/chutes-sandbox-protocols.conf` refuses every other protocol
+module a socket call can load through the families of the sandbox's seccomp profile, and the build checks that
+list against the kernel's `modules.alias`: a kernel that lists a further one stops the build until the file
+refuses it or the role keeps it.
+
 A debug image comes from `debug_build: true` in an overlay outside the checkout and is named
 `<VERSION>-debug.qcow2`. A TDX debug build also sets `force_dm_verity: true`, which `rtmr3-measure`
 requires.

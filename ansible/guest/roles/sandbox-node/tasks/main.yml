@@ -407,6 +407,41 @@
     group: root
     mode: "0644"
 
+- name: Refuse the protocol modules a sandbox does not offer
+  ansible.builtin.copy:
+    src: chutes-sandbox-protocols.conf
+    dest: /etc/modprobe.d/chutes-sandbox-protocols.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+# By rule: every module that the image's kernel lists under a protocol alias of the four socket families (1 UNIX,
+# 2 IPv4, 10 IPv6, 16 netlink) is refused by name and not loaded by that alias, or is one of the seven kept. The VLAN
+# ioctl names its module 8021q itself, so that one and the two modules only it uses are checked by name.
+# modprobe answers from its own configuration (--show-depends), so a module already loaded in the build VM counts too.
+- name: Check that a socket call loads only the kept protocol modules
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      kept=" inet_diag netlink_diag nfnetlink raw_diag tcp_diag udp_diag unix_diag "
+      count=0 bad=0
+      while read -r _ name module; do
+        count=$((count + 1))
+        case "$kept" in *" $module "*) continue ;; esac
+        steps=$(modprobe --show-depends -- "$module" 2>/dev/null || true)
+        case "$steps" in *"install /bin/false"*) ;; *) echo "$module is not refused" >&2; bad=1 ;; esac
+        steps=$(modprobe --show-depends -- "$name" 2>/dev/null || true)
+        case "$steps" in *insmod*"/$module.ko"* | *insmod*"/${module//_/-}.ko"*) echo "$name loads $module" >&2; bad=1 ;; esac
+      done < <(grep -E '^alias net-pf-(1|2|10|16)-proto-' "/usr/lib/modules/$(uname -r)/modules.alias")
+      for module in 8021q garp mrp; do
+        steps=$(modprobe --show-depends -- "$module" 2>/dev/null || true)
+        case "$steps" in *"install /bin/false"*) ;; *) echo "$module is not refused" >&2; bad=1 ;; esac
+      done
+      if [ "$count" = 0 ]; then echo "no protocol alias in modules.alias" >&2; exit 1; fi
+      exit "$bad"
+    executable: /bin/bash
+  changed_when: false
+
 - name: Require the boot hardening gate before the sandbox units
   ansible.builtin.copy:
     src: "{{ role_path }}/../security/files/30-require-boot-hardening.conf"

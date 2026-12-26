@@ -428,6 +428,109 @@ def test_the_podman_override_drops_the_default_sysctls():
     assert "- {src: containers.conf, dest: containers.conf}" in tasks
 
 
+KEPT_PROTOCOL_MODULES = (
+    "inet_diag",
+    "netlink_diag",
+    "nfnetlink",
+    "raw_diag",
+    "tcp_diag",
+    "udp_diag",
+    "unix_diag",
+)
+
+
+def _refused_modules():
+    text = (FILES / "chutes-sandbox-protocols.conf").read_text("utf-8")
+    lines = [line for line in text.splitlines() if line and not line.startswith("#")]
+    modules = [line.split()[1] for line in lines[::2]]
+    assert lines == [
+        line
+        for module in modules
+        for line in (f"install {module} /bin/false", f"blacklist {module}")
+    ]
+    return modules
+
+
+def _protocol_tasks():
+    tasks = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text("utf-8"))
+    names = [task["name"] for task in tasks]
+    index = names.index("Refuse the protocol modules a sandbox does not offer")
+    return tasks[index], tasks[index + 1]
+
+
+def test_the_sandbox_class_refuses_the_protocol_modules_it_does_not_offer():
+    """A sandbox-only modprobe drop-in refuses each module in the form the vsock drop-in of the security
+    role has (``install`` for a load by name, ``blacklist`` for a load by alias)."""
+    refused = _refused_modules()
+    assert refused == sorted(set(refused))
+    assert {"8021q", "garp", "mrp", "l2tp_ip", "l2tp_ip6", "sctp", "smc", "vsock_diag"} <= set(refused)
+    assert not set(refused) & set(KEPT_PROTOCOL_MODULES)
+    vsock = (ROLE.parent / "security/files/chutes-no-vsock.conf").read_text("utf-8")
+    assert "install vsock /bin/false\nblacklist vsock\n" in vsock
+    install, check = _protocol_tasks()
+    assert install["ansible.builtin.copy"] == {
+        "src": "chutes-sandbox-protocols.conf",
+        "dest": "/etc/modprobe.d/chutes-sandbox-protocols.conf",
+        "owner": "root",
+        "group": "root",
+        "mode": "0644",
+    }
+    assert check["name"] == "Check that a socket call loads only the kept protocol modules"
+    assert "when" not in install and "when" not in check
+    assert f'kept=" {" ".join(KEPT_PROTOCOL_MODULES)} "' in check["ansible.builtin.shell"]["cmd"]
+
+
+ALIASES = {
+    "net-pf-2-proto-132": "sctp",
+    "net-pf-10-proto-115-type-2": "l2tp_ip6",
+    "net-pf-16-proto-16-family-batadv": "batman_adv",
+    "net-pf-16-proto-4-type-1": "unix_diag",
+}
+
+
+@pytest.mark.parametrize(
+    "aliases,unrefused,by_alias,message",
+    [
+        (ALIASES, (), (), None),
+        (ALIASES, ("sctp",), (), "sctp is not refused"),
+        (ALIASES, (), ("batman_adv",), "net-pf-16-proto-16-family-batadv loads batman_adv"),
+        ({**ALIASES, "net-pf-2-proto-99": "newproto"}, ("newproto",), (), "newproto is not refused"),
+        (ALIASES, ("8021q",), (), "8021q is not refused"),
+        ({"net-pf-40": "vsock"}, (), (), "no protocol alias"),
+    ],
+)
+def test_the_protocol_check_follows_modules_alias(tmp_path, aliases, unrefused, by_alias, message):
+    """The role's check over a made-up modules.alias, with a stand-in modprobe that answers --show-depends
+    as kmod does: ``install /bin/false`` for a refused name, nothing for a blacklisted alias."""
+    _, check = _protocol_tasks()
+    release = tmp_path / os.uname().release
+    release.mkdir()
+    (release / "modules.alias").write_text(
+        "# Aliases\n" + "".join(f"alias {name} {module}\n" for name, module in aliases.items())
+    )
+    cases = [f'{module}) echo "insmod /m/{module}.ko.zst" ;;' for module in unrefused]
+    cases += [
+        f'{name}) echo "insmod /m/{module.replace("_", "-")}.ko.zst" ;;'
+        for name, module in aliases.items()
+        if module in by_alias
+    ]
+    modprobe = tmp_path / "modprobe"
+    modprobe.write_text(
+        '#!/bin/sh\ncase "$3" in\n' + "\n".join(cases) + '\nnet-pf-*) ;;\n*) echo "install /bin/false" ;;\nesac\n'
+    )
+    modprobe.chmod(0o755)
+    command = check["ansible.builtin.shell"]["cmd"]
+    assert command.count("/usr/lib/modules/") == 1
+    result = subprocess.run(
+        ["/bin/bash", "-c", command.replace("/usr/lib/modules/", f"{tmp_path}/")],
+        env={"PATH": f"{tmp_path}:/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+    )
+    assert (result.returncode == 0) is (message is None), result.stderr
+    assert message is None or message in result.stderr
+
+
 def test_the_sandbox_class_disables_unprivileged_user_namespaces():
     """A sandbox-only sysctl drop-in sets kernel.unprivileged_userns_clone=0; no other role sets the
     key (the module-attestation collector only reads /proc/sys/kernel/unprivileged_userns_clone)."""
