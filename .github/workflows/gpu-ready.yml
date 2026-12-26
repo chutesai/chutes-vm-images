@@ -9,6 +9,8 @@ on:
     tags: ["gpu-ready-*"]
 permissions:
   contents: read
+concurrency:
+  group: gpu-ready-${{ github.ref }}
 jobs:
   try:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
@@ -32,6 +34,12 @@ jobs:
     env:
       IMAGE: ghcr.io/chutesai/gpu-ready
     steps:
+      - name: Only a commit of main is published
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)"
+          case "$status" in identical | behind) ;; *) echo "$GITHUB_SHA is not on main ($status)"; exit 1 ;; esac
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
         with:
           persist-credentials: false
@@ -40,11 +48,17 @@ jobs:
       - run: gpu-ready/test.sh gpu-ready
       - name: Publish
         env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           version="${GITHUB_REF_NAME#gpu-ready-}"
-          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          if docker manifest inspect "$IMAGE:$version" > /dev/null 2>&1; then echo "$version is published already"; exit 1; fi
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          if answer="$(docker manifest inspect "$IMAGE:$version" 2>&1)"; then echo "$version is published already"; exit 1; fi
+          case "$answer" in
+            *"no such manifest"* | *"manifest unknown"* | *"name unknown"*) ;;
+            # "denied" may also mean that there is no such package. Then GitHub's API answers 404 for it.
+            *denied*) gh api orgs/chutesai/packages/container/gpu-ready 2>&1 | grep -q 'HTTP 404' || { echo "$answer"; exit 1; } ;;
+            *) echo "No clear answer from the registry: $answer"; exit 1 ;;
+          esac
           docker tag gpu-ready "$IMAGE:$version"
           docker push "$IMAGE:$version"
           docker logout ghcr.io

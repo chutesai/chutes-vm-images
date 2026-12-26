@@ -45,8 +45,15 @@ gpu-ready/test.sh gpu-ready
 The second command tries the image and needs no GPU.
 
 Every input is pinned: the base image by its digest, Ubuntu's packages by a date of the snapshot archive (`SNAPSHOT` in the
-Dockerfile), and Python's packages by their checksums in `requirements.txt`. To update them, set a new base digest and
-snapshot date, change `requirements.in`, and run in `gpu-ready/`
+Dockerfile) and the checksums of its three index files, and Python's packages by their checksums in `requirements.txt`. To
+update them, set a new base digest, a new snapshot date and the index files' new checksums. For each of `noble`,
+`noble-updates` and `noble-security`, this prints one:
+
+```
+curl -fsS https://snapshot.ubuntu.com/ubuntu/DATE/dists/noble/InRelease | sha256sum
+```
+
+Then change `requirements.in`, and run in `gpu-ready/`
 
 ```
 uv pip compile --upgrade --python-version 3.12 --python-platform x86_64-manylinux_2_39 --generate-hashes \
@@ -54,5 +61,5 @@ uv pip compile --upgrade --python-version 3.12 --python-platform x86_64-manylinu
 ```
 
 `.github/workflows/gpu-ready.yml` builds and tries the image for every pull request from a branch of this repository
-that changes this directory. A tag `gpu-ready-<version>` publishes it as `ghcr.io/chutesai/gpu-ready:<version>`. A published
+that changes this directory. A tag `gpu-ready-<version>` on a commit of `main` publishes it as `ghcr.io/chutesai/gpu-ready:<version>`. A published
 version never changes.
