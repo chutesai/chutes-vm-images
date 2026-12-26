@@ -191,6 +191,8 @@ KEYED_VARIABLES = (
     "guest_hwe_kernel_version",
     "guest_native_kernel_release",
     "guest_native_kernel_version",
+    # a class's packaged kernel (version, package URLs and digests), which run-vm installs before the first boot
+    "guest_packaged_kernel",
     "cpu_only",
     "provider",
     "chutes_byovm",
@@ -368,6 +370,8 @@ ALLOWED_UNKEYED = {
     "_run_vm_apt_scratch": "registered: the cache branch's temporary directory",
     "_run_vm_apt_seed_log": "registered: the cache branch's seed log",
     "_run_vm_apt_store": "registered: the cache branch's store output",
+    "_run_vm_kernel_download": "registered: the packaged kernel's downloads (checked against the keyed digests)",
+    "_run_vm_kernel_scratch": "registered: the packaged kernel's temporary directory",
     "_build_checkpoint_names": "registered: this tool's names output",
     "_build_checkpoint_guest_names": "registered: this tool's names output (the build guest's scope)",
     "_build_checkpoint_guest_scope": "registered: this tool's guest-scope output",

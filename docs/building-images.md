@@ -51,7 +51,7 @@ a failed build.
 
 `ansible/guest/playbooks/cpu-tee-vm.yml` builds the CPU and storage guests, on bare metal and on
 Google Cloud. `ansible/guest/vars/cpu-release.yml` pins the Ubuntu 26.04 cloud image
-(`release-20260823`), the kernel `7.0.0-30.30` and Podman `5.7.0+ds2-3build1` by digest. The CPU
+(`release-20260823`), the kernel `7.0.0-30.30` (the sandbox class: `sandbox_kernel`, below) and Podman `5.7.0+ds2-3build1` by digest. The CPU
 build-input lock `guest-tools/build-inputs/cpu-1.22.6.json` pins the CPython 3.13 archive, the Go
 toolchain and the guest-kernel build lock. It leaves the `chutes-mount` helper `not-declared`, so a
 managed build with `private_mounts` (off by default) refuses to build.
@@ -109,6 +109,12 @@ and the `inventory.sandbox-*.yml` inventories) with its own release label, `sand
 `vars/cpu-release.yml`, and the build-input lock of that label; `tools/sandbox-image/build.sh` runs
 its build. Its packages, and the document that describes the class, are in
 `external/chutes-sandbox-runtime`.
+
+The sandbox images run Ubuntu's signed kernel `7.0.0-56.56` as packaged (`sandbox_kernel` in
+`vars/cpu-release.yml`). It is newer than the apt snapshot of the other packages, so its packages are
+pinned one by one. `roles/run-vm` installs them offline before the build VM's first boot, removes the
+base image's kernel with its modules, headers and metapackages, and refuses a disk that is not left
+with exactly this kernel.
 
 A debug image comes from `debug_build: true` in an overlay outside the checkout and is named
 `<VERSION>-debug.qcow2`. A TDX debug build also sets `force_dm_verity: true`, which `rtmr3-measure`

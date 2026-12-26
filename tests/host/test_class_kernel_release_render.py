@@ -1,7 +1,8 @@
 """The class kernel release, rendered by Ansible itself: both selectors
 (``guest_kernel_release_of_class``, ``dmv_kernel_release``) are the 26.04 native release for every
-class, rendered by ``ansible-playbook`` (``ANSIBLE_PLAYBOOK`` or PATH; without it the render test
-skips, ``CHUTES_REQUIRE_TOOLING``).
+class but the sandbox one, whose images boot the packaged kernel vars/cpu-release.yml pins for them
+(``sandbox_kernel``), rendered by ``ansible-playbook`` (``ANSIBLE_PLAYBOOK`` or PATH; without it the
+render test skips, ``CHUTES_REQUIRE_TOOLING``).
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ CPU_RELEASE = yaml.safe_load((GUEST / "vars/cpu-release.yml").read_text())
 KERNEL_LOCK = json.loads(
     (ROOT / "guest-tools/build-inputs/kernel-7.0.0-30.30.json").read_text()
 )
-# Every class takes the 7.0.0-30.30 lock's line. A GPU class reads the shared defaults and its
+# Every class but the sandbox one takes the 7.0.0-30.30 lock's line. A GPU class reads the shared defaults and its
 # inventory; a CPU class adds vars/cpu-release.yml (every cpu-tee-vm.yml play loads it); the owner
 # GPU composition is gpu-byovm.yml's over the TDX GPU inventory.
 CLASSES = {
@@ -40,8 +41,18 @@ CLASSES = {
     "cpu-storage-snp": ("inventory.storage-snp.yml", True, False),
     "cpu-gcp-tdx": ("inventory.tdx-gcp.yml", True, False),
     "cpu-gcp-snp": ("inventory.snp-gcp.yml", True, False),
+    "sandbox-tdx": ("inventory.sandbox-tdx-gcp.yml", True, False),
+    "sandbox-snp": ("inventory.sandbox-snp-gcp.yml", True, False),
+    "sandbox-tdx-site": ("inventory.sandbox-tdx-gcp-vms.yml", True, False),
+    "sandbox-snp-site": ("inventory.sandbox-snp-gcp-vms.yml", True, False),
+    "sandbox-openshell-site": (
+        "inventory.sandbox-openshell-tdx-gcp-vms.yml",
+        True,
+        False,
+    ),
 }
 EXPECTED_RELEASE = "7.0.0-30-generic"
+SANDBOX_KERNEL = CPU_RELEASE["sandbox_kernel"]
 SOURCES = ("guest_kernel_release_of_class", "dmv_kernel_release")
 
 
@@ -133,6 +144,8 @@ def _play(source: str, expression: str, kind: str, out: Path) -> dict:
             "cpu_only": variables["cpu_only"],
             "ubuntu_major": variables["ubuntu_major"],
             "chutes_byovm": variables.get("chutes_byovm", False),
+            "sandbox_node": variables.get("sandbox_node", False),
+            "sandbox_kernel": SANDBOX_KERNEL,
             "guest_native_kernel_release": variables["guest_native_kernel_release"],
         },
         "tasks": tasks,
@@ -185,19 +198,34 @@ def rendered(tmp_path_factory) -> dict[tuple[str, str], str]:
 @pytest.mark.parametrize("kind", sorted(CLASSES))
 @pytest.mark.parametrize("source", SOURCES)
 def test_ansible_renders_the_class_kernel_release(rendered, source, kind):
-    assert rendered[(source, kind)] == EXPECTED_RELEASE
+    assert rendered[(source, kind)] == (
+        SANDBOX_KERNEL["release"] if kind.startswith("sandbox-") else EXPECTED_RELEASE
+    )
 
 
 def test_every_class_release_is_the_native_locks_line(rendered):
     """The pinned native version (``7.0.0-30.30``) renders the line its kernel lock declares, which
-    the replacement's assert and the export's lock check compare it with, for every class.
+    the replacement's assert and the export's lock check compare it with, for every class but the
+    sandbox one: its images are GCP images, which neither replace the packaged kernel nor compare it
+    with the lock.
     """
 
     assert SHARED["guest_native_kernel_version"] == "7.0.0-30.30"
-    assert CPU_RELEASE["guest_native_kernel_version"] == "7.0.0-30.30"
+    for field, value in (("version", "7.0.0-30.30"), ("release", EXPECTED_RELEASE)):
+        assert CPU_RELEASE[f"guest_native_kernel_{field}"] == (
+            "{{ sandbox_kernel." + field + " if (sandbox_node | default(false) | bool)"
+            f" else '{value}' }}}}"
+        )
     assert KERNEL_LOCK["line"] == EXPECTED_RELEASE
     for source in SOURCES:
-        for kind in CLASSES:
+        for kind, (inventory, _, _) in CLASSES.items():
+            if kind.startswith("sandbox-"):
+                variables = yaml.safe_load((GUEST / inventory).read_text())["all"][
+                    "vars"
+                ]
+                assert variables["provider"] == "gcp", kind
+                assert variables["sandbox_node"] is True, kind
+                continue
             assert rendered[(source, kind)] == KERNEL_LOCK["line"], (source, kind)
 
 

@@ -50,7 +50,7 @@ PINNED_TASK_SHA256 = {
 # added, the form its pin was taken from.
 PINNED_FORM_WHEN = {REWRITE_PREFIX: "(not dmv_is_snp) or dmv_snp_gcp"}
 ROOTHASH = "405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba"
-RELEASE = yaml.safe_load(CPU_RELEASE.read_text())["guest_native_kernel_release"]
+RELEASE = yaml.safe_load(CPU_RELEASE.read_text())["sandbox_kernel"]["release"]
 HARDENING_KEYS = (
     "panic=",
     "systemd.import_credentials=",
