@@ -403,6 +403,62 @@
             path: "{{ _run_vm_apt_scratch.path }}"
             state: absent
 
+    # A class with a packaged kernel of its own (guest_packaged_kernel in vars/cpu-release.yml) gets it here, offline and
+    # from the pinned files alone (--no-network), so the build VM's first boot already runs it. The base image's kernel
+    # and its metapackages are removed: a GCP image is sealed only with its class's one kernel in /boot.
+    - name: Give the class its packaged kernel offline
+      when: guest_packaged_kernel | default({}) | length > 0
+      block:
+        - name: Create the packaged kernel's download directory
+          ansible.builtin.tempfile:
+            state: directory
+            path: "{{ img_dir }}"
+            prefix: ".chutes-kernel-"
+          register: _run_vm_kernel_scratch
+
+        # The snapshot host fails transiently: a failed attempt is retried, as for the Podman package.
+        - name: Download the packaged kernel's packages
+          ansible.builtin.get_url:
+            url: "{{ guest_packaged_kernel.package_base_url }}/{{ item.path }}"
+            dest: "{{ _run_vm_kernel_scratch.path }}/{{ item.path | basename }}"
+            checksum: "sha256:{{ item.sha256 }}"
+            mode: '0644'
+            timeout: 60
+          loop: "{{ guest_packaged_kernel.packages }}"
+          loop_control:
+            label: "{{ item.path | basename }}"
+          register: _run_vm_kernel_download
+          until: _run_vm_kernel_download is succeeded
+          retries: 8
+          delay: 15
+
+        - name: Install the packaged kernel offline as the base image's only kernel
+          ansible.builtin.command:
+            argv:
+              - virt-customize
+              - -a
+              - "{{ base_img_path }}"
+              - --no-network
+              - --copy-in
+              - "{{ _run_vm_kernel_scratch.path }}:/var/tmp"
+              - --upload
+              - "{{ role_path }}/files/install-only-kernel.sh:/var/tmp/chutes-install-only-kernel.sh"
+              - --run-command
+              - >-
+                bash /var/tmp/chutes-install-only-kernel.sh {{ guest_packaged_kernel.release }} {{ guest_packaged_kernel.version }}
+                {{ guest_packaged_kernel.vmlinuz_sha256 }} /var/tmp/{{ _run_vm_kernel_scratch.path | basename }}
+              - --delete
+              - /var/tmp/chutes-install-only-kernel.sh
+              - --delete
+              - "/var/tmp/{{ _run_vm_kernel_scratch.path | basename }}"
+          changed_when: true
+      always:
+        - name: Remove the packaged kernel's download directory
+          when: _run_vm_kernel_scratch.path is defined
+          ansible.builtin.file:
+            path: "{{ _run_vm_kernel_scratch.path }}"
+            state: absent
+
     - name: Ensure build env image directory exists
       ansible.builtin.file:
         path: "{{ img_dir }}/{{ build_env }}"

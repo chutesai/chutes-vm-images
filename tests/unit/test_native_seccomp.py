@@ -99,6 +99,10 @@ DERIVED_PROFILE_SHA256 = (
 ROOT_DERIVED_PROFILE_SHA256 = (
     "7ce027d57733f1e2988a551a59828546bfe74e984a0a6fee987e9178bf769091"
 )
+# The measured /etc/chutes-agent/workload-seccomp-traceme.json, the PTRACE_TRACEME variant.
+TRACEME_DERIVED_PROFILE_SHA256 = (
+    "2770b86f0c33bee6a5af73bfab6c9196294afe09f4c9a4ce2ee27c47927ec80f"
+)
 AUDIT_WRITE = {"caps": ["CAP_AUDIT_WRITE"]}
 NOT_NETLINK_AUDIT = {"index": 2, "value": 9, "valueTwo": 0, "op": "SCMP_CMP_NE"}
 # Two NE conditions on one argument, which runc adds as two rules.
@@ -1617,7 +1621,9 @@ def test_native_profile_refuses_a_refusal_not_provably_disjoint_from_an_allow():
     # args[0] != 6; the strict oracle sees it.
     wide = OVERLAPPING_RUNTIME["syscalls"][2]
     old = _derived_without_disjointness(
-        module, OVERLAPPING_RUNTIME, [*_family_allows_with(wide["args"][1:]), *FAMILY_ALLOWS]
+        module,
+        OVERLAPPING_RUNTIME,
+        [*_family_allows_with(wide["args"][1:]), *FAMILY_ALLOWS],
     )
     failures, old_program = _compile_as_runc(old)
     assert failures == []
@@ -2059,6 +2065,7 @@ def _pinned_derivations():
         {
             "default": module["derive"](runtime),
             "root": module["derive"](runtime, root=True),
+            "traceme": module["derive"](runtime, traceme=True),
         },
     )
 
@@ -2236,6 +2243,132 @@ def test_the_root_profile_leaves_chroot_to_the_capability_rule():
         _assert_runc_loads(profile, ALL_CAPABILITY_SETS)
 
 
+def test_the_traceme_profile_allows_one_ptrace_request():
+    """The PTRACE_TRACEME variant differs from the default profile only in ``ptrace`` and in two
+    ``clone`` flags (the next test): request 0 is allowed on every ABI and under every capability
+    set, and every other request, the ones that attach to, read or resume a process among them, is
+    refused with EPERM. On x86_64, whose kernel
+    reads the request as 64 bits, so is one whose low 32 bits are 0 (the 32-bit ABIs' kernel reads
+    those bits only). Its libseccomp program agrees with the default profile's on every other
+    call."""
+    module, _runtime, derived = _pinned_derivations()
+    default, traceme = derived["default"], derived["traceme"]
+    assert traceme["syscalls"][0]["names"] == sorted(module["DENIED"] - {"ptrace"})
+    clone = {**CLONE_ALLOW, "args": [{**CLONE_ALLOW["args"][0], "value": 0x7E02A000}]}
+    assert CLONE_ALLOW in default["syscalls"]
+    assert traceme["syscalls"][1:-2] == [
+        clone if entry == CLONE_ALLOW else entry for entry in default["syscalls"][1:]
+    ]
+    assert traceme["syscalls"][-2:] == module["traceme_entries"]()
+    assert {k: v for k, v in traceme.items() if k != "syscalls"} == {
+        k: v for k, v in default.items() if k != "syscalls"
+    }
+    names = sorted(
+        {name for entry in _runtime["syscalls"] for name in entry["names"]}
+        | module["DENIED"]
+    )
+    library, _ = _libseccomp()
+    for capabilities in ALL_CAPABILITY_SETS:
+        default_program = _programs(default, capabilities)
+        traceme_program = _programs(traceme, capabilities)
+        for label, arch in X86_ABIS:
+            where = (sorted(capabilities), label)
+            ptrace = _number(label, "ptrace")
+            assert _allows(_evaluate(traceme_program, ptrace, 0, arch=arch)), where
+            requests = [*range(1, 34), *range(0x4200, 0x4220), 0xFFFFFFFF]
+            if label == "x86_64":
+                requests += [1 << 32, 0xFFFFFFFF << 32, 1 << 63]
+            for request in requests:
+                verdict = _evaluate(traceme_program, ptrace, request, arch=arch)
+                assert verdict == EPERM_VERDICT, (*where, hex(request), hex(verdict))
+                assert (
+                    _evaluate(default_program, ptrace, request, arch=arch)
+                    == EPERM_VERDICT
+                )
+            token = library.seccomp_arch_resolve_name(label.encode())
+            for name in names:
+                number = library.seccomp_syscall_resolve_name_arch(token, name.encode())
+                if number < 0 or name == "ptrace":
+                    continue
+                for argument in (0, 1, 16, 0x5413):
+                    assert _evaluate(
+                        traceme_program, number, argument, arch=arch
+                    ) == _evaluate(default_program, number, argument, arch=arch), (
+                        *where,
+                        name,
+                    )
+    _assert_runc_loads(traceme, ALL_CAPABILITY_SETS)
+
+
+def test_the_traceme_profile_refuses_clone_parent_and_clone_ptrace():
+    """A process of the PTRACE_TRACEME variant stays the child of the one that made it: ``clone`` with
+    ``CLONE_PARENT`` or ``CLONE_PTRACE`` is refused on every ABI and under every capability set,
+    alone or beside the flags of a fork or a thread, and ``clone3``, whose flags seccomp cannot read,
+    is refused as in every profile. The other two profiles leave both flags alone."""
+    _module, _runtime, derived = _pinned_derivations()
+    for capabilities in ALL_CAPABILITY_SETS:
+        programs = {name: _programs(derived[name], capabilities) for name in derived}
+        for label, arch in X86_ABIS:
+            clone, clone3 = _number(label, "clone"), _number(label, "clone3")
+            highs = (0,) if label == "x86" else (0, 1 << 32, 0xFFFFFFFF << 32)
+            for flag in (0x2000, 0x8000, 0xA000):
+                for extra in (0, SIGCHLD, CLONE_FORK, CLONE_VFORK, CLONE_THREAD_FLAGS):
+                    for high in highs:
+                        flags = (flag | extra | high) & _width(label)
+                        for name, program in programs.items():
+                            verdict = _evaluate(program, clone, flags, arch=arch)
+                            where = (name, label, hex(flags), hex(verdict))
+                            if name == "traceme":
+                                assert verdict == ENOSYS_VERDICT, where
+                            else:
+                                assert _allows(verdict), where
+            verdict = _evaluate(programs["traceme"], clone3, 0, arch=arch)
+            assert verdict == ENOSYS_VERDICT
+
+
+def test_the_traceme_profile_never_allows_what_the_runtime_profile_refuses():
+    """A runtime profile that names ``ptrace`` under a condition, refuses it or omits it derives no
+    traceme variant; the other two still derive. The variants are separate."""
+    module = runpy.run_path(str(PROFILE_SOURCE))
+    derive = module["derive"]
+    base = {"defaultAction": "SCMP_ACT_ERRNO", "defaultErrnoRet": ENOSYS}
+    plain = {"names": ["read", "ptrace"], "action": "SCMP_ACT_ALLOW"}
+    allowed = derive({**base, "syscalls": [plain]}, traceme=True)["syscalls"]
+    assert allowed[1] == {"names": ["read"], "action": "SCMP_ACT_ALLOW"}
+    for change in (
+        {"args": [{"index": 0, "value": 0, "op": "SCMP_CMP_EQ"}]},
+        {"includes": {"caps": ["CAP_SYS_PTRACE"]}},
+        {"excludes": {"caps": ["CAP_SYS_PTRACE"]}},
+        {"includes": {"minKernel": "4.8"}},
+        {"action": "SCMP_ACT_ERRNO"},
+    ):
+        profile = {**base, "syscalls": [{**plain, **change}]}
+        with pytest.raises(ValueError, match="names ptrace under"):
+            derive(profile, traceme=True)
+        derive(profile)
+        derive(profile, root=True)
+    with pytest.raises(ValueError, match="does not allow ptrace"):
+        derive({**base, "syscalls": [{**plain, "names": ["read"]}]}, traceme=True)
+    with pytest.raises(ValueError, match="separate profiles"):
+        derive({**base, "syscalls": [plain]}, root=True, traceme=True)
+
+
+def test_native_profile_cli_writes_the_traceme_variant(tmp_path):
+    destination = tmp_path / "workload-seccomp-traceme.json"
+    command = [sys.executable, str(PROFILE_SOURCE), "--traceme"]
+    files = [str(RUNTIME_FIXTURE / "seccomp.json"), str(destination)]
+    result = subprocess.run([*command, *files], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    digest = hashlib.sha256(destination.read_bytes()).hexdigest()
+    assert digest == TRACEME_DERIVED_PROFILE_SHA256
+    destination.unlink()
+    result = subprocess.run(
+        [*command, "--root", *files], capture_output=True, text=True
+    )
+    assert result.returncode == 2 and "not allowed with" in result.stderr
+    assert not destination.exists()
+
+
 def test_the_new_rules_never_widen_the_pinned_runtime_profile():
     """On every ABI and capability set, a clone, ioctl, namespace or mount call either derived
     program allows is allowed by the runtime's program.
@@ -2281,7 +2414,9 @@ def test_the_new_rules_never_widen_the_pinned_runtime_profile():
         name in entry["names"]
         for entry in runtime["syscalls"]
         for name in ("file_setattr", "open_tree_attr")
-    ), "the pinned runtime profile names file_setattr or open_tree_attr: review their DENIED entry"
+    ), (
+        "the pinned runtime profile names file_setattr or open_tree_attr: their DENIED entry must match it"
+    )
 
 
 # x86_64 and x86 share the numbers of calls added since Linux 5.1 (424 and up); x32 adds its bit.

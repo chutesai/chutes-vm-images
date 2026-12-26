@@ -101,6 +101,11 @@ sandbox_import_check_agent: >-
   chutes_sandbox.slices, chutes_sandbox.slot_relay, chutes_sandbox.warm,
   chutes_sandbox_common.sandbox_session, chutes_agent.service;
   from chutes_agent.config import AgentConfig; assert AgentConfig().sandbox_node is True
+# Each security profile's derived seccomp file has the digest the runtime signs for it.
+sandbox_profile_check: >-
+  from chutes_sandbox.container import profile_file_problems;
+  from chutes_sandbox.host import HostPaths;
+  problems = profile_file_problems(HostPaths()); assert not problems, problems
 # The OpenShell variant (tasks/openshell.yml), for an inventory with sandbox_openshell only. The pin
 # is chutes_sandbox.openshell.release's (tests/unit/sandbox/ test_openshell_components.py holds the
 # two equal): OpenShell v0.1.10's x86_64 tarballs and their checksum files, published at

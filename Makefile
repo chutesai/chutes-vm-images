@@ -28,7 +28,7 @@ GUEST_GPU_INVENTORIES := tdx-vms-gpu snp-vms-gpu
 GUEST_STAGE0_INVENTORIES := cpu snp snp-gcp tdx-gcp
 SHELL_SCRIPTS := $(wildcard guest-tools/scripts/*.sh) host-tools/scripts/export-gce-image.sh \
 	tools/sandbox-image/build.sh ansible/guest/roles/sandbox-node/files/runc-exec \
-	ansible/guest/roles/sandbox-node/files/runsc-exec
+	ansible/guest/roles/sandbox-node/files/runsc-exec ansible/guest/roles/run-vm/files/install-only-kernel.sh
 
 .PHONY: venv test verify submodules ansible-syntax shellcheck clean
 

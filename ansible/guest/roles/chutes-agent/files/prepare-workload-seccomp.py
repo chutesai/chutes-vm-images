@@ -14,6 +14,11 @@ the runtime profile refuses under the same capability set:
 A runtime profile the derivation cannot narrow or keep safely fails the image build.
 ``--root`` writes the container-root variant, which leaves ``chroot`` to the runtime profile's
 ``CAP_SYS_CHROOT`` rule (OpenSSH chroots its pre-authentication child when sshd runs as root).
+``--traceme`` writes the variant that allows one ``ptrace`` request, ``PTRACE_TRACEME``: a process
+may ask its own parent to trace it. Every other request is refused with EPERM, as the native profile
+refuses the call. Its ``clone`` also refuses ``CLONE_PARENT`` and ``CLONE_PTRACE``: every process
+stays the child of the one that made it, so no second child of an exec's parent on the host can ask
+to be traced there, and a traced process makes no traced child that its tracer did not ask for.
 """
 
 import argparse
@@ -66,11 +71,16 @@ DENIED = frozenset(
 DENIED_ERRNO = 1  # EPERM
 # The root variant leaves these to the runtime profile's own capability rules.
 ROOT_PERMITTED = frozenset({"chroot"})
+# The one request the traceme variant allows.
+PTRACE_TRACEME = 0
 # Refused with their own errno, ahead of every kept entry: clone3 with ENOSYS, so glibc falls back
 # to clone (whose flags seccomp can read).
 WITHHELD = {"clone3": 38}  # ENOSYS
 # clone: no CLONE_NEW{NS,CGROUP,UTS,IPC,USER,PID,NET} (moby's mask, 2114060288).
 CLONE_NAMESPACE_FLAGS = 0x7E020000
+# The traceme variant's clone refuses these two as well.
+CLONE_PTRACE = 0x00002000
+CLONE_PARENT = 0x00008000
 # The project-quota ioctl requests: _IOW('X', 32, struct fsxattr), _IOW('f', 2, long) and
 # _IOW('f', 2, int).
 FS_IOC_FSSETXATTR = 0x401C5820
@@ -452,9 +462,14 @@ NARROWED = {
     "clone": lambda: [_masked_equal(0, CLONE_NAMESPACE_FLAGS, 0)],
     "ioctl": _ioctl_allow_conditions,
 }
+TRACEME_CLONE_FLAGS = CLONE_NAMESPACE_FLAGS | CLONE_PTRACE | CLONE_PARENT
+TRACEME_NARROWED = {
+    **NARROWED,
+    "clone": lambda: [_masked_equal(0, TRACEME_CLONE_FLAGS, 0)],
+}
 
 
-def _narrowed_name_allows(entry, name):
+def _narrowed_name_allows(entry, name, narrowed=NARROWED):
     """The derived allows that replace ``name`` in one runtime entry (each a subset of it)."""
     if entry.get("action") not in ALLOWING_ACTIONS or not _empty(entry.get("args")):
         raise ValueError(
@@ -479,12 +494,47 @@ def _narrowed_name_allows(entry, name):
         caps[key] = copy.deepcopy(value)
     return [
         {"names": [name], "action": "SCMP_ACT_ALLOW", "args": [condition], **caps}
-        for condition in NARROWED[name]()
+        for condition in narrowed[name]()
     ]
 
 
-def derive(profile, *, root=False):
-    """The native profile; ``root``: the container-root variant (``chroot`` not in ``DENIED``)."""
+def traceme_entries():
+    """``ptrace`` allowed for ``PTRACE_TRACEME`` alone, and refused for every other request."""
+
+    def request(op):
+        return [{"index": 0, "value": PTRACE_TRACEME, "op": op}]
+
+    return [
+        {
+            "names": ["ptrace"],
+            "action": "SCMP_ACT_ALLOW",
+            "args": request("SCMP_CMP_EQ"),
+        },
+        {
+            "names": ["ptrace"],
+            "action": "SCMP_ACT_ERRNO",
+            "errnoRet": DENIED_ERRNO,
+            "args": request("SCMP_CMP_NE"),
+        },
+    ]
+
+
+def _check_traceable(entry):
+    """The traceme variant allows no more than the runtime profile, so the runtime profile has to
+    allow every ``ptrace`` request, under any capability set."""
+    if entry.get("action") not in ALLOWING_ACTIONS or not all(
+        _empty(entry.get(key)) for key in ("args", "includes", "excludes")
+    ):
+        raise ValueError(
+            "runtime profile names ptrace under an action or condition the native profile"
+            f" cannot narrow ({entry!r})"
+        )
+
+
+def derive(profile, *, root=False, traceme=False):
+    """The native profile; ``root``: the container-root variant (``chroot`` not in ``DENIED``);
+    ``traceme``: the variant that allows ``PTRACE_TRACEME`` (``traceme_entries``) and refuses two
+    more ``clone`` flags (``TRACEME_CLONE_FLAGS``)."""
     _refuse_ambiguous_keys(profile)
     if profile.get("defaultAction") != "SCMP_ACT_ERRNO" or not isinstance(
         profile.get("syscalls"), list
@@ -500,7 +550,12 @@ def derive(profile, *, root=False):
             "native profile requires a default refusal other than EPERM, the DENIED entry's"
             f" errno (defaultErrnoRet {default_errno!r})"
         )
+    if root and traceme:
+        raise ValueError("the root and traceme variants are separate profiles")
     denied = DENIED - ROOT_PERMITTED if root else DENIED
+    if traceme:
+        denied = denied - {"ptrace"}
+    narrowed = TRACEME_NARROWED if traceme else NARROWED
     result = dict(profile)
     # DENIED first, ahead of every kept entry: on x86 its unconditional socketcall refusal absorbs
     # libseccomp's socketcall rewrites of the socket rules, which would otherwise collide.
@@ -510,6 +565,7 @@ def derive(profile, *, root=False):
     kept = []
     socket_allows, narrowed_allows = [], []
     withheld = set()
+    traceable = False
     refusing, allowing = [], []
     for original in profile["syscalls"]:
         if any(key.casefold() == SINGLE_NAME_KEY for key in original):
@@ -519,14 +575,18 @@ def derive(profile, *, root=False):
             )
         entry = dict(original)
         withheld.update(name for name in entry["names"] if name in WITHHELD)
+        if traceme and "ptrace" in entry["names"]:
+            _check_traceable(entry)
+            traceable = True
+            entry["names"] = [name for name in entry["names"] if name != "ptrace"]
         entry["names"] = [
             name
             for name in entry["names"]
             if name not in denied and name not in WITHHELD
         ]
-        for name in NARROWED:
+        for name in narrowed:
             if name in entry["names"]:
-                for allow in _narrowed_name_allows(entry, name):
+                for allow in _narrowed_name_allows(entry, name, narrowed):
                     if allow not in narrowed_allows:
                         narrowed_allows.append(allow)
                 entry["names"] = [other for other in entry["names"] if other != name]
@@ -551,7 +611,11 @@ def derive(profile, *, root=False):
     ]
     if any(allow["names"] == ["ioctl"] for allow in narrowed_allows):
         head += ioctl_refusals()
+    if traceme and not traceable:
+        raise ValueError("runtime profile does not allow ptrace, so no variant can")
     result["syscalls"] = head + kept + narrowed_allows + socket_allows
+    if traceme:
+        result["syscalls"] += traceme_entries()
     return result
 
 
@@ -565,8 +629,12 @@ def _sha256(value):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument(
+    variant = parser.add_mutually_exclusive_group()
+    variant.add_argument(
         "--root", action="store_true", help="the container-root variant"
+    )
+    variant.add_argument(
+        "--traceme", action="store_true", help="the variant that allows PTRACE_TRACEME"
     )
     parser.add_argument(
         "--source-sha256",
@@ -586,7 +654,11 @@ def main(argv=None):
             )
     runtime = json.loads(data.decode("utf-8"), object_pairs_hook=_distinct_keys)
     arguments.destination.write_text(
-        json.dumps(derive(runtime, root=arguments.root), sort_keys=True, indent=2)
+        json.dumps(
+            derive(runtime, root=arguments.root, traceme=arguments.traceme),
+            sort_keys=True,
+            indent=2,
+        )
         + "\n"
     )
     arguments.destination.chmod(0o644)

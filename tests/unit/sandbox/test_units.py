@@ -3,6 +3,7 @@ unit's environment."""
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import shutil
@@ -428,6 +429,109 @@ def test_the_podman_override_drops_the_default_sysctls():
     assert "- {src: containers.conf, dest: containers.conf}" in tasks
 
 
+KEPT_PROTOCOL_MODULES = (
+    "inet_diag",
+    "netlink_diag",
+    "nfnetlink",
+    "raw_diag",
+    "tcp_diag",
+    "udp_diag",
+    "unix_diag",
+)
+
+
+def _refused_modules():
+    text = (FILES / "chutes-sandbox-protocols.conf").read_text("utf-8")
+    lines = [line for line in text.splitlines() if line and not line.startswith("#")]
+    modules = [line.split()[1] for line in lines[::2]]
+    assert lines == [
+        line
+        for module in modules
+        for line in (f"install {module} /bin/false", f"blacklist {module}")
+    ]
+    return modules
+
+
+def _protocol_tasks():
+    tasks = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text("utf-8"))
+    names = [task["name"] for task in tasks]
+    index = names.index("Refuse the protocol modules a sandbox does not offer")
+    return tasks[index], tasks[index + 1]
+
+
+def test_the_sandbox_class_refuses_the_protocol_modules_it_does_not_offer():
+    """A sandbox-only modprobe drop-in refuses each module in the form the vsock drop-in of the security
+    role has (``install`` for a load by name, ``blacklist`` for a load by alias)."""
+    refused = _refused_modules()
+    assert refused == sorted(set(refused))
+    assert {"8021q", "garp", "mrp", "l2tp_ip", "l2tp_ip6", "sctp", "smc", "vsock_diag"} <= set(refused)
+    assert not set(refused) & set(KEPT_PROTOCOL_MODULES)
+    vsock = (ROLE.parent / "security/files/chutes-no-vsock.conf").read_text("utf-8")
+    assert "install vsock /bin/false\nblacklist vsock\n" in vsock
+    install, check = _protocol_tasks()
+    assert install["ansible.builtin.copy"] == {
+        "src": "chutes-sandbox-protocols.conf",
+        "dest": "/etc/modprobe.d/chutes-sandbox-protocols.conf",
+        "owner": "root",
+        "group": "root",
+        "mode": "0644",
+    }
+    assert check["name"] == "Check that a socket call loads only the kept protocol modules"
+    assert "when" not in install and "when" not in check
+    assert f'kept=" {" ".join(KEPT_PROTOCOL_MODULES)} "' in check["ansible.builtin.shell"]["cmd"]
+
+
+ALIASES = {
+    "net-pf-2-proto-132": "sctp",
+    "net-pf-10-proto-115-type-2": "l2tp_ip6",
+    "net-pf-16-proto-16-family-batadv": "batman_adv",
+    "net-pf-16-proto-4-type-1": "unix_diag",
+}
+
+
+@pytest.mark.parametrize(
+    "aliases,unrefused,by_alias,message",
+    [
+        (ALIASES, (), (), None),
+        (ALIASES, ("sctp",), (), "sctp is not refused"),
+        (ALIASES, (), ("batman_adv",), "net-pf-16-proto-16-family-batadv loads batman_adv"),
+        ({**ALIASES, "net-pf-2-proto-99": "newproto"}, ("newproto",), (), "newproto is not refused"),
+        (ALIASES, ("8021q",), (), "8021q is not refused"),
+        ({"net-pf-40": "vsock"}, (), (), "no protocol alias"),
+    ],
+)
+def test_the_protocol_check_follows_modules_alias(tmp_path, aliases, unrefused, by_alias, message):
+    """The role's check over a made-up modules.alias, with a stand-in modprobe that answers --show-depends
+    as kmod does: ``install /bin/false`` for a refused name, nothing for a blacklisted alias."""
+    _, check = _protocol_tasks()
+    release = tmp_path / os.uname().release
+    release.mkdir()
+    (release / "modules.alias").write_text(
+        "# Aliases\n" + "".join(f"alias {name} {module}\n" for name, module in aliases.items())
+    )
+    cases = [f'{module}) echo "insmod /m/{module}.ko.zst" ;;' for module in unrefused]
+    cases += [
+        f'{name}) echo "insmod /m/{module.replace("_", "-")}.ko.zst" ;;'
+        for name, module in aliases.items()
+        if module in by_alias
+    ]
+    modprobe = tmp_path / "modprobe"
+    modprobe.write_text(
+        '#!/bin/sh\ncase "$3" in\n' + "\n".join(cases) + '\nnet-pf-*) ;;\n*) echo "install /bin/false" ;;\nesac\n'
+    )
+    modprobe.chmod(0o755)
+    command = check["ansible.builtin.shell"]["cmd"]
+    assert command.count("/usr/lib/modules/") == 1
+    result = subprocess.run(
+        ["/bin/bash", "-c", command.replace("/usr/lib/modules/", f"{tmp_path}/")],
+        env={"PATH": f"{tmp_path}:/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+    )
+    assert (result.returncode == 0) is (message is None), result.stderr
+    assert message is None or message in result.stderr
+
+
 def test_the_sandbox_class_disables_unprivileged_user_namespaces():
     """A sandbox-only sysctl drop-in sets kernel.unprivileged_userns_clone=0; no other role sets the
     key (the module-attestation collector only reads /proc/sys/kernel/unprivileged_userns_clone)."""
@@ -477,6 +581,94 @@ def test_the_sandbox_class_disables_unprivileged_user_namespaces():
     assert others == []
 
 
+def test_the_sandbox_class_sets_its_ptrace_scope():
+    """The sandbox class's own drop-in sets the scope a named security profile's session signs."""
+    from chutes_sandbox_common import sandbox_session as ss
+
+    name = "61-chutes-sandbox-ptrace.conf"
+    body = [
+        line.strip()
+        for line in (FILES / name).read_text("utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    assert body == [f"kernel.yama.ptrace_scope = {ss.POSTURE_PTRACE_SCOPE}"]
+    tasks = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text("utf-8"))
+    installs = [
+        task
+        for task in tasks
+        if (task.get("ansible.builtin.copy") or {}).get("src") == name
+    ]
+    assert len(installs) == 1 and "when" not in installs[0]
+    assert installs[0]["ansible.builtin.copy"] == {
+        "src": name,
+        "dest": f"/etc/sysctl.d/{name}",
+        "owner": "root",
+        "group": "root",
+        "mode": "0644",
+    }
+    # Ubuntu's own drop-in sorts before it, so this one's value is the one in force.
+    assert name > "10-ptrace.conf"
+
+
+def test_the_build_checks_each_security_profiles_seccomp_file(tmp_path):
+    """The recipe's files, derived from the pinned runtime profile, are the ones the runtime names,
+    and the role's check fails when one is not."""
+    from chutes_sandbox.container import profile_file_problems
+    from chutes_sandbox.host import PROFILE_SECCOMP_FILES, HostPaths
+
+    recipe = REPO / "ansible/guest/roles/chutes-agent/files/prepare-workload-seccomp.py"
+    source = REPO / "tests/fixtures/containers_common_seccomp/seccomp.json"
+    for name, options in {
+        "workload-seccomp.json": [],
+        "workload-seccomp-root.json": ["--root"],
+        "workload-seccomp-traceme.json": ["--traceme"],
+    }.items():
+        subprocess.run(
+            [sys.executable, "-B", recipe, *options, source, tmp_path / name],
+            check=True,
+        )
+    assert {"workload-seccomp.json", *PROFILE_SECCOMP_FILES.values()} == {
+        path.name for path in tmp_path.iterdir()
+    }
+    paths = HostPaths(
+        seccomp=tmp_path / "workload-seccomp.json", seccomp_profiles=tmp_path
+    )
+    assert profile_file_problems(paths) == []
+    with (tmp_path / "workload-seccomp-root.json").open("a") as file:
+        file.write("\n")
+    assert [p.split(":")[0] for p in profile_file_problems(paths)] == ["chroot-v1"]
+    # The role builds the third file itself, from the same pinned source, before the check runs over
+    # the image's own files; both unconditionally.
+    tasks = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text("utf-8"))
+    (build,) = [
+        task
+        for task in tasks
+        if "--traceme" in (task.get("ansible.builtin.command") or {}).get("argv", [])
+    ]
+    assert build["ansible.builtin.command"]["argv"] == [
+        "/usr/bin/python3",
+        "/etc/chutes-agent/prepare-workload-seccomp.py",
+        "--traceme",
+        "--source-sha256",
+        hashlib.sha256(source.read_bytes()).hexdigest(),
+        "/usr/share/containers/seccomp.json",
+        "/etc/chutes-agent/workload-seccomp-traceme.json",
+    ]
+    assert "when" not in build
+    (task,) = [
+        task
+        for task in tasks
+        if "{{ sandbox_profile_check }}"
+        in (task.get("ansible.builtin.command") or {}).get("argv", [])
+    ]
+    assert "when" not in task and "failed_when" not in task
+    assert tasks.index(build) < tasks.index(task)
+    code = DEFAULTS["sandbox_profile_check"]
+    assert (
+        "profile_file_problems(HostPaths())" in code and "assert not problems" in code
+    )
+
+
 # The relay socket unit and the runner's release-key drop-in --------------------------------------
 
 
@@ -505,6 +697,8 @@ def test_no_shared_unit_names_the_relay_or_the_release_key():
 
 
 def test_the_role_installs_the_relay_socket_unit():
+    from chutes_sandbox import network
+
     tasks = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text("utf-8"))
     install = next(
         t for t in tasks if t["name"].startswith("Install the sandbox units")
@@ -516,7 +710,11 @@ def test_the_role_installs_the_relay_socket_unit():
     tables = next(
         t for t in tasks if t["name"].startswith("Install the sandbox namespace table")
     )
-    assert tables["loop"] == ["sbx_egress.nft", "sbx_egress_runner.nft"]
+    assert tables["loop"] == [
+        network.TABLE_FILE,
+        network.RUNNER_TABLE_FILE,
+        network.UNANSWERED_TABLE_FILE,
+    ]
 
 
 def test_the_runner_dropin_loads_r_from_the_staging_directory():

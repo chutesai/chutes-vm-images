@@ -1,7 +1,8 @@
 """The class kernel release, rendered by Ansible itself: both selectors
 (``guest_kernel_release_of_class``, ``dmv_kernel_release``) are the 26.04 native release for every
-managed class and the owner kernel for the CPU owner images, rendered by ``ansible-playbook`` (``ANSIBLE_PLAYBOOK`` or PATH; without it the render test
-skips, ``CHUTES_REQUIRE_TOOLING``).
+managed class but the sandbox one, the owner kernel for the CPU owner images and the packaged kernel
+vars/cpu-release.yml pins for the sandbox images (``sandbox_kernel``), rendered by ``ansible-playbook``
+(``ANSIBLE_PLAYBOOK`` or PATH; without it the render test skips, ``CHUTES_REQUIRE_TOOLING``).
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ CPU_RELEASE = yaml.safe_load((GUEST / "vars/cpu-release.yml").read_text())
 KERNEL_LOCK = json.loads(
     (ROOT / "guest-tools/build-inputs/kernel-7.0.0-30.30.json").read_text()
 )
-# Every managed class takes the 7.0.0-30.30 lock's line. A GPU class reads the shared defaults and its
+# Every managed class but the sandbox one takes the 7.0.0-30.30 lock's line. A GPU class reads the shared defaults and its
 # inventory; a CPU class adds vars/cpu-release.yml (every cpu-tee-vm.yml play loads it); the owner
 # GPU composition is gpu-byovm.yml's over the TDX GPU inventory.
 CLASSES = {
@@ -44,9 +45,19 @@ CLASSES = {
     "cpu-owner": ("inventory.cpu.yml", True, True),
     "cpu-owner-snp": ("inventory.snp.yml", True, True),
     "cpu-owner-gcp": ("inventory.tdx-gcp.yml", True, True),
+    "sandbox-tdx": ("inventory.sandbox-tdx-gcp.yml", True, False),
+    "sandbox-snp": ("inventory.sandbox-snp-gcp.yml", True, False),
+    "sandbox-tdx-site": ("inventory.sandbox-tdx-gcp-vms.yml", True, False),
+    "sandbox-snp-site": ("inventory.sandbox-snp-gcp-vms.yml", True, False),
+    "sandbox-openshell-site": (
+        "inventory.sandbox-openshell-tdx-gcp-vms.yml",
+        True,
+        False,
+    ),
 }
 EXPECTED_RELEASE = "7.0.0-30-generic"
 OWNER_KERNEL = CPU_RELEASE["owner_kernel"]
+SANDBOX_KERNEL = CPU_RELEASE["sandbox_kernel"]
 SOURCES = ("guest_kernel_release_of_class", "dmv_kernel_release")
 
 
@@ -139,6 +150,8 @@ def _play(source: str, expression: str, kind: str, out: Path) -> dict:
             "ubuntu_major": variables["ubuntu_major"],
             "chutes_byovm": variables.get("chutes_byovm", False),
             "owner_kernel": OWNER_KERNEL,
+            "sandbox_node": variables.get("sandbox_node", False),
+            "sandbox_kernel": SANDBOX_KERNEL,
             "guest_native_kernel_release": variables["guest_native_kernel_release"],
         },
         "tasks": tasks,
@@ -191,13 +204,20 @@ def rendered(tmp_path_factory) -> dict[tuple[str, str], str]:
 @pytest.mark.parametrize("kind", sorted(CLASSES))
 @pytest.mark.parametrize("source", SOURCES)
 def test_ansible_renders_the_class_kernel_release(rendered, source, kind):
-    owner = kind.startswith("cpu-owner")
-    assert rendered[(source, kind)] == (OWNER_KERNEL["release"] if owner else EXPECTED_RELEASE)
+    if kind.startswith("cpu-owner"):
+        expected = OWNER_KERNEL["release"]
+    elif kind.startswith("sandbox-"):
+        expected = SANDBOX_KERNEL["release"]
+    else:
+        expected = EXPECTED_RELEASE
+    assert rendered[(source, kind)] == expected
 
 
-def test_every_managed_release_is_the_native_locks_line():
+def test_every_managed_release_is_the_native_locks_line(rendered):
     """The pinned native version (``7.0.0-30.30``) renders the line its kernel lock declares, which
-    the replacement's assert and the export's lock check compare it with, for every managed class.
+    the replacement's assert and the export's lock check compare it with, for every managed class but
+    the sandbox one: its images are GCP images, which neither replace the packaged kernel nor compare
+    it with the lock.
     """
 
     assert SHARED["guest_native_kernel_version"] == "7.0.0-30.30"
@@ -205,8 +225,22 @@ def test_every_managed_release_is_the_native_locks_line():
     for field, managed in (("version", "7.0.0-30.30"), ("release", EXPECTED_RELEASE)):
         assert CPU_RELEASE["guest_native_kernel_" + field] == (
             "{{ owner_kernel." + field + " if (chutes_byovm | default(false) | bool)"
+            " else sandbox_kernel." + field + " if (sandbox_node | default(false) | bool)"
             " else '" + managed + "' }}"
         )
+
+    for source in SOURCES:
+        for kind, (inventory, _, _) in CLASSES.items():
+            if kind.startswith("sandbox-"):
+                variables = yaml.safe_load((GUEST / inventory).read_text())["all"][
+                    "vars"
+                ]
+                assert variables["provider"] == "gcp", kind
+                assert variables["sandbox_node"] is True, kind
+                continue
+            if kind.startswith("cpu-owner"):
+                continue
+            assert rendered[(source, kind)] == KERNEL_LOCK["line"], (source, kind)
 
 
 def test_the_owner_kernel_is_one_pinned_release_installed_before_the_native_install():
