@@ -38,7 +38,10 @@ docker run --rm --gpus all ghcr.io/chutesai/gpu-ready:torch2.16.0-cuda13.2-1 gpu
 
 ```
 docker build --tag gpu-ready gpu-ready
+gpu-ready/test.sh gpu-ready
 ```
+
+The second command tries the image and needs no GPU.
 
 Every input is pinned: the base image by its digest, Ubuntu's packages by a date of the snapshot archive (`SNAPSHOT` in the
 Dockerfile), and Python's packages by their checksums in `requirements.txt`. To update them, set a new base digest and
@@ -48,8 +51,6 @@ snapshot date, change `requirements.in`, and run
 uv pip compile --python-version 3.12 --python-platform x86_64-manylinux_2_39 --generate-hashes \
   --only-binary :all: -o requirements.txt requirements.in
 ```
-
-`gpu-ready/test.sh gpu-ready` then tries it on a machine without a GPU.
 
 `.github/workflows/gpu-ready.yml` builds and tries the image for every pull request that changes this directory. A tag
 `gpu-ready-<version>` publishes it as `ghcr.io/chutesai/gpu-ready:<version>`. A published version never changes.
