@@ -1,0 +1,4 @@
+# PyTorch's build on PyPI is the one for CUDA 13.2.
+torch==2.16.0
+numpy
+huggingface_hub

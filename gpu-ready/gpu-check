@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""gpu-check: every GPU does real work and gives the right answer, and data moves between them.
+
+    gpu-check            all GPUs
+    gpu-check --count 8  also fails if the number of GPUs is different
+"""
+import argparse
+import subprocess
+import sys
+import time
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Check every GPU with PyTorch.")
+    parser.add_argument("--count", type=int, help="the number of GPUs there must be")
+    wanted = parser.parse_args().count
+    try:
+        subprocess.run(["nvidia-smi", "-L"], check=True)
+    except (OSError, subprocess.CalledProcessError):
+        print("nvidia-smi is missing or found no GPU.")
+    import torch
+
+    found = torch.cuda.device_count()
+    print(f"PyTorch {torch.__version__}, CUDA {torch.version.cuda}, {found} GPU{'' if found == 1 else 's'}")
+    if not found or (wanted and found != wanted):
+        print(f"FAILED: expected {wanted or 'at least one'}, found {found}.")
+        return 1
+    failed = 0
+    # Small whole numbers, so 32-bit floats give the exact answer the CPU gives.
+    left = torch.randint(0, 8, (4096, 4096), dtype=torch.float32)
+    right = torch.randint(0, 8, (4096, 4096), dtype=torch.float32)
+    answer = left @ right
+    for index in range(found):
+        device = torch.device("cuda", index)
+        torch.cuda.synchronize(device)
+        started = time.perf_counter()
+        same = torch.equal((left.to(device) @ right.to(device)).cpu(), answer)
+        memory = torch.cuda.get_device_properties(index).total_memory / 1e9
+        print(f"GPU {index}: {torch.cuda.get_device_name(index)}, {memory:.0f} GB, matrix test {'ok' if same else 'WRONG'} in {time.perf_counter() - started:.2f} s")
+        failed += not same
+    if found > 1:
+        block = torch.arange(2**28, dtype=torch.int32, device="cuda:0")
+        current, started = block, time.perf_counter()
+        for index in [*range(1, found), 0]:
+            current = current.to(f"cuda:{index}")
+        torch.cuda.synchronize(0)
+        same, spent = torch.equal(current, block), time.perf_counter() - started
+        print(f"1 GiB once around all {found} GPUs: {'ok' if same else 'WRONG'}, {found * 2**30 / spent / 1e9:.1f} GB/s")
+        failed += not same
+    print("All GPUs work." if not failed else f"FAILED: {failed} test(s) gave a wrong answer.")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

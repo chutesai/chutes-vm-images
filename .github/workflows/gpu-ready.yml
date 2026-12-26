@@ -1,0 +1,65 @@
+# The gpu-ready container image: built and tried for every pull request from a branch of this repository that changes it, and
+# published to ghcr.io/chutesai/gpu-ready for a tag gpu-ready-<version>. Only the tag's job may write packages.
+# actions/checkout pinned by commit (v4.2.2).
+name: gpu-ready
+on:
+  pull_request:
+    paths: ["gpu-ready/**", ".github/workflows/gpu-ready.yml"]
+  push:
+    tags: ["gpu-ready-*"]
+permissions:
+  contents: read
+concurrency:
+  group: gpu-ready-${{ github.ref }}
+jobs:
+  try:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          persist-credentials: false
+      # The image is 7 GB before compression; these SDKs, which it doesn't use, take the runner's space.
+      - run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h /
+      - run: docker build --provenance=false --tag gpu-ready gpu-ready
+      - run: gpu-ready/test.sh gpu-ready
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/gpu-ready-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/chutesai/gpu-ready
+    steps:
+      - name: Only a commit of main is published
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)"
+          case "$status" in identical | behind) ;; *) echo "$GITHUB_SHA is not on main ($status)"; exit 1 ;; esac
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          persist-credentials: false
+      - run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h /
+      - run: docker build --provenance=false --tag gpu-ready gpu-ready
+      - run: gpu-ready/test.sh gpu-ready
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#gpu-ready-}"
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          if answer="$(docker manifest inspect "$IMAGE:$version" 2>&1)"; then echo "$version is published already"; exit 1; fi
+          case "$answer" in
+            *"no such manifest"* | *"manifest unknown"* | *"name unknown"*) ;;
+            # "denied" may also mean that there is no such package. Then GitHub's API answers 404 for it.
+            *denied*) gh api orgs/chutesai/packages/container/gpu-ready 2>&1 | grep -q 'HTTP 404' || { echo "$answer"; exit 1; } ;;
+            *) echo "No clear answer from the registry: $answer"; exit 1 ;;
+          esac
+          docker tag gpu-ready "$IMAGE:$version"
+          docker push "$IMAGE:$version"
+          docker logout ghcr.io
+          docker image inspect "$IMAGE:$version" --format '{{index .RepoDigests 0}}' | tee -a "$GITHUB_STEP_SUMMARY"

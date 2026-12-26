@@ -166,6 +166,7 @@ recorded commit; a build's identity records the tree as not clean when one is no
 | | `guest-tools/gcp-platform-profiles/`, `guest-tools/snp-platform-tables.26.04.json`, `guest-tools/requirements/` | Prediction inputs: the GCP platform profiles, the declared SEV-SNP platform tables, the `sev-snp-measure` locks |
 | | `firmware/`, `guest-tools/kernel/`, `guest-tools/build-inputs/kernel-*.json` | The measured boot chain: links into `external/chutes-guest-boot` |
 | | `examples/byovm/` | A reference GPU owner application |
+| Container image | `gpu-ready/` | The ready-made container image for rented GPUs on the site: Ubuntu with PyTorch and CUDA ([README](gpu-ready/README.md)) |
 | Guest packages | `src/pyproject.toml`, `src/poetry.lock` | The guest's Python environment: runtime dependencies only, copied into images |
 | | `src/chutes-agent/` | The agent inside the managed guests: it attests and registers the guest, holds the control channel, runs each placed workload as a Podman container and re-attests |
 | | `src/chutes-guest-services/` | The attestation service, which produces the guest's hardware evidence |
