@@ -580,6 +580,76 @@ def test_the_sandbox_class_disables_unprivileged_user_namespaces():
     assert others == []
 
 
+def test_the_sandbox_class_sets_its_ptrace_scope():
+    """The sandbox class's own drop-in sets the scope a named security profile's session signs."""
+    from chutes_sandbox_common import sandbox_session as ss
+
+    name = "61-chutes-sandbox-ptrace.conf"
+    body = [
+        line.strip()
+        for line in (FILES / name).read_text("utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    assert body == [f"kernel.yama.ptrace_scope = {ss.POSTURE_PTRACE_SCOPE}"]
+    tasks = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text("utf-8"))
+    installs = [
+        task
+        for task in tasks
+        if (task.get("ansible.builtin.copy") or {}).get("src") == name
+    ]
+    assert len(installs) == 1 and "when" not in installs[0]
+    assert installs[0]["ansible.builtin.copy"] == {
+        "src": name,
+        "dest": f"/etc/sysctl.d/{name}",
+        "owner": "root",
+        "group": "root",
+        "mode": "0644",
+    }
+    # Ubuntu's own drop-in sorts before it, so this one's value is the one in force.
+    assert name > "10-ptrace.conf"
+
+
+def test_the_build_checks_each_security_profiles_seccomp_file(tmp_path):
+    """The recipe's files, derived from the pinned runtime profile, are the ones the runtime names,
+    and the role's check fails when one is not."""
+    from chutes_sandbox.container import profile_file_problems
+    from chutes_sandbox.host import PROFILE_SECCOMP_FILES, HostPaths
+
+    recipe = REPO / "ansible/guest/roles/chutes-agent/files/prepare-workload-seccomp.py"
+    source = REPO / "tests/fixtures/containers_common_seccomp/seccomp.json"
+    for name, options in {
+        "workload-seccomp.json": [],
+        "workload-seccomp-root.json": ["--root"],
+    }.items():
+        subprocess.run(
+            [sys.executable, "-B", recipe, *options, source, tmp_path / name],
+            check=True,
+        )
+    assert set(PROFILE_SECCOMP_FILES.values()) <= {
+        path.name for path in tmp_path.iterdir()
+    }
+    paths = HostPaths(
+        seccomp=tmp_path / "workload-seccomp.json", seccomp_profiles=tmp_path
+    )
+    assert profile_file_problems(paths) == []
+    with (tmp_path / "workload-seccomp-root.json").open("a") as file:
+        file.write("\n")
+    assert [p.split(":")[0] for p in profile_file_problems(paths)] == ["chroot-v1"]
+    # The role's task runs that check over the image's own files, unconditionally.
+    tasks = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text("utf-8"))
+    (task,) = [
+        task
+        for task in tasks
+        if "{{ sandbox_profile_check }}"
+        in (task.get("ansible.builtin.command") or {}).get("argv", [])
+    ]
+    assert "when" not in task and "failed_when" not in task
+    code = DEFAULTS["sandbox_profile_check"]
+    assert (
+        "profile_file_problems(HostPaths())" in code and "assert not problems" in code
+    )
+
+
 # The relay socket unit and the runner's release-key drop-in --------------------------------------
 
 

@@ -442,6 +442,14 @@
     executable: /bin/bash
   changed_when: false
 
+- name: Set the ptrace scope of the sandbox class
+  ansible.builtin.copy:
+    src: 61-chutes-sandbox-ptrace.conf
+    dest: /etc/sysctl.d/61-chutes-sandbox-ptrace.conf
+    owner: root
+    group: root
+    mode: "0644"
+
 - name: Require the boot hardening gate before the sandbox units
   ansible.builtin.copy:
     src: "{{ role_path }}/../security/files/30-require-boot-hardening.conf"
@@ -537,6 +545,22 @@
       - -B
       - -c
       - "{{ sandbox_import_check_agent }}"
+    chdir: /
+  changed_when: false
+
+# The agent signs a security profile's exact seccomp digest, so an image whose derived files are
+# others fails here, not at its first start.
+- name: Check that each security profile's seccomp file is the one the runtime names
+  ansible.builtin.command:
+    argv:
+      - env
+      - -i
+      - PYTHONPATH=/opt/chutes-agent:{{ sandbox_install_root }}
+      - PYTHONDONTWRITEBYTECODE=1
+      - "{{ sandbox_python }}"
+      - -B
+      - -c
+      - "{{ sandbox_profile_check }}"
     chdir: /
   changed_when: false
 
