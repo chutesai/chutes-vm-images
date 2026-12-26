@@ -3,6 +3,7 @@ unit's environment."""
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import shutil
@@ -620,12 +621,13 @@ def test_the_build_checks_each_security_profiles_seccomp_file(tmp_path):
     for name, options in {
         "workload-seccomp.json": [],
         "workload-seccomp-root.json": ["--root"],
+        "workload-seccomp-traceme.json": ["--traceme"],
     }.items():
         subprocess.run(
             [sys.executable, "-B", recipe, *options, source, tmp_path / name],
             check=True,
         )
-    assert set(PROFILE_SECCOMP_FILES.values()) <= {
+    assert {"workload-seccomp.json", *PROFILE_SECCOMP_FILES.values()} == {
         path.name for path in tmp_path.iterdir()
     }
     paths = HostPaths(
@@ -635,8 +637,24 @@ def test_the_build_checks_each_security_profiles_seccomp_file(tmp_path):
     with (tmp_path / "workload-seccomp-root.json").open("a") as file:
         file.write("\n")
     assert [p.split(":")[0] for p in profile_file_problems(paths)] == ["chroot-v1"]
-    # The role's task runs that check over the image's own files, unconditionally.
+    # The role builds the third file itself, from the same pinned source, before the check runs over
+    # the image's own files; both unconditionally.
     tasks = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text("utf-8"))
+    (build,) = [
+        task
+        for task in tasks
+        if "--traceme" in (task.get("ansible.builtin.command") or {}).get("argv", [])
+    ]
+    assert build["ansible.builtin.command"]["argv"] == [
+        "/usr/bin/python3",
+        "/etc/chutes-agent/prepare-workload-seccomp.py",
+        "--traceme",
+        "--source-sha256",
+        hashlib.sha256(source.read_bytes()).hexdigest(),
+        "/usr/share/containers/seccomp.json",
+        "/etc/chutes-agent/workload-seccomp-traceme.json",
+    ]
+    assert "when" not in build
     (task,) = [
         task
         for task in tasks
@@ -644,6 +662,7 @@ def test_the_build_checks_each_security_profiles_seccomp_file(tmp_path):
         in (task.get("ansible.builtin.command") or {}).get("argv", [])
     ]
     assert "when" not in task and "failed_when" not in task
+    assert tasks.index(build) < tasks.index(task)
     code = DEFAULTS["sandbox_profile_check"]
     assert (
         "profile_file_problems(HostPaths())" in code and "assert not problems" in code

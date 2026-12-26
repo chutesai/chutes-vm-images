@@ -548,6 +548,20 @@
     chdir: /
   changed_when: false
 
+# The security profile traceme-v1's file, from the recipe and the pinned runtime profile the
+# chutes-agent role derives the other two from.
+- name: Build the measured syscall policy that allows PTRACE_TRACEME
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - /etc/chutes-agent/prepare-workload-seccomp.py
+      - --traceme
+      - --source-sha256
+      - 886ae167646b7e5db381ecf7c31e6de720a8e8da15cf3202fe1f67f424af2b75
+      - /usr/share/containers/seccomp.json
+      - /etc/chutes-agent/workload-seccomp-traceme.json
+  changed_when: true
+
 # The agent signs a security profile's exact seccomp digest, so an image whose derived files are
 # others fails here, not at its first start.
 - name: Check that each security profile's seccomp file is the one the runtime names
