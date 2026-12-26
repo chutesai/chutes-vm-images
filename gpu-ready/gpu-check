@@ -2,7 +2,7 @@
 """gpu-check: every GPU does real work and gives the right answer, and data moves between them.
 
     gpu-check            all GPUs
-    gpu-check --count 8  also fails when another number of GPUs is there
+    gpu-check --count 8  also fails if the number of GPUs is different
 """
 import argparse
 import subprocess
@@ -17,7 +17,7 @@ def main() -> int:
     try:
         subprocess.run(["nvidia-smi", "-L"], check=True)
     except (OSError, subprocess.CalledProcessError):
-        print("nvidia-smi found no GPU here.")
+        print("nvidia-smi is missing or found no GPU.")
     import torch
 
     found = torch.cuda.device_count()

@@ -1,5 +1,5 @@
-# The gpu-ready container image: built and tried for every change to it on a branch of this repository, and published to
-# ghcr.io/chutesai/gpu-ready for a tag gpu-ready-<version>. Only the tag's job may write packages.
+# The gpu-ready container image: built and tried for every pull request from a branch of this repository that changes it, and
+# published to ghcr.io/chutesai/gpu-ready for a tag gpu-ready-<version>. Only the tag's job may write packages.
 # actions/checkout pinned by commit (v4.2.2).
 name: gpu-ready
 on:

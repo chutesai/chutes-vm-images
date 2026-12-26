@@ -10,7 +10,7 @@ run bash -ec 'for tool in git tmux htop nvtop rsync jq cmake ninja ffmpeg gcc g+
 # A process started by the image and a shell over SSH both have the two settings.
 run python -c 'import os; assert (os.environ["HF_HOME"], os.environ["VLLM_CONFIDENTIAL_COMPUTE"]) == ("/cache", "1")'
 run env -i bash -c '. /etc/bash.bashrc; test "$HF_HOME $VLLM_CONFIDENTIAL_COMPUTE" = "/cache 1"'
-# Without a GPU the check has to say so and fail.
+# Without a GPU, gpu-check has to fail.
 if run gpu-check --count 1; then
   echo "gpu-check passed without a GPU"
   exit 1

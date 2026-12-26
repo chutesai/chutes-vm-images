@@ -27,7 +27,7 @@ RUN set -eu; \
     apt-get clean; \
     rm -rf /var/lib/apt/lists/* /tmp/apt /etc/ssh/ssh_host_*
 
-# pip installs for this image's own Python, outside a virtual environment too.
+# pip may install into the image's own Python, without a virtual environment.
 COPY pip.conf /etc/pip.conf
 COPY requirements.txt /usr/local/share/gpu-ready/requirements.txt
 RUN pip install --no-cache-dir --require-hashes --no-deps --only-binary :all: --ignore-installed \
