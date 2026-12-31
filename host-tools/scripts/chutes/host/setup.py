@@ -42,7 +42,9 @@ from chutes.host.profiles import (
 SNP_FIRMWARE_PIN_NOT_DECLARED = "not-declared"
 
 # Fabric Manager must match the guest image's NVIDIA driver (a mismatch fails NVLink init with Xid
-# errors): keep in sync with nvidia_version in ansible/guest/playbooks/group_vars/all.yml.
+# errors). Only the B200 and B300 hosts install it, and no build-inputs lock class is one of them;
+# before such a host runs guests with nvidia_pkg_version (ansible/guest/playbooks/group_vars/all.yml),
+# this pin has to be that version, too.
 FM_DRIVER_BRANCH = "595"
 FM_PKG_VERSION = "595.71.05-0ubuntu0.26.04.1"
 NVLSM_PKG_VERSION = "2025.10.12-1"
@@ -57,7 +59,7 @@ NVLSM_CONFIG_PATH = "/usr/share/nvidia/nvswitch/nvlsm.conf"
 # fabricmanager.cfg's FM_SM_IPC_INTERFACE, ``unix:<path>`` in nvlsm.conf's grpc_mgr plug-in.
 FM_SM_IPC_SOCKET_PATH = FM_SOCKET_DIRECTORY + "/fm-sm-ipc.socket"
 FM_SOCKET_TMPFILES_PATH = "/etc/tmpfiles.d/chutes-fabricmanager.conf"
-NVIDIA_HOST_DRIVER_VERSION = "595.71.05-1ubuntu1"
+NVIDIA_HOST_DRIVER_VERSION = "595.112.13-1ubuntu1"
 NVIDIA_HOST_DRIVER_PACKAGES = (
     "nvidia-headless-open",
     "nvidia-headless-no-dkms-open",
@@ -67,6 +69,8 @@ NVIDIA_HOST_DRIVER_PACKAGES = (
     "nvidia-firmware",
     "nvidia-modprobe",
     "libnvidia-compute",
+    # libnvidia-compute needs it at the same version.
+    "libnvidia-decode",
     "libnvidia-cfg1",
     "libnvidia-gpucomp",
     "nvidia-persistenced",
@@ -913,9 +917,10 @@ def _configure_qcnl(conf_path: str = "/etc/sgx_default_qcnl.conf"):
     _write_system_file(conf_path, updated)
 
 
-def _configure_qgs_vsock(conf_path: str = "/etc/qgs.conf", *, restart: bool = True):
-    """Set QGS to listen on vsock port 4050 (the default Unix socket is unreachable from a VM).
+def _configure_qgs_socket(conf_path: str = "/etc/qgs.conf", *, restart: bool = True):
+    """Keep QGS on its Unix socket file (its default, mode 0660): QEMU asks there for the guests' quotes.
 
+    With a port it would listen on vsock, where every guest with a vsock device could reach it.
     ``restart=False`` (a locked image build) leaves qgsd stopped, so no PCCS database is created in
     the build VM.
     """
@@ -928,15 +933,13 @@ def _configure_qgs_vsock(conf_path: str = "/etc/qgs.conf", *, restart: bool = Tr
     with open(conf_path) as f:
         original = f.read()
 
-    updated = _re.sub(
-        r"^#?\s*port\s*=.*$", "port = 4050", original, flags=_re.MULTILINE
-    )
+    updated = _re.sub(r"^\s*(port\s*=.*)$", r"#\1", original, flags=_re.MULTILINE)
 
     if updated == original:
-        print(f"  {conf_path} already set to vsock port 4050")
+        print(f"  {conf_path} names no port: QGS uses its socket file")
         return
 
-    print(f"  Configuring {conf_path}: enabling vsock port 4050")
+    print(f"  Configuring {conf_path}: no vsock port, QGS uses its socket file")
     _write_system_file(conf_path, updated)
     if restart:
         _run(["sudo", "systemctl", "restart", "qgsd"])
@@ -1643,6 +1646,14 @@ def _locked_apt_install(
     if unrequested:
         # Naming a dependency's deb file marked it manual; restore apt's auto mark.
         _run(["apt-mark", "auto", *unrequested])
+    ours = [
+        entry["name"]
+        for entry in locked.debs
+        if entry["url"].startswith(build_inputs.BESIDE_LOCK)
+    ]
+    if ours:
+        # A later Ubuntu version sorts above ours and would replace it.
+        _run(["apt-mark", "hold", *ours])
 
 
 def _write_dkms_unsigned_dropin() -> None:
@@ -2054,8 +2065,9 @@ def setup_host(
     else:
         for repo in profile.repos:
             _add_repo(repo)
-        if profile.kernel_apt_source:
-            _add_kernel_apt_source(profile.kernel_apt_source)
+        for source in (profile.kernel_apt_source, profile.qemu_apt_source):
+            if source is not None:
+                _add_kernel_apt_source(source)
         if compute_type == "gpu":
             _configure_cuda_repository(profile)
 
@@ -2153,9 +2165,9 @@ def setup_host(
             fabric_tenancy=(gpu_profile or {}).get("policy", {}).get("fabric_tenancy"),
         )
 
-    # 6. QGS vsock mode
-    print("\nStep 6: Configuring QGS for vsock (port 4050)...")
-    _configure_qgs_vsock(restart=locked is None)
+    # 6. QGS socket file
+    print("\nStep 6: Configuring QGS for its socket file...")
+    _configure_qgs_socket(restart=locked is None)
 
     # 7. QCNL self-signed cert
     print("\nStep 7: Configuring QCNL to accept local PCCS self-signed cert...")
@@ -2469,8 +2481,9 @@ def setup_snp_host(
 
     # 2. apt update
     if locked is None:
-        if profile.kernel_apt_source is not None:
-            _add_kernel_apt_source(profile.kernel_apt_source)
+        for source in (profile.kernel_apt_source, profile.qemu_apt_source):
+            if source is not None:
+                _add_kernel_apt_source(source)
         if gpu:
             _configure_cuda_repository(profile)
     print("\nStep 2: Updating package index...")

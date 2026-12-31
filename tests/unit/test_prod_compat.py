@@ -16,6 +16,7 @@ import json
 import ssl
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 import httpx
 import pytest
@@ -97,8 +98,26 @@ def _purpose(identity):
     return f"vms_td_attest:{EXTERNAL_HOST}:{ATTESTATION_PORT}:{spki}"
 
 
+def _prod_bound_value(nonce, evidence):
+    """The first half of a quote's report data, as prod and the public verifiers compute it from VM
+    image 1.6.0 on: over the evidence texts of the answer, and its workload when it states one."""
+    parts = [bytes.fromhex(nonce)]
+    if "workload" in evidence:
+        workload = evidence["workload"]
+        assert list(workload) == ["image_digest", "chute_id", "config_id"]
+        parts.append(bytes.fromhex(workload["image_digest"].split(":")[1]))
+        parts += [
+            hashlib.sha256(workload[name].encode()).digest() for name in ("chute_id", "config_id")
+        ]
+    parts += [
+        hashlib.sha256(evidence[name].encode()).digest()
+        for name in ("gpu_evidence", "nvswitch_evidence")
+    ]
+    return hashlib.sha256(b"".join(parts)).hexdigest()
+
+
 def _prod_report_data(quote_b64):
-    """The nonce and the certificate hash of a TDX v4 quote's report data."""
+    """The bound value and the certificate hash of a TDX v4 quote's report data."""
     raw = base64.b64decode(quote_b64)
     assert int.from_bytes(raw[4:8], "little") == 0x81
     report_data = raw[48 + 520 : 48 + 584].hex().upper()
@@ -161,8 +180,7 @@ class _Hardware:
         self.active = 0
         self.max_active = 0
 
-    async def quote(self, nonce):
-        self.quote_calls.append(nonce)
+    async def _work(self):
         self.active += 1
         self.max_active = max(self.max_active, self.active)
         try:
@@ -171,13 +189,18 @@ class _Hardware:
             await asyncio.sleep(0)
         finally:
             self.active -= 1
+
+    async def quote(self, bound_value):
+        self.quote_calls.append(bound_value)
+        await self._work()
         spki = self.bind_spki or self.identity.spki_sha256
         quote = bytearray(build_synthetic_tdx_v4_quote())
-        quote[48 + 520 : 48 + 584] = bytes.fromhex(nonce) + bytes.fromhex(spki)
+        quote[48 + 520 : 48 + 584] = bytes.fromhex(bound_value) + bytes.fromhex(spki)
         return bytes(quote)
 
     async def evidence(self, nonce, gpus):
         self.evidence_calls.append((nonce, tuple(gpus)))
+        await self._work()
 
         def items(names):
             return json.dumps(
@@ -199,7 +222,15 @@ def identity():
 
 
 def _service(
-    identity, hardware, *, forward=None, gate=None, placement=True, address="127.0.0.1", switches=0
+    identity,
+    hardware,
+    *,
+    forward=None,
+    gate=None,
+    placement=True,
+    stated=False,
+    address="127.0.0.1",
+    switches=0,
 ):
     async def no_forward(address, endpoint, params):
         raise AssertionError("no forward expected")
@@ -232,6 +263,8 @@ def _service(
                 reserved_spki_sha256s=frozenset({LEAF_G_SPKI}),
             )
         )
+    if stated:
+        service.state_placement(_facts())
     return service
 
 
@@ -380,7 +413,7 @@ async def test_no_quote_is_requested_or_released_outside_the_compat_domain(ident
     service = _service(identity, hardware)
     with pytest.raises(CompatDomainError):
         await prod_compat.collect_attestation(service, "cd" * 32)
-    assert hardware.evidence_calls == []
+    assert len(hardware.quote_calls) == 1
     # A placement leaf named as the compat SPKI never gets as far as the provider.
     hardware = _Hardware(identity)
     service = _service(identity, hardware, placement=False)
@@ -392,7 +425,7 @@ async def test_no_quote_is_requested_or_released_outside_the_compat_domain(ident
     )
     with pytest.raises(CompatDomainError):
         await prod_compat.collect_attestation(service, "cd" * 32)
-    assert hardware.quote_calls == []
+    assert hardware.quote_calls == [] and hardware.evidence_calls == []
 
 
 def test_quote_report_data_reads_prods_offsets():
@@ -426,7 +459,7 @@ def test_only_a_64_hex_nonce_is_accepted():
 @pytest.mark.asyncio
 async def test_workload_attest_refuses_malformed_requests_before_any_collection(identity):
     hardware = _Hardware(identity)
-    service = _service(identity, hardware)
+    service = _service(identity, hardware, stated=True)
     app = prod_compat.build_workload_app(CLAIMS, service)
     async with TestClient(TestServer(app)) as client:
         for params in (
@@ -508,9 +541,9 @@ def test_device_info_is_the_sek8s_shape_in_request_order():
 
 
 @pytest.mark.asyncio
-async def test_workload_devices_and_attest_carry_only_assigned_gpus(identity):
+async def test_workload_devices_and_attest_carry_exactly_the_assigned_gpus(identity):
     hardware = _Hardware(identity)
-    service = _service(identity, hardware)
+    service = _service(identity, hardware, stated=True)
     app = prod_compat.build_workload_app(CLAIMS, service)
     async with TestClient(TestServer(app)) as client:
         response = await client.get("/server/devices", params={"gpu_ids": ",".join(GPUS)})
@@ -519,12 +552,12 @@ async def test_workload_devices_and_attest_carry_only_assigned_gpus(identity):
         assert [item["uuid"] for item in devices] == [
             prod_compat.sanitized_gpu_id(gpu) for gpu in GPUS
         ]
-        response = await client.get(
-            "/server/attest", params={"nonce": "ab" * 32, "gpu_ids": GPUS[1]}
-        )
-        assert response.status == 200
-        assert len(json.loads((await response.json())["nvtrust_evidence"])) == 1
-    assert hardware.evidence_calls == [("ab" * 32, (GPUS[1],))]
+        # A quote for the container covers all of its GPUs, also when it names one.
+        for params in ({}, {"gpu_ids": GPUS[1]}, {"gpu_ids": ",".join(reversed(GPUS))}):
+            response = await client.get("/server/attest", params={"nonce": "ab" * 32, **params})
+            assert response.status == 200
+            assert len(json.loads((await response.json())["gpu_evidence"])) == len(GPUS)
+    assert hardware.evidence_calls == [("ab" * 32, GPUS)] * 3
 
 
 # --- validator signatures --------------------------------------------------------------------
@@ -693,17 +726,19 @@ async def test_server_attest_is_what_prod_registration_verifies(identity, tmp_pa
         await runner.cleanup()
     assert status == 200
     data = json.loads(body)
-    assert set(data) == {"quote", "nvtrust_evidence", "nvswitch_evidence", "miner_ss58"}
+    # Prod isn't the container, so the answer states no workload.
+    assert list(data) == ["quote", "gpu_evidence", "nvswitch_evidence", "miner_ss58"]
     # A host class without NVSwitches: an empty list, whose length prod compares with the class's 0.
     assert data["nvswitch_evidence"] == "[]"
     # The miner this TD serves (its signed boot claims): prod registers it only under that hotkey.
     assert data["miner_ss58"] == _grant().prod_miner_ss58
-    quote_nonce, cert_hash = _prod_report_data(data.get("quote") or data.get("tdx_quote"))
-    # The quote binds the nonce and the certificate the answer came over, which prod pins.
-    assert quote_nonce == nonce
+    bound_value, cert_hash = _prod_report_data(data["quote"])
+    # The quote binds the nonce with the evidence, and the certificate the answer came over, which
+    # prod pins.
+    assert bound_value == _prod_bound_value(nonce, data)
     assert cert_hash == _spki_of(cert) == identity.spki_sha256
     assert cert_hash != VMS_SPKI
-    gpu_evidence = json.loads(data["nvtrust_evidence"])
+    gpu_evidence = json.loads(data["gpu_evidence"])
     assert isinstance(gpu_evidence, list) and len(gpu_evidence) == len(GPUS)
     assert hardware.evidence_calls == [(nonce, GPUS)]
     # X-Signature: RSA-PKCS1v15-SHA256 over the exact body with the attested key.
@@ -723,12 +758,245 @@ def test_the_external_surface_states_only_a_valid_granted_miner(identity):
 
 
 @pytest.mark.asyncio
-async def test_the_workload_surface_states_no_miner(identity):
-    """The container's /server/attest stays the sek8s answer: nothing but quote and evidence."""
+async def test_the_workload_surface_answers_as_sek8s_does(identity):
+    """The container's /server/attest is the sek8s answer: quote, evidence and the workload."""
+    service = _service(identity, _Hardware(identity), stated=True)
+    app = prod_compat.build_workload_app(CLAIMS, service)
+    async with TestClient(TestServer(app)) as client:
+        response = await client.get("/server/attest", params={"nonce": "AB" * 32})
+        document = await response.json()
+    assert list(document) == ["quote", "gpu_evidence", "nvswitch_evidence", "workload"]
+    assert document["workload"] == {
+        "image_digest": IMAGE_DIGEST,
+        "chute_id": CHUTE_ID,
+        "config_id": DEPLOYMENT_ID,
+    }
+    bound_value, cert_hash = _prod_report_data(document["quote"])
+    assert bound_value == _prod_bound_value("ab" * 32, document)
+    assert cert_hash == identity.spki_sha256
+
+
+# --- the bound value: sek8s' own, byte for byte -------------------------------------------------
+
+BIND_WORKLOAD = {
+    "image_digest": "sha256:" + "ab" * 32,
+    "chute_id": "0f9e8d7c-6b5a-4938-8271-605f4e3d2c1b",
+    "config_id": "6f1e2d3c-4b5a-4968-8776-655443322110",
+}
+BIND_GPU = '[{"certificate": "Zw==", "evidence": "Z3B1"}]'
+BIND_SWITCH = '[{"certificate": "cw==", "evidence": "c3dpdGNo"}]'
+
+
+# Values of sek8s' bind_nonce (sek8s 9cc25b07, src/sek8s/sek8s/workload/digest.py) for these inputs.
+@pytest.mark.parametrize(
+    "nonce, workload, gpu, switch, value",
+    [
+        ("11" * 32, BIND_WORKLOAD, BIND_GPU, BIND_SWITCH,
+         "d37a59acc2e63725d91e7adec424ac0886bf5a1790469fe4a08bd8cb01e96ee9"),
+        ("11" * 32, BIND_WORKLOAD, BIND_GPU, "[]",
+         "253008ea1bde9b141ecab6d832bbb451c1cc070fb306cbc55afa83215f1838fc"),
+        ("11" * 32, None, BIND_GPU, BIND_SWITCH,
+         "95a2de28ac5e84df2039275a6383e87e08a9d8c7a0485fb38006261bd53ef72d"),
+        ("11" * 32, None, BIND_GPU, "[]",
+         "f497e4a5d140dca34682bf3ba364cdee18bbc6a030dba604e542ad5d9f64753a"),
+        ("AB" * 32, BIND_WORKLOAD, BIND_GPU, BIND_SWITCH,
+         "c226aaa3570f7feb69f7098e87c7446110c5f30c1a25f2ca5a278ee662f0eb3c"),
+        ("AB" * 32, None, "[]", "[]",
+         "24fc8647471ed0f2caadc0c94373efb2ea88ee77fb330fe91a60e9410d5bf98f"),
+    ],
+)
+def test_the_bound_value_is_sek8s_own(nonce, workload, gpu, switch, value):
+    assert prod_compat.bind_nonce(nonce, workload, gpu, switch) == value
+    evidence = {"gpu_evidence": gpu, "nvswitch_evidence": switch}
+    if workload is not None:
+        evidence["workload"] = workload
+    assert _prod_bound_value(nonce, evidence) == value
+
+
+def _made_evidence(count: int, evidence_bytes: int, arch: str | None = None) -> str:
+    """NVIDIA evidence as the collector gives it (the item list as JSON), of made-up bytes."""
+
+    def made(name: str, length: int) -> str:
+        blocks = (hashlib.sha256(f"{name} {n}".encode()).digest() for n in range(length // 32 + 1))
+        return base64.b64encode(b"".join(blocks)[:length]).decode()
+
+    return json.dumps(
+        [
+            {
+                "certificate": made(f"certificate {arch} {index}", 4827),
+                "evidence": made(f"evidence {arch} {index}", evidence_bytes),
+                **({"arch": arch} if arch else {}),
+            }
+            for index in range(count)
+        ]
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "gpus, switches, value",
+    [
+        # Eight H200 with their four switches, and one RTX PRO 6000 without any.
+        (
+            _made_evidence(8, 4276, "HOPPER"),
+            _made_evidence(4, 2170),
+            "0c668aa468354725ab5d04af67b11fdc8d06e8934391f6cbebd732d022abc425",
+        ),
+        (
+            _made_evidence(1, 4138, "BLACKWELL"),
+            "[]",
+            "bfac7f7f644435908ae9973e91f87c2793cd102b57eb112357f604539728681a",
+        ),
+    ],
+)
+async def test_a_whole_answer_binds_what_sek8s_would(identity, gpus, switches, value):
+    """Made-up evidence of the real size and form; the values are what sek8s' bind_nonce gives for it."""
+    hardware = _Hardware(identity)
+    count = len(json.loads(gpus))
+
+    async def evidence(nonce, asked):
+        assert (nonce, len(asked)) == ("5a" * 32, count)
+        return gpus, switches
+
+    service = _service(identity, hardware, placement=False)
+    service.settings = dataclasses.replace(
+        service.settings,
+        assigned_gpu_uuids=tuple(f"GPU-0a1b2c3d-0000-4000-8000-{i:012d}" for i in range(count)),
+        nvswitch_count=len(json.loads(switches)),
+    )
+    service.backends = dataclasses.replace(service.backends, evidence=evidence)
+    service.bind_placement(
+        Placement(deployment_id=BIND_WORKLOAD["config_id"], container_address="127.0.0.1")
+    )
+    service.state_placement(
+        _facts(
+            deployment_id=BIND_WORKLOAD["config_id"],
+            chute_id=BIND_WORKLOAD["chute_id"],
+            image_digest=BIND_WORKLOAD["image_digest"],
+        )
+    )
+    document = await prod_compat.collect_attestation(service, "5a" * 32, for_container=True)
+    assert hardware.quote_calls == [value]
+    assert list(document) == ["quote", "gpu_evidence", "nvswitch_evidence", "workload"]
+    assert (document["gpu_evidence"], document["nvswitch_evidence"]) == (gpus, switches)
+    assert document["workload"] == BIND_WORKLOAD
+
+
+def test_the_bound_value_changes_with_every_input_and_needs_well_formed_ones():
+    base = prod_compat.bind_nonce("11" * 32, BIND_WORKLOAD, BIND_GPU, BIND_SWITCH)
+    changed = [
+        prod_compat.bind_nonce("22" * 32, BIND_WORKLOAD, BIND_GPU, BIND_SWITCH),
+        prod_compat.bind_nonce("11" * 32, None, BIND_GPU, BIND_SWITCH),
+        prod_compat.bind_nonce("11" * 32, BIND_WORKLOAD, BIND_GPU + " ", BIND_SWITCH),
+        prod_compat.bind_nonce("11" * 32, BIND_WORKLOAD, BIND_GPU, "[]"),
+        *(
+            prod_compat.bind_nonce(
+                "11" * 32, {**BIND_WORKLOAD, name: value}, BIND_GPU, BIND_SWITCH
+            )
+            for name, value in (
+                ("image_digest", "sha256:" + "cd" * 32),
+                ("chute_id", BIND_WORKLOAD["config_id"]),
+                ("config_id", BIND_WORKLOAD["chute_id"]),
+            )
+        ),
+    ]
+    assert len({base, *changed}) == len(changed) + 1
+    with pytest.raises(CompatRequestError):
+        prod_compat.bind_nonce("11" * 31, BIND_WORKLOAD, BIND_GPU, BIND_SWITCH)
+    for digest in ("", "ab" * 32, "sha256:abc", "md5:" + "ab" * 32, "sha256:" + "AB" * 32, None):
+        with pytest.raises(prod_compat.ProdCompatError):
+            prod_compat.bind_nonce(
+                "11" * 32, {**BIND_WORKLOAD, "image_digest": digest}, BIND_GPU, BIND_SWITCH
+            )
+    for value in ("ab" * 31, "AB" * 32, "", None):
+        with pytest.raises(CompatDomainError):
+            prod_compat.compat_report_data(value, VMS_SPKI)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("for_container", [True, False])
+async def test_no_caller_chooses_the_bytes_a_quote_carries(identity, for_container):
+    """Whatever 32 bytes are asked for, the quote is over their hash with the evidence, and the
+    evidence is collected for them first."""
+    order = []
+
+    class Hardware(_Hardware):
+        async def quote(self, bound_value):
+            order.append("quote")
+            return await super().quote(bound_value)
+
+        async def evidence(self, nonce, gpus):
+            order.append("evidence")
+            return await super().evidence(nonce, gpus)
+
+    hardware = Hardware(identity)
+    service = _service(identity, hardware, stated=True)
+    for nonce in ("00" * 32, VMS_SPKI, identity.spki_sha256):
+        document = await prod_compat.collect_attestation(service, nonce, for_container=for_container)
+        assert ("workload" in document) is for_container
+        assert hardware.evidence_calls[-1] == (nonce, GPUS)
+        assert hardware.quote_calls[-1] == _prod_bound_value(nonce, document) != nonce
+    assert order == ["evidence", "quote"] * 3
+
+
+@pytest.mark.asyncio
+async def test_the_container_gets_no_evidence_without_its_stated_workload(identity):
     hardware = _Hardware(identity)
     service = _service(identity, hardware)
-    document = await prod_compat.collect_attestation(service, "ab" * 32)
-    assert set(document) == {"quote", "nvtrust_evidence", "nvswitch_evidence"}
+    app = prod_compat.build_workload_app(CLAIMS, service)
+    async with TestClient(TestServer(app)) as client:
+        response = await client.get("/server/attest", params={"nonce": "ab" * 32})
+        assert response.status == 409
+        assert await response.json() == {"detail": "placement_not_ready"}
+    assert hardware.quote_calls == [] and hardware.evidence_calls == []
+
+    # Nor when its placement ends, or another begins, while the evidence is collected.
+    for after in (lambda: None, lambda: _bind_again(service)):
+        service = _service(identity, hardware, stated=True)
+
+        async def evidence(nonce, gpus):
+            service.unbind_placement()
+            after()
+            return await hardware.evidence(nonce, gpus)
+
+        service.backends = dataclasses.replace(service.backends, evidence=evidence)
+        with pytest.raises(prod_compat.PlacementNotReady):
+            await prod_compat.collect_attestation(service, "ab" * 32, for_container=True)
+    assert hardware.quote_calls == []
+
+    # Nor when that happens while the quote is made.
+    for after in (lambda: None, lambda: _bind_again(service)):
+        service = _service(identity, hardware, stated=True)
+
+        async def quote(bound_value):
+            made = await hardware.quote(bound_value)
+            service.unbind_placement()
+            after()
+            return made
+
+        service.backends = dataclasses.replace(service.backends, quote=quote)
+        with pytest.raises(prod_compat.PlacementNotReady):
+            await prod_compat.collect_attestation(service, "ab" * 32, for_container=True)
+    assert len(hardware.quote_calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_an_ended_placement_leaves_no_answer_behind(identity):
+    service = _service(identity, _Hardware(identity), stated=True)
+    asked = time.monotonic()
+    document = await prod_compat.collect_attestation(service, "ab" * 32, for_container=True)
+    service.remember_collected(document)
+    assert service.collected_since(document, asked)
+    service.unbind_placement()
+    _bind_again(service)
+    assert not service.collected_since(document, asked)
+
+
+def _bind_again(service):
+    service.bind_placement(
+        Placement(deployment_id=DEPLOYMENT_ID, container_address="127.0.0.1")
+    )
+    service.state_placement(_facts())
 
 
 @pytest.mark.asyncio
@@ -744,7 +1012,7 @@ async def test_a_protected_pcie_td_answers_with_every_switch(identity, gpu_ids):
     switches = json.loads(document["nvswitch_evidence"])
     assert len(switches) == 4 and {item["evidence"] for item in switches} == {nonce}
     assert len({item["certificate"] for item in switches}) == 4
-    assert len(json.loads(document["nvtrust_evidence"])) == len(gpu_ids or GPUS)
+    assert len(json.loads(document["gpu_evidence"])) == len(gpu_ids or GPUS)
 
 
 @pytest.mark.asyncio
@@ -833,7 +1101,7 @@ async def test_chute_verify_and_evidence_are_what_prod_parses(identity, tmp_path
         body = json.dumps(answer if verify else {**answer, **params}).encode()
         return ForwardedResponse(status=200, content_type="application/json", body=body)
 
-    service = _service(identity, hardware, forward=sdk_container)
+    service = _service(identity, hardware, forward=sdk_container, stated=True)
     workload_app = prod_compat.build_workload_app(CLAIMS, service)
     runner, base = await _external_site(service, tmp_path)
     try:
@@ -862,10 +1130,14 @@ async def test_chute_verify_and_evidence_are_what_prod_parses(identity, tmp_path
         status, headers, body, cert = results[endpoint]
         assert status == 200
         data = json.loads(body)
-        quote_nonce, cert_hash = _prod_report_data(data["evidence"]["quote"])
-        gpu_evidence = json.loads(data["evidence"]["nvtrust_evidence"])
-        # sha256(nonce + e2e_pubkey + claim_sha256), the last only at a claim.
-        assert quote_nonce == hashlib.sha256(bound.encode()).hexdigest()
+        bound_value, cert_hash = _prod_report_data(data["evidence"]["quote"])
+        gpu_evidence = json.loads(data["evidence"]["gpu_evidence"])
+        # sha256(nonce + e2e_pubkey + claim_sha256), the last only at a claim, with the workload and
+        # the evidence; the GPUs are challenged with it alone.
+        challenge = hashlib.sha256(bound.encode()).hexdigest()
+        assert bound_value == _prod_bound_value(challenge, data["evidence"])
+        assert {item["evidence"] for item in gpu_evidence} == {challenge}
+        assert data["evidence"]["workload"]["config_id"] == DEPLOYMENT_ID
         assert cert_hash == _spki_of(cert) == identity.spki_sha256
         assert len(gpu_evidence) == len(GPUS)
         cert.public_key().verify(
@@ -911,6 +1183,15 @@ async def test_only_evidence_collected_for_the_call_is_signed_whatever_the_chute
             async def changed():
                 return {"evidence": {**await collect(), "quote": earlier["quote"][:-4] + "AAAA"}}
 
+            async def other_workload():
+                fresh = await collect()
+                stated = {**fresh["workload"], "chute_id": "another-chute"}
+                return {"evidence": {**fresh, "workload": stated}}
+
+            async def no_workload():
+                fresh = await collect()
+                return {"evidence": {k: v for k, v in fresh.items() if k != "workload"}}
+
             refused = {
                 "a placement statement": lambda: _done(200, statement),
                 "a statement as the evidence": lambda: _done(200, {"evidence": statement}),
@@ -924,10 +1205,12 @@ async def test_only_evidence_collected_for_the_call_is_signed_whatever_the_chute
                 assert (status, json.loads(body)) == (502, {"detail": "chute evidence service unavailable"}), name
                 assert "x-signature" not in headers, name
 
-            async def answer():
-                return 200, await changed()
+            for altered in (changed, other_workload, no_workload):
 
-            assert (await call())[0] == 502
+                async def answer(altered=altered):
+                    return 200, await altered()
+
+                assert (await call())[0] == 502, altered.__name__
 
             # Its own fresh evidence, with everything around it left out.
             async def answer():
@@ -941,7 +1224,7 @@ async def test_only_evidence_collected_for_the_call_is_signed_whatever_the_chute
     document = json.loads(body)
     assert set(document) == ({"evidence", "nonce"} if endpoint == "evidence" else {"evidence"})
     assert document.get("nonce", asked) == asked
-    assert set(document["evidence"]) == {"quote", "nvtrust_evidence", "nvswitch_evidence"}
+    assert set(document["evidence"]) == {"quote", "gpu_evidence", "nvswitch_evidence", "workload"}
     assert {"x-chutes-hotkey", "x-chutes-nonce", "x-chutes-signature"}.isdisjoint(headers)
     cert.public_key().verify(
         base64.b64decode(headers["x-signature"]), body, padding.PKCS1v15(), hashes.SHA256()
@@ -974,9 +1257,9 @@ async def test_a_malformed_evidence_nonce_is_refused_before_the_chute_is_asked(i
 async def test_one_collection_at_a_time_and_a_bounded_queue(identity):
     hold = asyncio.Event()
     hardware = _Hardware(identity, hold=hold)
-    service = _service(identity, hardware, gate=EvidenceGate(queue_timeout=0.2))
+    service = _service(identity, hardware, gate=EvidenceGate(queue_timeout=0.2), stated=True)
     first = asyncio.create_task(prod_compat.collect_attestation(service, "ab" * 32))
-    while not hardware.quote_calls:
+    while not hardware.evidence_calls:
         await asyncio.sleep(0)
     with pytest.raises(EvidenceBusy):
         await prod_compat.collect_attestation(service, "cd" * 32)
@@ -987,7 +1270,7 @@ async def test_one_collection_at_a_time_and_a_bounded_queue(identity):
         assert response.headers["Retry-After"] == "5"
     hold.set()
     await first
-    assert hardware.quote_calls == ["ab" * 32]
+    assert hardware.evidence_calls == [("ab" * 32, GPUS)] and len(hardware.quote_calls) == 1
 
     # Queued requests within the timeout all complete, never two collections at once.
     hardware = _Hardware(identity)
@@ -1021,13 +1304,15 @@ async def test_nothing_secret_is_logged(identity, tmp_path):
         logger.remove(sink)
     text = "\n".join(lines)
     assert "prod-compat GET /server/attest" in text
+    (bound_value,) = hardware.quote_calls
     for secret in (
         nonce,
+        bound_value,
         headers["X-Chutes-Signature"],
         identity.key_pem.decode().splitlines()[1],
     ):
         assert secret not in text
-    assert hardware.quote_calls == [nonce]
+    assert hardware.evidence_calls == [(nonce, GPUS)]
 
 
 def test_settings_refuse_malformed_inputs(identity):

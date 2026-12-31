@@ -48,8 +48,8 @@ firmware/OVMF.inteltdx.fd, firmware/OVMF.amdsev.fd, firmware/OVMF.amdsev.1g.fd
     - the LZMA SDK decompressor (MdeModulePkg/Library/LzmaCustomDecompressLib): public domain.
 
 guest-tools/kernel/patches/
-    Changes to the Linux kernel as Ubuntu packages it (linux 7.0.0-30.30, linux-hwe-7.0
-    7.0.0-28.28~24.04.1), from chutes-guest-boot.
+    Changes to the Linux kernel as Ubuntu packages it (linux 7.0.0-56.56, linux 7.0.0-30.30,
+    linux-hwe-7.0 7.0.0-28.28~24.04.1), from chutes-guest-boot.
     GPL-2.0-only, the Linux kernel's licence: LICENSES/GPL-2.0-only.txt.
 
 guest-tools/tdx-measure/

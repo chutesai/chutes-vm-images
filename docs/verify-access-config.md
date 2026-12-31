@@ -40,7 +40,7 @@ The measured paths include:
 | `/etc/nginx/conf.d/` | The measured nginx attestation front of managed CPU images (owner images have none) |
 | `/usr/local/bin/verify-access-config`, `/usr/local/bin/tdx-ccel` | The access-verification tools |
 | `/usr/local/bin/tdx-rtmr-extend`, `/usr/local/sbin/rtmr3-extend-runtime`, the RTMR3 unit and drop-ins | The measurement implementation and its service ordering |
-| the boot-hardening gate, its unit and drop-ins, `/etc/modprobe.d/chutes-no-vsock.conf` | Fail-closed boot hardening |
+| the boot-hardening gate, its unit and drop-ins, `/etc/modprobe.d/chutes-no-vsock.conf`, `/etc/modprobe.d/chutes-no-sctp-smc.conf`, `/etc/modprobe.d/chutes-no-vmgenid.conf` | Fail-closed boot hardening |
 
 The image's `/etc/tdx-measure.conf` (in the repository:
 `ansible/guest/roles/rtmr3-measure/files/tdx-measure-cpu.conf`) is the authoritative list.

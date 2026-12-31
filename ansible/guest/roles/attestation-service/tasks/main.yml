@@ -3,12 +3,6 @@
   ansible.builtin.include_tasks: common-setup.yml
   tags: attestation-service-common
 
-- name: Install TDX quote generator
-  ansible.builtin.include_tasks: install-tdx-quote-generator.yml
-  tags: tdx-quote-generator
-  # Only a TDX GPU image installs the vsock-QGS generator; every other image quotes through configfs-tsm.
-  when: not (cpu_only | default(false)) and ((tee_type | default('tdx')) == 'tdx')
-
 - name: Install attestation-init service
   ansible.builtin.include_tasks: install-attestation-init-service.yml
   tags: attestation-service

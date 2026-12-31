@@ -5,7 +5,7 @@ no_cache: "{{ lookup('env', 'NO_CACHE') | default('false', true) | lower }}"
 # otherwise an absolute directory outside this checkout. A cached .deb reaches apt only after
 # apt-archive-cache.py matched it to the signed index.
 build_apt_cache_dir: "{{ lookup('env', 'CHUTES_BUILD_APT_CACHE_DIR') }}"
-# In all.yml so both the controller and the build guest see it. A GPU build runs with vm_version 1.14.0
+# In all.yml so both the controller and the build guest see it. A GPU build runs with vm_version 1.15.0
 # (gpu-artifact-workflow.py passes it).
 vm_version: "{{ lookup('file', playbook_dir + '/../VERSION') | trim }}"
 
@@ -62,13 +62,36 @@ system_packages:
 # Every guest class is Ubuntu 26.04 (vars/cpu-release.yml repeats these for the CPU plays).
 ubuntu_major: "26"
 ubuntu_minor: "04"
-# The exact native guest kernel every class installs and exports. At least 6.16: RTMR3 needs the
+# The exact native guest kernel every class but the sandbox one installs and exports. At least 6.16: RTMR3 needs the
 # tsm-mr sysfs interface.
-guest_native_kernel_version: "7.0.0-30.30"
-guest_native_kernel_release: "7.0.0-30-generic"
+guest_native_kernel_version: "7.0.0-56.56"
+guest_native_kernel_release: "7.0.0-56-generic"
+# Ubuntu's signed kernel as packaged, newer than the apt snapshot, so its packages are pinned one by one; the
+# common role installs them for every class whose guest_native_kernel_version is this version. The digests are
+# those of the package index that the package_base_url snapshot's signed InRelease names; vmlinuz_sha256 is the
+# /boot/vmlinuz-<release> of linux-image. An owner image boots that file, and a Chutes validator starts
+# customers' images with the kernels it lists by that digest: change the kernel here once it lists the new one.
+native_kernel_packages:
+  version: "7.0.0-56.56"
+  release: "7.0.0-56-generic"
+  vmlinuz_sha256: "63bd303c089e039b6719fc9f675a633cd3e1cace2a1a405907291f626046012d"
+  package_base_url: "https://snapshot.ubuntu.com/ubuntu/20261224T000000Z/pool/main/l"
+  packages:
+    - path: linux/linux-modules-7.0.0-56-generic_7.0.0-56.56_amd64.deb
+      sha256: "2434e3476eb8f77d37905fd3faddf87026507e4a66aa3e04d12ddccf2e3d34ae"
+    - path: linux-main-signed/linux-main-modules-zfs-7.0.0-56-generic_7.0.0-56.56_amd64.deb
+      sha256: "b05bba6634f6ebbc9cb3f10a16fdfb40fcd7507379a12bc545befdc1cfef3128"
+    - path: linux-main-signed/linux-main-modules-v4l2loopback-7.0.0-56-generic_7.0.0-56.56_amd64.deb
+      sha256: "1a1cd125b40a128e2a7ed3ae655400406f5f901a039be188850cf8f6040ab1c1"
+    - path: linux-signed/linux-image-7.0.0-56-generic_7.0.0-56.56_amd64.deb
+      sha256: "8151b2f53785fdd46b228b1765ab64bc4ba43e6f5b700e83357f5844a3bbfdba"
+    - path: linux/linux-headers-7.0.0-56_7.0.0-56.56_all.deb
+      sha256: "8f1c8403525f9c9dfb3de3b2df3c3e7ff457280235b900f5c677a5a231881c5b"
+    - path: linux/linux-headers-7.0.0-56-generic_7.0.0-56.56_amd64.deb
+      sha256: "5838a4261e0cd28c4ad307dc16dd376fd3e1ab1c2975d292c0908ee448e45893"
 # The kernel build lock of this line; a managed bare-metal build installs its reproduced bzImage
 # (gpu-artifact-workflow.py build --kernel-bzimage for a GPU build) and refuses without it.
-guest_kernel_lock_path: "{{ playbook_dir }}/../../../guest-tools/build-inputs/kernel-7.0.0-30.30.json"
+guest_kernel_lock_path: "{{ playbook_dir }}/../../../guest-tools/build-inputs/kernel-7.0.0-56.56.json"
 guest_kernel_bzimage_src: ""
 # The gpu role installs cuda-toolkit-<cuda_version>.
 cuda_version: "13-2"

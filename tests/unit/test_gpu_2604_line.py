@@ -16,6 +16,7 @@ import argparse
 import importlib.util
 import json
 import re
+import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -29,13 +30,12 @@ ROOT = Path(__file__).resolve().parents[2]
 CPU_LOCK_NAME = f"cpu-{(ROOT / 'ansible/guest/VERSION').read_text().strip()}.json"
 GUEST = ROOT / "ansible/guest"
 BUILD_INPUTS = ROOT / "guest-tools/build-inputs"
-GPU_LOCK = BUILD_INPUTS / "gpu-1.14.0.json"
-SNP_LOCK = BUILD_INPUTS / "gpu-snp-1.14.0.json"
+GPU_LOCK = BUILD_INPUTS / "gpu-1.15.0.json"
+SNP_LOCK = BUILD_INPUTS / "gpu-snp-1.15.0.json"
 CPU_LOCK = BUILD_INPUTS / CPU_LOCK_NAME
 NVIDIA_2604 = (
     "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64"
 )
-INTEL_POOL = "https://download.01.org/intel-sgx/sgx_repo/ubuntu/pool/main"
 CPYTHON_313_SHA256 = "8a689a077337bea6d1c4bc0b7df1d52fcaa28f5f67e50df8bf417c1e3f9d8874"
 CPYTHON_312 = {
     "name": "cpython-3.12-archive",
@@ -135,8 +135,13 @@ def test_the_gpu_locks_are_canonical_and_name_the_26_04_line(path):
     )
     entries = _lock(path)
     cpu = _lock(CPU_LOCK)
+    shared = yaml.safe_load((GUEST / "playbooks/group_vars/all.yml").read_text())
+    kernel = Path(shared["guest_kernel_lock_path"]).name
+    assert kernel == f"kernel-{shared['guest_native_kernel_version']}.json"
+    assert entries["guest-kernel-build-lock"]["url"] == (
+        f"source-built:guest-tools/build-inputs/{kernel}"
+    )
     # The CPU line's locked inputs, entry for entry.
-    assert entries["guest-kernel-build-lock"] == cpu["guest-kernel-build-lock"]
     assert entries["cpython-3.13-archive"] == cpu["cpython-3.13-archive"]
     assert entries["cpython-3.13-archive"]["sha256"] == CPYTHON_313_SHA256
     assert entries["cpython-3.12-archive"] == CPYTHON_312
@@ -167,23 +172,12 @@ def test_the_gpu_locks_are_canonical_and_name_the_26_04_line(path):
     assert all(item["url"].startswith(f"{NVIDIA_2604}/") for item in nvidia)
 
 
-def test_the_tdx_lock_alone_carries_intels_resolute_pair():
-    tdx, snp = _lock(GPU_LOCK), _lock(SNP_LOCK)
-    assert tdx["intel-tdx-attest"]["url"] == (
-        f"{INTEL_POOL}/libs/libtdx-attest/libtdx-attest_1.26.100.1-resolute1_amd64.deb"
-    )
-    assert tdx["intel-tdx-attest-dev"]["url"] == (
-        f"{INTEL_POOL}/devel/libtdx-attest-dev/libtdx-attest-dev_1.26.100.1-resolute1_amd64.deb"
-    )
-    assert "intel-tdx-attest" not in snp and "intel-tdx-attest-dev" not in snp
-    assert set(tdx) - set(snp) == {"intel-tdx-attest", "intel-tdx-attest-dev"}
-    role = (
-        GUEST / "roles/attestation-service/tasks/install-tdx-quote-generator.yml"
-    ).read_text()
-    for name in ("intel-tdx-attest", "intel-tdx-attest-dev"):
-        assert f'url: "{tdx[name]["url"]}"' in role
-        assert f'checksum: "sha256:{tdx[name]["sha256"]}"' in role
-    assert "noble" not in role
+def test_the_two_locks_name_the_same_inputs():
+    """Neither image installs a quote library: both quote through configfs-tsm."""
+    assert _lock(GPU_LOCK) == _lock(SNP_LOCK)
+    assert not [name for name in _lock(GPU_LOCK) if "attest" in name]
+    tasks = (GUEST / "roles/attestation-service/tasks/main.yml").read_text()
+    assert "quote-generator" not in tasks
 
 
 # --- the gpu role against the live lock -------------------------------------------------------------
@@ -207,6 +201,8 @@ def test_every_nvidia_closure_deb_the_role_installs_is_the_live_locks_entry():
         locked = entries[f"nvidia-driver-{item['name']}"]
         assert locked["url"] == f"{NVIDIA_2604}/{item['filename']}"
         assert locked["sha256"] == item["sha256"]
+        # The repository has 32-bit packages too, under the same names and versions.
+        assert item["filename"].endswith(("_amd64.deb", "_all.deb"))
     names = {item["name"] for item in closure}
     assert {"dkms", "libxnvctrl0"} <= names
     # The download URLs name NVIDIA's repository root through
@@ -294,14 +290,14 @@ def test_dkms_and_libxnvctrl0_are_pinned_verified_and_never_installed_unversione
     }
     assert filenames["dkms"] == "dkms_3.4.3-1ubuntu1_all.deb"
     assert filenames["libxnvctrl0"] == "libxnvctrl0_595.112.13-1ubuntu1_amd64.deb"
-    # The prerequisite task installs only the kernel headers from the snapshot; no task of the role
-    # names dkms or libxnvctrl0 in an apt package list.
+    # The prerequisite task names only the class kernel's headers; no task of the role names dkms or
+    # libxnvctrl0 in an apt package list.
     prerequisites = _task(
         "roles/gpu/tasks/device-setup.yml",
         "Install DKMS prerequisites (kernel headers for module compilation)",
     )
     assert prerequisites["ansible.builtin.apt"]["name"] == [
-        "linux-headers-{{ ansible_kernel }}"
+        "linux-headers-{{ guest_native_kernel_release }}"
     ]
     for task in _flatten(
         yaml.safe_load((GUEST / "roles/gpu/tasks/device-setup.yml").read_text())
@@ -325,6 +321,84 @@ def test_dkms_and_libxnvctrl0_are_pinned_verified_and_never_installed_unversione
         task.get("loop") == "{{ gpu_required_driver_support_packages }}"
         for task in verify
     )
+
+
+@pytest.mark.parametrize(
+    ("installed", "removed", "ok"),
+    [
+        # The base image's kernel beside the class's, with the metapackages that name its headers.
+        (
+            "7.0.0-30 7.0.0-30-generic 7.0.0-56 7.0.0-56-generic generic virtual",
+            "7.0.0-30 7.0.0-30-generic",
+            True,
+        ),
+        ("7.0.0-56 7.0.0-56-generic", "", True),
+        # apt would take something else along.
+        ("7.0.0-30 7.0.0-56 7.0.0-56-generic", "7.0.0-30", False),
+    ],
+)
+def test_the_driver_is_built_for_the_class_kernel_alone(
+    tmp_path, installed, removed, ok
+):
+    """DKMS builds for every kernel that has headers, and the build guest runs the base image's."""
+    task = _task(
+        "roles/gpu/tasks/device-setup.yml",
+        "Purge the headers of every kernel but the class's",
+    )
+    script = task["ansible.builtin.shell"].replace(
+        "{{ guest_native_kernel_release | quote }}", "7.0.0-56-generic"
+    )
+    assert "{{" not in script
+    listing = "".join(
+        f"installed linux-headers-{name}\n" for name in installed.split()
+    )
+    extra = "" if ok else "Purg docker.io [1]\n"
+    (tmp_path / "dpkg-query").write_text(f"#!/bin/sh\nprintf '%s' '{listing}'\n")
+    (tmp_path / "apt-get").write_text(
+        "#!/bin/sh\n"
+        f'echo "$*" >> {tmp_path}/apt.log\n'
+        'if [ "$1" = -s ]; then shift 2; for p in "$@"; do echo "Purg $p [1]"; done\n'
+        f"printf '%s' 'Purg linux-virtual [1]\n{extra}'; fi\n"
+    )
+    for name in ("dpkg-query", "apt-get"):
+        (tmp_path / name).chmod(0o755)
+    result = subprocess.run(
+        ["/bin/bash", "-c", script],
+        env={"PATH": f"{tmp_path}:/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+    )
+    assert (result.returncode == 0) is ok, result.stderr
+    names = " ".join(f"linux-headers-{name}" for name in removed.split())
+    log = tmp_path / "apt.log"
+    calls = log.read_text().splitlines() if log.exists() else []
+    expected = [f"-s purge {names}", f"-y purge {names}"] if names else []
+    assert calls == (expected if ok else expected[:1])
+
+    check = _task(
+        "roles/gpu/tasks/device-setup.yml",
+        "Require the driver installed for the class's kernel and no other",
+    )["ansible.builtin.assert"]["that"]
+    environment = _environment()
+    environment.filters["regex_escape"] = re.escape
+    line = "nvidia/595.112.13, {}, x86_64: installed"
+    for lines, accepted in (
+        ([line.format("7.0.0-56-generic")], True),
+        ([line.format("7.0.0-30-generic")], False),
+        ([line.format("7.0.0-30-generic"), line.format("7.0.0-56-generic")], False),
+        (["nvidia/595.112.13: added"], False),
+        ([line.format("7.0.0-56-generic").replace("installed", "built")], False),
+    ):
+        assert (
+            all(
+                environment.compile_expression(item)(
+                    dkms_verify={"stdout_lines": lines},
+                    guest_native_kernel_release="7.0.0-56-generic",
+                )
+                for item in check
+            )
+            is accepted
+        ), lines
 
 
 def test_the_podman_default_is_the_locked_26_04_package():
@@ -368,7 +442,7 @@ def test_the_cpython_313_lookup_reads_only_the_class_lock(tmp_path):
     gpu = _copy_lock(
         tmp_path,
         GPU_LOCK,
-        "gpu-1.14.0.json",
+        "gpu-1.15.0.json",
         **{"cpython-3.13-archive": {"sha256": "2" * 64}},
     )
     base = {"chutes_byovm": False, "guest_python_archive_sha256": "f" * 64}
@@ -606,14 +680,12 @@ def test_the_cpu_play_refuses_gpu_artifact_and_the_gpu_play_requires_it():
         (GPU_LOCK, GPU_LOCK, True),
         (SNP_LOCK, SNP_LOCK, True),
         (GPU_LOCK, CPU_LOCK, False),
-        (GPU_LOCK, SNP_LOCK, False),
-        (SNP_LOCK, GPU_LOCK, False),
         (SNP_LOCK, CPU_LOCK, False),
     ],
 )
 def test_play_ones_byte_check_refuses_another_classs_lock(base, resolved, ok):
     """GPU play 1 checks the resolved manifest byte-for-byte against the committed class lock, so a
-    manifest equal to the CPU lock or to the other TEE's GPU lock fails before any VM work.
+    manifest equal to the CPU lock fails before any VM work.
     """
 
     result = subprocess.run(
@@ -728,6 +800,39 @@ def test_the_build_passes_the_gpu_line_version_the_playbook_asserts(build):
     }
 
 
+def test_every_check_of_the_release_label_takes_the_current_one():
+    """The locks carry the label the workflow builds under; the source and lock tools and the guest's
+    measured boot gate accept it."""
+    from chutes_agent import gpu_boot_gate
+
+    scripts = ROOT / "guest-tools/scripts"
+    label = _workflow().CURRENT_GPU_VERSION
+    patterns = [gpu_boot_gate._RELEASE_VERSION_RE] + [
+        runpy.run_path(str(scripts / name))["SOURCE_IDENTITY_RE"]
+        for name in (
+            "gpu-artifact-source.py",
+            "gpu-resolved-build-inputs.py",
+            "gpu-source-manifest.py",
+        )
+    ]
+    for path in (GPU_LOCK, SNP_LOCK):
+        assert json.loads(path.read_bytes())["source_identity"] == label
+        assert path.name.endswith(f"-{label}.json")
+    for pattern in patterns:
+        for accepted in (label, "1.14.0", "1.14.0+vms1", "10.0.3+a.b-c"):
+            assert pattern.fullmatch(accepted), (pattern.pattern, accepted)
+        for refused in (
+            "1.14",
+            "1.14.0+",
+            "1.15.0 ",
+            "1.14.0+vms/14",
+            "1.14.0+.a",
+            "1.14.0-vms14",
+            "1.14.0+a+b",
+        ):
+            assert not pattern.fullmatch(refused), (pattern.pattern, refused)
+
+
 def test_an_overlay_that_sets_the_gpu_line_version_is_refused(build, tmp_path):
     workflow, _files, commands, args = build
     overlay = tmp_path / "version.yml"
@@ -786,8 +891,8 @@ def test_the_docs_build_examples_carry_the_required_build_files():
         ):
             assert option in example, (option, example)
         assert ("--kernel-bzimage" in example) is ("--owner-vm" not in example), example
-        assert "gpu-1.14.0.resolved-build-inputs.json" in example, example
-        assert "gpu-1.14.0.source-manifest.json" in example, example
+        assert "gpu-1.15.0.resolved-build-inputs.json" in example, example
+        assert "gpu-1.15.0.source-manifest.json" in example, example
 
 
 def test_an_owner_build_refuses_the_bzimage_and_keeps_the_archive_kernel(

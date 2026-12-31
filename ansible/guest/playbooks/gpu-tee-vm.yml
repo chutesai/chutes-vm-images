@@ -1,7 +1,7 @@
 ---
 # The bare-metal GPU guest image, platform-only, per TEE: TDX (inventory.tdx-vms-gpu.yml) and SEV-SNP
 # (inventory.snp-vms-gpu.yml). The build asserts the miner-mode stack is absent
-# (roles/gpu-artifact/files/gpu-miner-absence.json). Pass -e vm_version=1.14.0 (VERSION is the CPU
+# (roles/gpu-artifact/files/gpu-miner-absence.json). Pass -e vm_version=1.15.0 (VERSION is the CPU
 # label). gpu-byovm.yml (TDX only) builds the owner image through it.
 # Only the common play and the NVIDIA play read gathered facts, so only they gather.
 
@@ -27,7 +27,7 @@
       ansible.builtin.assert:
         that:
           - (provider | default('')) == 'bare-metal'
-          - (vm_version | string) == '1.14.0'
+          - (vm_version | string) == '1.15.0'
           - ubuntu_major == '26'
           - ubuntu_minor == '04'
           - not (debug_build | default(false) | bool)
@@ -46,8 +46,8 @@
           - gpu_build_inputs_manifest_src | length > 0
           - gpu_launch_key_epoch | int >= 1
         fail_msg: >-
-          GPU 1.14.0 platform-only builds require vm_version 1.14.0
-          (-e vm_version=1.14.0), the explicit dm-verity inventory, measured
+          GPU 1.15.0 platform-only builds require vm_version 1.15.0
+          (-e vm_version=1.15.0), the explicit dm-verity inventory, measured
           validator/cosign roots, and the committed build-input lock (and, on
           TDX, the platform-only RTMR3; SEV-SNP has none). Finalization
           additionally requires the launch environments, TDX profile metadata
@@ -167,14 +167,14 @@
           (the key that verifies the comparison) and gpu_builder_keys (the
           chutes.release-builder-keys.v1 registry).
 
-    # The TEE-scoped committed lock: SEV-SNP builds carry no Intel quote library.
+    # The committed lock of the TEE's image (both name the same inputs).
     - name: Verify build inputs are exactly the committed source lock
       ansible.builtin.command:
         argv:
           - "{{ ansible_playbook_python }}"
           - "{{ repo_root }}/guest-tools/scripts/gpu-resolved-build-inputs.py"
           - --base
-          - "{{ repo_root }}/guest-tools/build-inputs/{{ 'gpu-snp-1.14.0.json' if (tee_type | default('tdx')) == 'sev-snp' else 'gpu-1.14.0.json' }}"
+          - "{{ repo_root }}/guest-tools/build-inputs/{{ 'gpu-snp-1.15.0.json' if (tee_type | default('tdx')) == 'sev-snp' else 'gpu-1.15.0.json' }}"
           - --resolved
           - "{{ gpu_build_inputs_manifest_src }}"
       register: gpu_resolved_build_inputs
@@ -228,7 +228,7 @@
           - chutes_vm_application_sha256 | default('') is match('^[0-9a-f]{64}$')
           - ubuntu_base_image_url == gpu_locked_base.url
           - ubuntu_base_image_sha256 == gpu_locked_base.sha256
-          - guest_native_kernel_version == '7.0.0-30.30'
+          - guest_native_kernel_version == '7.0.0-56.56'
         fail_msg: >-
           GPU owner builds require the explicit application import, locked Resolute
           base and kernel, owner lifecycle and nondebug confidentiality policy.
@@ -236,7 +236,7 @@
           GPU release qualification or finalization.
       vars:
         gpu_locked_base: >-
-          {{ (lookup('ansible.builtin.file', repo_root + '/guest-tools/build-inputs/gpu-1.14.0.json')
+          {{ (lookup('ansible.builtin.file', repo_root + '/guest-tools/build-inputs/gpu-1.15.0.json')
               | from_json).inputs | selectattr('name', 'equalto', 'ubuntu-cloud-image') | first }}
       when: chutes_byovm | default(false) | bool
 

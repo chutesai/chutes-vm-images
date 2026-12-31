@@ -81,6 +81,9 @@ one line per violation, unless:
 - the enabled units are exactly the stage-0 allowlist, and every unit that can start before the
   claim (`default.target`'s closure, what its sockets, timers and paths trigger, D-Bus activation
   and udev `SYSTEMD_WANTS`) is on it, in the base set, masked or absent;
+- stage 0's packet rules drop TCP over IPv4 whose IP header carries options, before its listeners open and until the
+  handover removes its table; the owner's system then has only its own packet rules and module settings, so it
+  can load modules that stage 0 refuses;
 - before the claim the only network listeners are stage 0's TCP 8443/8444 and the kernel WireGuard
   UDP 51820 (plus systemd-networkd's DHCP client sockets); a live image's `ss -lntupH` capture is
   checked with `owner-vm-stage0-allowlist --policy <policy> --listeners <capture>`;

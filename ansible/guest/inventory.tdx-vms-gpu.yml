@@ -1,7 +1,7 @@
 ---
-# The 1.14.0 platform-only GPU guest image (one guest per workload). The miner-mode Kubernetes stack
+# The 1.15.0 platform-only GPU guest image (one guest per workload). The miner-mode Kubernetes stack
 # is never installed; the signed direct-boot cmdline admits only management_mode=platform.
-# Use only with playbooks/gpu-tee-vm.yml, with -e vm_version=1.14.0 (VERSION is the CPU-family label).
+# Use only with playbooks/gpu-tee-vm.yml, with -e vm_version=1.15.0 (VERSION is the CPU-family label).
 all:
   children:
     vm:

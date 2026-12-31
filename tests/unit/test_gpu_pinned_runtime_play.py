@@ -439,14 +439,12 @@ def test_the_cleanup_play_reruns_the_gpu_roles_dkms_check_for_the_guest_kernel_b
     assert block["when"] == _named(cleanup["tasks"], GD_TASK)["when"]
     own = _named(block["block"], own_name)
     assert (
-        own["ansible.builtin.script"]["cmd"].replace(
-            "{{ ansible_kernel }}", "{{ guest_native_kernel_release }}"
-        )
+        own["ansible.builtin.script"]["cmd"]
         == _named(cleanup["tasks"], GD_TASK)["ansible.builtin.script"]["cmd"]
     )
     # guest_native_kernel_release is the exact release every class installs (no fact: the play is fact-free).
     variables = yaml.safe_load((GUEST / "playbooks/group_vars/all.yml").read_text())
-    assert variables["guest_native_kernel_release"] == "7.0.0-30-generic"
+    assert variables["guest_native_kernel_release"] == "7.0.0-56-generic"
     assert variables["skip_cuda"] is False
     assert cleanup["gather_facts"] is False
     script = ROOT / "guest-tools/scripts/verify-dkms-unsigned.py"

@@ -22,6 +22,7 @@ import base64
 import json
 import os
 import re
+import shutil
 import ssl
 import subprocess  # nosec B404 - fixed-argv cryptsetup/mount, no shell
 import sys
@@ -40,6 +41,7 @@ from chutes_guest_common.luks_policy import STORAGE_INTEGRITY_POLICY, HeaderCopy
 from chutes_guest_services.exceptions import AttestationException
 from chutes_guest_services.providers.base import detect_tee_type, get_quote_provider
 from chutes_storage_node.config import StorageNodeConfig
+from chutes_storage_node.store import MODEL_IMAGE_STAGING, MODEL_IMAGES_DIRNAME
 
 DEVICE = "/dev/disk/by-id/virtio-chutes-cache"
 MAPPER_NAME = "chutefs-data"
@@ -977,6 +979,12 @@ def run() -> int:
                 disk_generation=disk_generation,
             )
         stage = "other"
+        # A full volume takes no write. What a cut-off upload of a model image left is worth nothing and
+        # goes first; the service, which clears it otherwise, starts only after this run.
+        shutil.rmtree(
+            os.path.join(config.models_dir, MODEL_IMAGES_DIRNAME, MODEL_IMAGE_STAGING),
+            ignore_errors=True,
+        )
         storage_incarnation = _ensure_storage_incarnation(config.data_dir)
         # Write the validator-issued generation, never a locally selected disk_generation+1.
         # Rewriting the same value on a lease retry is intentional and fsyncs it before confirm.

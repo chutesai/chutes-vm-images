@@ -16,6 +16,7 @@ import io
 import json
 import os
 import tarfile
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -621,6 +622,8 @@ async def test_a_miss_is_filled_checked_uploaded_and_then_loaded(tmp_path, recor
         "mkfs.erofs -T0", "veritysetup format", "losetup --find", "losetup --find",
         "veritysetup open", "mount -t",
     ]
+    # The image's UUID is the model's, so every machine that fills it builds the same image.
+    assert tools.calls[0][1:5] == ["-T0", "--all-root", "-U", str(uuid.UUID(GOLDEN[:32]))]
     assert tools.calls[1][2:8] == [
         "--no-superblock", "--format=1", "--hash=sha256", "--data-block-size=4096",
         "--hash-block-size=4096", f"--salt={GOLDEN}",

@@ -30,7 +30,13 @@ from chutes.guest.gpu_tdx_profiles import (
     platform_pxb_bus_number,
 )
 from chutes.guest.machine import BOARD_GLOBALS, machine_option
-from chutes.guest.qemu import qmp_socket_args, serial_sink, snp_guest_object
+from chutes.guest.isolation import asks_for_quotes, guest_user_args, tap_netdev
+from chutes.guest.qemu import (
+    QEMU_SANDBOX_OPTION,
+    qmp_socket_args,
+    serial_sink,
+    snp_guest_object,
+)
 from chutes.guest.tdx_profiles import load_tdx_launch_contract
 
 # QEMU CPU of every TDX platform shape; each launch passes its own machine type.
@@ -53,10 +59,11 @@ PLATFORM_SNP_QEMU_CPU = "EPYC-v4,phys-bits=48"
 PLATFORM_SNP_QEMU_PREDICTOR_CPU = "EPYC-v4,phys-bits=48,guest-phys-bits=48"
 PLATFORM_SNP_POLICY = 0x30000
 # TDX sections carry no tee_object key (their bytes are pinned), so the assembler adds this one,
-# with the vsock address of the host's Quote Generation Service (QGS).
+# with the socket file of the host's Quote Generation Service (QGS). Only QEMU asks there; the
+# service has no listener that a guest could reach.
 TDX_GUEST_OBJECT = (
     '{"qom-type":"tdx-guest","id":"tdx","quote-generation-socket":'
-    '{"type":"vsock","cid":"2","port":"4050"}}'
+    '{"type":"unix","path":"/var/run/tdx-qgs/qgs.socket"}}'
 )
 # Platform root ports number from where the whole-fabric plan starts.
 PLATFORM_ROOT_PORT_START = 16
@@ -96,8 +103,11 @@ PLATFORM_ACPI_SURROGATE_GPU_MODES = {
     # source: an H200 host capture
     "h200-8gpu": "x-h200",
     # layout: BAR0 16 MiB p64, BAR4 32 MiB p64, no I/O BAR
-    # source: the spt H200 tile, an H200 host capture; inactive
+    # source: the spt H200 tile, an H200 host capture
     "h200-8gpu-spt": "x-h200",
+    # layout: BAR0 64 MiB p64, BAR4 32 MiB p64, no I/O BAR
+    # source: an RTX PRO 6000 host capture (the same GPU on another board)
+    "rtxpro6000-8gpu": "x-rtxpro6000se",
     # layout: BAR0 64 MiB p64, BAR4 32 MiB p64, no I/O BAR
     # source: an RTX PRO 6000 host capture (the same GPU as this SEV-SNP profile); inactive
     "rtxpro6000-snp-8gpu": "x-rtxpro6000se",
@@ -380,10 +390,7 @@ def build_gpu_qemu_sections(
     netdevs = (
         ["hubport,id=n0,hubid=0"]
         if measurement
-        else [
-            f"tap,id=n0,ifname={identity.tap},script=no,downscript=no,"
-            "vhost=on,queues=4"
-        ]
+        else [tap_netdev(identity.tap, 4)]
     )
     devices = [
         pinned("virtio-blk-pci,drive=virtio-disk0"),
@@ -469,10 +476,13 @@ def _assemble_live_gpu_argv(
             "-bios",
             paths.firmware,
             "-nodefaults",
+            "-no-user-config",
             "-vga",
             "none",
             # Live launch only (unmeasured): a guest reset ends the QEMU process.
             "-no-reboot",
+            "-sandbox",
+            QEMU_SANDBOX_OPTION,
         ]
     )
     for value in sections["smbios"]:
@@ -498,6 +508,7 @@ def _assemble_live_gpu_argv(
                 "-daemonize",
                 "-pidfile",
                 identity.pidfile,
+                *guest_user_args(identity.guest_cid, quotes=asks_for_quotes(argv)),
             ]
         )
     argv.extend(
@@ -1028,10 +1039,7 @@ def build_platform_gpu_qemu_sections(
     netdevs = (
         ["hubport,id=n0,hubid=0"]
         if measurement
-        else [
-            f"tap,id=n0,ifname={identity.tap},script=no,downscript=no,"
-            "vhost=on,queues=4"
-        ]
+        else [tap_netdev(identity.tap, 4)]
     )
     devices = [
         pinned("virtio-blk-pci,drive=virtio-disk0"),
@@ -1044,9 +1052,6 @@ def build_platform_gpu_qemu_sections(
             "virtio-blk-pci,drive=virtio-storage," "serial=chutes-storage,num-queues=4"
         ),
     ]
-    if not snp:
-        # The guest's fallback quote path to the host's QGS where configfs-tsm is missing (TDX).
-        devices.append(pinned(f"vhost-vsock-pci,guest-cid={identity.guest_cid}"))
     if paths.vm_data_volumes and not paths.owner_vm:
         raise ValueError("persistent GPU VM disks require the owner VM topology")
     if paths.owner_vm:

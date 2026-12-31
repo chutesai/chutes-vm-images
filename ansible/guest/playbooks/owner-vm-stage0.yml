@@ -62,7 +62,7 @@
          | selectattr('name', 'equalto', 'cpython-3.13-archive') | map(attribute='sha256') | first }}
     # A GPU stage 0's NVIDIA evidence runtime is the GPU guest's: its committed lock's CPython 3.12.
     nvevidence_python_archive_sha256: >-
-      {{ (lookup('ansible.builtin.file', playbook_dir ~ '/../../../guest-tools/build-inputs/gpu-1.14.0.json') | from_json).inputs
+      {{ (lookup('ansible.builtin.file', playbook_dir ~ '/../../../guest-tools/build-inputs/gpu-1.15.0.json') | from_json).inputs
          | selectattr('name', 'equalto', 'cpython-3.12-archive') | map(attribute='sha256') | first }}
   become: false
   tags:
@@ -146,7 +146,7 @@
           - >-
             not (owner_vm_stage0_gpu | bool)
             or nvevidence_python_archive_sha256
-            == ((lookup('ansible.builtin.file', playbook_dir ~ '/../../../guest-tools/build-inputs/gpu-1.14.0.json') | from_json).inputs
+            == ((lookup('ansible.builtin.file', playbook_dir ~ '/../../../guest-tools/build-inputs/gpu-1.15.0.json') | from_json).inputs
                 | selectattr('name', 'equalto', 'cpython-3.12-archive') | map(attribute='sha256') | first)
         fail_msg: >-
           owner-vm-stage0.yml builds the fixed stage-0 class (owner_vm_stage0, chutes_byovm,

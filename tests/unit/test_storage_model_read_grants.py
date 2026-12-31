@@ -381,6 +381,36 @@ async def test_the_share_bounds_downloads_and_eviction(tmp_path, monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("percent, total_gib, kept_gib", [(None, 1000, 10), (75, 1000, 100), (75, 50, 10)])
+async def test_with_a_share_the_cache_leaves_a_tenth_of_the_volume_free(
+    tmp_path, monkeypatch, percent, total_gib, kept_gib
+):
+    """At the heartbeat, for a download and for an image upload. Without a share, and for an object,
+    the node's minimum."""
+    ctx, _tracker = _context(tmp_path, grants=False, model_cache_max_percent=percent)
+    ctx.config.min_free_disk_gb = 10
+    kept, size = kept_gib * GIB, 1024**2
+    seen = []
+
+    def enforce(max_bytes, headroom, protected):
+        seen.append(headroom)
+        return []
+
+    monkeypatch.setattr(ctx.store, "enforce_model_cache_budget", enforce)
+    monkeypatch.setattr(ctx.store, "disk_total_bytes", lambda: total_gib * GIB)
+    await ctx.enforce_model_cache_budget()
+    for free, fits in ((kept + size, True), (kept + size - 1, False)):
+        monkeypatch.setattr(ctx.store, "disk_free_bytes", lambda: free)
+        assert await ctx.reserve_model_capacity("k", "org/new", size, 0, verified_cache_hit=False) is fits
+        await ctx.release_model_capacity("k")
+        assert await ctx.reserve_model_image_capacity("k", "7" * 64, size) is fits
+        await ctx.release_model_capacity("k")
+    assert seen == [kept] + 4 * [kept + size]
+    monkeypatch.setattr(ctx.store, "disk_free_bytes", lambda: 10 * GIB + size)
+    assert await ctx.reserve_capacity("object", size)
+
+
+@pytest.mark.asyncio
 async def test_an_invalid_share_fails_closed(tmp_path):
     for value in (0, 101, True, "50"):
         ctx, _tracker = _context(tmp_path / str(value), grants=False, model_cache_max_percent=value)

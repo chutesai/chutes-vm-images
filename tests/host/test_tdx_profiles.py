@@ -21,14 +21,14 @@ def test_committed_tdx_launch_contract_is_canonical_and_complete():
     contract = load_tdx_launch_contract()
 
     assert contract.machine_type == "pc-q35-10.2"
-    assert contract.qemu_package_version == "1:10.2.1+ds-1ubuntu3.2"
+    assert contract.qemu_package_version == "1:10.2.1+ds-1ubuntu3.4+chutes2"
     assert len(contract.profiles) == 16
     assert contract.profiles[0].profile_id == "1vcpu-8g"
     assert contract.profiles[-1].profile_id == "8vcpu-64g"
     assert contract.digest_sha256
     assert (
         contract.digest_sha256
-        == "8e085c78d3d63fdfe5a4c6d7845e58c9c10890a223bb7080180a9822705f16a4"
+        == "08217208a8b96b58b4b0afc627a1cbca47a3c069277ed282c4db59cec19f6189"
     )
 
     document = json.loads(PROFILE_PATH.read_text())
@@ -60,12 +60,12 @@ def test_2604_release_contract_repins_only_the_qemu_identity():
 
     assert contract.ubuntu_release == "26.04"
     assert contract.machine_type == "pc-q35-10.2"
-    assert contract.qemu_package_version == "1:10.2.1+ds-1ubuntu3.2"
+    assert contract.qemu_package_version == "1:10.2.1+ds-1ubuntu3.4+chutes2"
     assert contract.qemu_binary_sha256 == (
-        "0cd4112a8f0cb891eb7c10e8df38c9dfeec8c7389bb22db6aa425f0d6fe733dc"
+        "6136264dbcdab882eb0cc04862507f1ffafb19853a9ce332ac6a9825c56f22d1"
     )
     assert contract.digest_sha256 == (
-        "8e085c78d3d63fdfe5a4c6d7845e58c9c10890a223bb7080180a9822705f16a4"
+        "08217208a8b96b58b4b0afc627a1cbca47a3c069277ed282c4db59cec19f6189"
     )
     assert contract.digest_sha256 != base.digest_sha256
     # Everything but the QEMU identity is the CPU/storage contract.
@@ -104,7 +104,7 @@ def test_the_2510_sibling_keeps_its_identity():
     ("version", "expected"),
     [
         ("1:10.1.0+ds-5ubuntu2.7", "25.10"),
-        ("1:10.2.1+ds-1ubuntu3.2", "26.04"),
+        ("1:10.2.1+ds-1ubuntu3.4+chutes2", "26.04"),
         ("1:10.2.1+ds-1ubuntu4", "26.04"),
     ],
 )

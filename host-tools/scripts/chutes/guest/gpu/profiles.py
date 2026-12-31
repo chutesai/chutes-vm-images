@@ -425,8 +425,6 @@ class RTXPro6000Profile(GpuProfile):
 
     # 2bb1 = Workstation Edition, 2bb5 = Server Edition
     pci_device_ids = ["2bb1", "2bb5"]
-    # SEV-SNP GPU hosts check every GPU's reset_method regardless.
-    inventory_requires_flr_first = False
 
     @property
     def name(self) -> str:

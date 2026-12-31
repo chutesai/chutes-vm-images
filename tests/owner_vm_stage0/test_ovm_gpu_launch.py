@@ -767,7 +767,7 @@ def test_the_measured_record_names_the_installed_driver_and_the_guests_version()
     assert f"--output {gpu_launch.SOURCE}" in render
     assert "--debug-console false --serial-journal false" in " ".join(render.split())
     # The signed launch names the version of the GPU release, which the GPU guest's build pins.
-    assert defaults["owner_vm_stage0_gpu_platform_version"] == "1.14.0"
+    assert defaults["owner_vm_stage0_gpu_platform_version"] == "1.15.0"
     toolkit = {item["name"]: item for item in defaults["owner_vm_stage0_gpu_packages"]}[
         "nvidia-container-toolkit-base"
     ]
@@ -793,7 +793,7 @@ def test_both_units_find_the_drivers_programs_and_libraries():
 
 def test_the_evidence_runtime_is_the_gpu_guests_locked_one():
     book = (REPO_ROOT / "ansible/guest/playbooks/owner-vm-stage0.yml").read_text()
-    assert "gpu-1.14.0.json" in book and "cpython-3.12-archive" in book
+    assert "gpu-1.15.0.json" in book and "cpython-3.12-archive" in book
     roles = [
         (item["name"], item.get("tasks_from"), task.get("when"))
         for play in yaml.safe_load(book)

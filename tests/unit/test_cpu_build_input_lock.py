@@ -43,8 +43,9 @@ CPYTHON_URL = (
     "cpython-3.13.15%2B20260901-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
 )
 GO_SHA256 = "10ad9e86233e74c0f6590fe5426895de6bf388964210eac34a6d83f38918ecdc"
-KERNEL_LOCK = ROOT / "guest-tools/build-inputs/kernel-7.0.0-30.30.json"
-KERNEL_LOCK_URL = "source-built:guest-tools/build-inputs/kernel-7.0.0-30.30.json"
+KERNEL_LOCK = ROOT / "guest-tools/build-inputs/kernel-7.0.0-56.56.json"
+SANDBOX_KERNEL_LOCK = "kernel-7.0.0-30.30.json"
+KERNEL_LOCK_URL = "source-built:guest-tools/build-inputs/kernel-7.0.0-56.56.json"
 
 
 def _ansible_bool(value):
@@ -207,6 +208,24 @@ def test_lock_grammar_and_names():
     playbooks = str(GUEST / "playbooks")
     assert _render(release["cpu_build_inputs_lock_path"], playbook_dir=playbooks) == (
         playbooks + "/../../../guest-tools/build-inputs/" + LOCK.name
+    )
+    # Its kernel entry is the lock guest_kernel_lock_path names; the sandbox class's own lock names
+    # the kernel lock of that class.
+    shared = yaml.safe_load((GUEST / "playbooks/group_vars/all.yml").read_text())
+    packages = shared["native_kernel_packages"]
+    for sandbox, kernel_lock in ((False, KERNEL_LOCK.name), (True, SANDBOX_KERNEL_LOCK)):
+        assert _render(
+            release["guest_kernel_lock_path"],
+            playbook_dir=playbooks,
+            sandbox_node=sandbox,
+            native_kernel_packages=packages,
+        ) == (playbooks + "/../../../guest-tools/build-inputs/" + kernel_lock)
+    sandbox_lock = json.loads(
+        LOCK.with_name(f"cpu-{release['sandbox_release']}.json").read_bytes()
+    )
+    assert (
+        f"source-built:guest-tools/build-inputs/{SANDBOX_KERNEL_LOCK}"
+        in {entry["url"] for entry in sandbox_lock["inputs"]}
     )
     that = first["tasks"][grammar]["ansible.builtin.assert"]["that"]
     good = {"cpu_build_inputs": lock, "cpu_build_inputs_lock_path": str(LOCK)}

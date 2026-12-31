@@ -461,8 +461,8 @@ def _defaults():
 
 
 def test_the_kernel_and_its_driver_release_are_pinned_together():
-    """Ubuntu signs one driver release per kernel: the modules' package names the kernel of the owner images,
-    and every NVIDIA package is of that branch's one release."""
+    """The signed modules' package names the kernel of the owner images, and every NVIDIA package is of the one
+    release of that branch."""
     defaults = _defaults()
     version = defaults["owner_vm_stage0_gpu_driver_version"]
     packages = {
@@ -474,17 +474,19 @@ def test_the_kernel_and_its_driver_release_are_pinned_together():
     for item in (*packages.values(), toolkit):
         assert re.fullmatch("[0-9a-f]{64}", item["sha256"])
     modules = defaults["owner_vm_stage0_gpu_modules"]
-    kernel = yaml.safe_load((GUEST / "vars/cpu-release.yml").read_text())["owner_kernel"]
+    kernel = yaml.safe_load((GUEST / "playbooks/group_vars/all.yml").read_text())["native_kernel_packages"]
     assert modules["kernel_release"] == kernel["release"]
-    assert modules["path"].endswith(
-        f"-nvidia-{version.split('.')[0]}-server-open-{kernel['release']}_{kernel['version']}_amd64.deb"
+    # Modules that Ubuntu built again for the same kernel, from a later driver release, have +1, +2, ... in their version.
+    prefix = f"linux-restricted-signatures/linux-modules-nvidia-{version.split('.')[0]}-server-open-"
+    package = re.fullmatch(
+        re.escape(f"{prefix}{kernel['release']}_{kernel['version']}") + r"(\+[1-9][0-9]*)?_amd64\.deb", modules["path"]
     )
-    # One signed snapshot for the kernel and its modules.
+    assert package
+    # One signed snapshot for the kernel and its modules; only modules built again may come from a later one.
     snapshot = re.compile(r"https://snapshot\.ubuntu\.com/ubuntu/([0-9]{8}T000000Z)/pool/(main|restricted)/l")
-    assert (
-        snapshot.fullmatch(modules["package_base_url"])[1]
-        == snapshot.fullmatch(kernel["package_base_url"])[1]
-    )
+    modules_day = snapshot.fullmatch(modules["package_base_url"])[1]
+    kernel_day = snapshot.fullmatch(kernel["package_base_url"])[1]
+    assert modules_day == kernel_day or (package[1] and modules_day > kernel_day)
 
 
 def test_every_download_is_checked_against_its_pinned_digest():

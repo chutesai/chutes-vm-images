@@ -333,8 +333,8 @@ CODE_FILES = (
     "ansible/guest/roles/guest-services/tasks/install-nvevidence-pinned-runtime.yml",
     "ansible/guest/roles/guest-services/tasks/install-nvevidence-cli.yml",
     "nvevidence/poetry.lock",
-    "guest-tools/build-inputs/gpu-1.14.0.json",
-    "guest-tools/build-inputs/gpu-snp-1.14.0.json",
+    "guest-tools/build-inputs/gpu-1.15.0.json",
+    "guest-tools/build-inputs/gpu-snp-1.15.0.json",
 )
 # Directories Ansible loads beside each inventory file (for every host, the build guest included): hashed
 # whole, or keyed as absent. An inventory directory's are in its hashed tree; the playbook's are code.

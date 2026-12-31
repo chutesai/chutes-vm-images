@@ -12,15 +12,19 @@ from dataclasses import dataclass
 from pathlib import Path
 
 UBUNTU_2510_INTEL_DCAP_VERSION = "1.26.100.1-noble1"
-UBUNTU_2604_CPU_KERNEL = "7.0.0-30-generic"
+# Every 26.04 host runs one kernel of the release's own line, which gets Ubuntu's security updates, from
+# one frozen day of them, so that a build never moves to a newer one by itself.
+UBUNTU_2604_HOST_KERNEL = "7.0.0-56-generic"
+UBUNTU_2604_HOST_KERNEL_SNAPSHOT = "https://snapshot.ubuntu.com/ubuntu/20261225T000000Z"
+UBUNTU_2604_CPU_KERNEL = UBUNTU_2604_HOST_KERNEL
 # The AMD SEV-SNP host kernel. AMD-SB-3016 (CVE-2023-20585) needs the SEV firmware fix and the
 # IOMMU SNP erratum's maximum-size Event/PPR logs (torvalds/linux 58c0ac6125d8, 1f44aab79bac);
-# Ubuntu 7.0.0-38 carries the backport, and without it guest reports lack mitigation bit 2.
-UBUNTU_2604_SNP_KERNEL = "7.0.0-38-generic"
-UBUNTU_2604_SNP_KERNEL_SNAPSHOT = "https://snapshot.ubuntu.com/ubuntu/20261020T200000Z"
-UBUNTU_2604_QEMU_VERSION = "1:10.2.1+ds-1ubuntu3.2"
+# Ubuntu carries the backport from 7.0.0-38 on, and without it guest reports lack mitigation bit 2.
+UBUNTU_2604_SNP_KERNEL = UBUNTU_2604_HOST_KERNEL
+UBUNTU_2604_GPU_KERNEL = UBUNTU_2604_HOST_KERNEL
+UBUNTU_2604_QEMU_VERSION = "1:10.2.1+ds-1ubuntu3.4+chutes2"
 UBUNTU_2604_QEMU_SHA256 = (
-    "0cd4112a8f0cb891eb7c10e8df38c9dfeec8c7389bb22db6aa425f0d6fe733dc"
+    "6136264dbcdab882eb0cc04862507f1ffafb19853a9ce332ac6a9825c56f22d1"
 )
 
 
@@ -67,6 +71,44 @@ class KernelAptSource:
     components: str
     packages: tuple[str, ...]
     keyring: str = "/usr/share/keyrings/ubuntu-archive-keyring.gpg"
+
+
+def host_kernel_source(kernel: str) -> KernelAptSource:
+    """The one source of a pinned 26.04 host kernel."""
+    return KernelAptSource(
+        name="ubuntu-kernel-snapshot",
+        uri=UBUNTU_2604_HOST_KERNEL_SNAPSHOT,
+        suites="resolute resolute-updates",
+        components="main",
+        packages=(
+            f"linux-image-{kernel}",
+            f"linux-image-unsigned-{kernel}",
+            f"linux-modules-{kernel}",
+            f"linux-main-modules-zfs-{kernel}",
+            f"linux-main-modules-v4l2loopback-{kernel}",
+            f"linux-headers-{kernel}",
+            f"linux-headers-{kernel.removesuffix('-generic')}",
+        ),
+    )
+
+
+def cpu_qemu_source() -> KernelAptSource:
+    """The one source of the CPU hosts' QEMU and firmware packages: a frozen day of Ubuntu's, and for the
+    pinned QEMU, which is Chutes' own package, the copy the host image holds."""
+    return KernelAptSource(
+        name="ubuntu-cpu-qemu-snapshot",
+        uri="https://snapshot.ubuntu.com/ubuntu/20260901T000000Z",
+        suites="resolute resolute-updates",
+        components="main",
+        packages=(
+            "qemu-system-x86",
+            "qemu-system-common",
+            "qemu-system-data",
+            "qemu-utils",
+            "ovmf-inteltdx",
+            "ovmf-amdsev",
+        ),
+    )
 
 
 @dataclass
@@ -132,6 +174,11 @@ class HostProfile(ABC):
     @property
     def kernel_apt_source(self) -> "KernelAptSource | None":
         """Optional pinned APT source of ``kernel_package`` (``None``: the release archive)."""
+        return None
+
+    @property
+    def qemu_apt_source(self) -> "KernelAptSource | None":
+        """Optional pinned APT source of the profile's QEMU and firmware packages."""
         return None
 
     @property
@@ -233,31 +280,16 @@ class Ubuntu2604Profile(HostProfile):
 
     @property
     def kernel_package(self) -> str:
-        # The kernel this GPU host profile was qualified with, not 26.04's own 7.0.0-x.
-        return "linux-image-6.17.0-35-generic"
+        return f"linux-image-{UBUNTU_2604_GPU_KERNEL}"
 
     @property
     def kernel_apt_source(self) -> "KernelAptSource | None":
-        # 6.17.0-35 is absent from the resolute archive, so it comes from a frozen snapshot suite.
-        return KernelAptSource(
-            name="ubuntu-kernel-snapshot",
-            uri="https://snapshot.ubuntu.com/ubuntu/20260601T000000Z",
-            suites="questing questing-updates",
-            components="main",
-            packages=(
-                "linux-image-6.17.0-35-generic",
-                "linux-image-unsigned-6.17.0-35-generic",
-                "linux-modules-6.17.0-35-generic",
-                "linux-modules-extra-6.17.0-35-generic",
-                "linux-headers-6.17.0-35-generic",
-                "linux-headers-6.17.0-35",
-            ),
-        )
+        return host_kernel_source(UBUNTU_2604_GPU_KERNEL)
 
     @property
     def packages(self) -> list[str]:
         return [
-            "qemu-system-x86=1:10.2.1+ds-1ubuntu3.2",
+            "qemu-system-x86=1:10.2.1+ds-1ubuntu3.4+chutes2",
             "ovmf-inteltdx",
             "sgx-dcap-pccs",
             "tdx-qgs",
@@ -272,7 +304,7 @@ class Ubuntu2604Profile(HostProfile):
 
 
 class Ubuntu2604CpuProfile(Ubuntu2604Profile):
-    """Native Resolute CPU host kernel; the GPU host profile keeps its characterized kernel."""
+    """The CPU host's own pinned kernel."""
 
     @property
     def kernel_package(self) -> str:
@@ -280,26 +312,11 @@ class Ubuntu2604CpuProfile(Ubuntu2604Profile):
 
     @property
     def kernel_apt_source(self) -> KernelAptSource:
-        return KernelAptSource(
-            name="ubuntu-cpu-kernel-snapshot",
-            uri="https://snapshot.ubuntu.com/ubuntu/20260901T000000Z",
-            suites="resolute resolute-updates",
-            components="main",
-            packages=(
-                f"linux-image-{UBUNTU_2604_CPU_KERNEL}",
-                f"linux-image-unsigned-{UBUNTU_2604_CPU_KERNEL}",
-                f"linux-modules-{UBUNTU_2604_CPU_KERNEL}",
-                f"linux-modules-extra-{UBUNTU_2604_CPU_KERNEL}",
-                f"linux-headers-{UBUNTU_2604_CPU_KERNEL}",
-                "linux-headers-7.0.0-30",
-                "qemu-system-x86",
-                "qemu-system-common",
-                "qemu-system-data",
-                "qemu-utils",
-                "ovmf-inteltdx",
-                "ovmf-amdsev",
-            ),
-        )
+        return host_kernel_source(UBUNTU_2604_CPU_KERNEL)
+
+    @property
+    def qemu_apt_source(self) -> KernelAptSource:
+        return cpu_qemu_source()
 
 
 class SnpHostProfile(HostProfile):
@@ -362,24 +379,11 @@ class Ubuntu2604SnpProfile(SnpHostProfile):
 
     @property
     def kernel_apt_source(self) -> KernelAptSource:
-        # The snapshot with the SNP kernel's packages (and the same pinned QEMU).
-        cpu = Ubuntu2604CpuProfile().kernel_apt_source
-        kernel = UBUNTU_2604_SNP_KERNEL
-        return KernelAptSource(
-            name="ubuntu-snp-kernel-snapshot",
-            uri=UBUNTU_2604_SNP_KERNEL_SNAPSHOT,
-            suites=cpu.suites,
-            components=cpu.components,
-            packages=(
-                f"linux-image-{kernel}",
-                f"linux-image-unsigned-{kernel}",
-                f"linux-modules-{kernel}",
-                f"linux-modules-extra-{kernel}",
-                f"linux-headers-{kernel}",
-                f"linux-headers-{kernel.removesuffix('-generic')}",
-                *(p for p in cpu.packages if not p.startswith("linux-")),
-            ),
-        )
+        return host_kernel_source(UBUNTU_2604_SNP_KERNEL)
+
+    @property
+    def qemu_apt_source(self) -> KernelAptSource:
+        return cpu_qemu_source()
 
     @property
     def packages(self) -> list[str]:

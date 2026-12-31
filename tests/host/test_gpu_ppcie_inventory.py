@@ -293,6 +293,88 @@ def test_a_trained_board_gives_the_edge_paths_component(tmp_path, monkeypatch):
     assert all(len(device["nvlink_peer_uuids"]) == 7 for device in ppcie["devices"])
 
 
+def _units(snapshot, components):
+    """One catalog unit per component: its GPUs' domains and its switches'."""
+
+    switches = {item["bdf"]: item for item in snapshot["nvswitches"]}
+    units = []
+    for index, component in enumerate(components):
+        members = [
+            item
+            for item in snapshot["devices"]
+            if item["gpu_uuid"] in component["gpu_uuids"]
+        ]
+        held = members + [switches[bdf] for bdf in component["nvswitch_bdfs"]]
+        units.append(
+            {
+                "unit_id": f"{index:064x}",
+                "gpu_bdfs": sorted(item["physical_bdf"] for item in members),
+                "gpu_uuids": sorted(item["gpu_uuid"] for item in members),
+                "iommu_groups": sorted(item["iommu_group"] for item in held),
+                "reset_domains": sorted(item["reset_domain"] for item in held),
+                "upstream_bridges": sorted(item["upstream_bridge"] for item in held),
+                "fabric_ids": [component["fabric_id"]],
+            }
+        )
+    return units
+
+
+def test_a_whole_board_leased_on_an_spt_host_is_the_board_of_a_ppcie_host(
+    tmp_path, monkeypatch
+):
+    """The same devices, switches, domains and component, from eight single units or from one."""
+
+    profile = _profile("h200-8gpu")
+    ppcie = _discover(
+        Board(tmp_path / "ppcie"), monkeypatch, protected_pcie_profile=profile
+    )
+    single = _discover(Board(tmp_path / "spt"), monkeypatch, fabric_tenancy="spt")
+    assert len(single["fabric_components"]) == 8
+    groups = []
+    for snapshot, whole_board in ((ppcie, None), (single, profile)):
+        units = _units(snapshot, snapshot["fabric_components"])
+        subset = allocation.subset_assignment_from_snapshot(
+            snapshot,
+            GPU_BDFS,
+            catalog_units=units,
+            isolation_unit_ids=[unit["unit_id"] for unit in units],
+            whole_board_profile=whole_board,
+        )
+        assert len(subset["isolation_unit_ids"]) == len(units)
+        groups.append(subset["group"])
+    assert groups[0] == groups[1]
+    assert [item["bdf"] for item in groups[1]["nvswitches"]] == SWITCH_BDFS
+
+
+@pytest.mark.parametrize(
+    ("board", "tenancy", "named"),
+    [
+        pytest.param({"gpus": GPU_BDFS[:7]}, "spt", 7, id="7-gpus"),
+        pytest.param({"gpus": [*GPU_BDFS, "0000:ee:00.0"]}, "spt", 8, id="8-of-9-gpus"),
+        pytest.param({"switches": SWITCH_BDFS[:3]}, "spt", 8, id="3-switches"),
+        pytest.param({"device_id": "2901"}, "spt", 8, id="another-gpu"),
+        pytest.param({}, "spt", 7, id="a-unit-left-out"),
+        pytest.param({}, None, 8, id="no-tenancy"),
+    ],
+)
+def test_a_whole_board_lease_takes_exactly_the_profiles_board(
+    tmp_path, monkeypatch, board, tenancy, named
+):
+    snapshot = _discover(Board(tmp_path, **board), monkeypatch, fabric_tenancy="spt")
+    if tenancy is None:
+        del snapshot["fabric_tenancy"]
+    units = _units(snapshot, snapshot["fabric_components"])[:named]
+    with pytest.raises(allocation.GpuAllocationFailure) as failure:
+        allocation.subset_assignment_from_snapshot(
+            snapshot,
+            [bdf for unit in units for bdf in unit["gpu_bdfs"]],
+            catalog_units=units,
+            isolation_unit_ids=[unit["unit_id"] for unit in units],
+            whole_board_profile=_profile("h200-8gpu"),
+        )
+    assert failure.value.code == "gpu_ppcie_fabric_invalid"
+
+
 def test_a_partial_nvlink_graph_stays_a_raw_fact(tmp_path, monkeypatch):
     snapshot = _discover(
         Board(tmp_path, nvlink="partial"),

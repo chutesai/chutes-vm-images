@@ -13,7 +13,7 @@ all:
         localhost:
           ansible_connection: local
           # The site's release label. A host var on purpose: an inventory host var outranks group_vars/all.yml.
-          vm_version: "1.14.0+vms13"
+          vm_version: "1.15.0"
 
   vars:
     ansible_user: "{{ lookup('env', 'USER') }}"
@@ -37,6 +37,9 @@ all:
     storage_node: true
     # A model is served only to a holder of this node's grant or to another storage node.
     chutefs_model_read_grants: true
+    # A model for eight GPUs takes 215 to 756 GB: with the cap of 100 GiB none stays, and each start
+    # downloads it again. When less than a tenth of the volume is free, models are deleted for objects.
+    chutefs_model_cache_max_percent: 75
 
     guest_ssh_keys: []
 

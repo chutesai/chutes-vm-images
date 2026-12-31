@@ -33,8 +33,12 @@ GUEST = ROOT / "ansible/guest"
 # The CPU line's committed build-input lock is the one of ansible/guest/VERSION.
 CPU_LOCK_NAME = f"cpu-{(GUEST / 'VERSION').read_text().strip()}.json"
 CPU_LINE = "7.0.0-30-generic"
+# The GPU images' and the managed bare-metal CPU images' line; its lock's own tests are in
+# chutes-guest-boot.
+GPU_LINE = "7.0.0-56-generic"
 HWE_LINE = "7.0.0-28-generic"
 LOCKS = {
+    GPU_LINE: BUILD_INPUTS / "kernel-7.0.0-56.56.json",
     CPU_LINE: BUILD_INPUTS / "kernel-7.0.0-30.30.json",
     HWE_LINE: BUILD_INPUTS / "kernel-hwe-7.0.0-28.28.json",
 }
@@ -1696,19 +1700,17 @@ def test_the_official_image_is_diverted_outside_boot_after_the_digest_check():
 
 
 def test_the_lock_variables_name_the_26_04_line_and_no_gpu_pin_names_the_hwe_line():
-    """The shared defaults name the
-    7.0.0-30.30 line's lock, as vars/cpu-release.yml does, and the GPU locks name the CPU's line;
-    no GPU lock names the 7.0.0-28.28 HWE line, its 24.04 tokens or the 20260723 snapshot.
+    """The shared defaults and the GPU locks name the 7.0.0-56.56 line's lock (vars/cpu-release.yml's
+    is tested with the CPU class lock, test_cpu_build_input_lock.py); no GPU lock names the
+    7.0.0-28.28 HWE line, its 24.04 tokens or the 20260723 snapshot.
     """
 
-    release = yaml.safe_load((GUEST / "vars/cpu-release.yml").read_text())
-    assert release["guest_kernel_lock_path"] == (
-        "{{ playbook_dir }}/../../../guest-tools/build-inputs/kernel-7.0.0-30.30.json"
-    )
     shared = yaml.safe_load((GUEST / "playbooks/group_vars/all.yml").read_text())
-    assert shared["guest_kernel_lock_path"] == release["guest_kernel_lock_path"]
+    assert shared["guest_kernel_lock_path"] == (
+        "{{ playbook_dir }}/../../../guest-tools/build-inputs/kernel-7.0.0-56.56.json"
+    )
     assert shared["guest_kernel_bzimage_src"] == ""
-    for name in ("gpu-1.14.0.json", "gpu-snp-1.14.0.json"):
+    for name in ("gpu-1.15.0.json", "gpu-snp-1.15.0.json"):
         text = (BUILD_INPUTS / name).read_text()
         for token in (
             "7.0.0-28",
@@ -1720,17 +1722,16 @@ def test_the_lock_variables_name_the_26_04_line_and_no_gpu_pin_names_the_hwe_lin
         ):
             assert token not in text, (name, token)
         assert (
-            "source-built:guest-tools/build-inputs/kernel-7.0.0-30.30.json" in text
+            "source-built:guest-tools/build-inputs/kernel-7.0.0-56.56.json" in text
         ), name
 
 
 @pytest.mark.parametrize(
     ("lock_name", "line"),
     [
-        (CPU_LOCK_NAME, CPU_LINE),
-        # The GPU locks name the CPU's line.
-        ("gpu-1.14.0.json", CPU_LINE),
-        ("gpu-snp-1.14.0.json", CPU_LINE),
+        (CPU_LOCK_NAME, GPU_LINE),
+        ("gpu-1.15.0.json", GPU_LINE),
+        ("gpu-snp-1.15.0.json", GPU_LINE),
     ],
 )
 def test_each_build_input_lock_names_its_line_kernel_lock(lock_name, line):

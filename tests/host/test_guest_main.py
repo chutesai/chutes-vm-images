@@ -9,8 +9,15 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import chutes.guest.__main__ as guest_main
+import chutes.guest.qemu as guest_qemu
 import pytest
+from chutes.guest.isolation import NO_NEW_PRIVILEGES, PRIVATE_RUN
 from chutes.guest.qemu import build_base_cmd, build_base_cmd_snp, build_network
+
+
+# What every launch puts before QEMU's own command.
+PREFIX = [*NO_NEW_PRIVILEGES, *PRIVATE_RUN]
+N = len(PREFIX)
 
 
 def _args(**overrides):
@@ -79,7 +86,14 @@ def test_launch_vm_returns_qemu_nonzero(
     mock_probe.assert_called_once_with("qemu-system-x86_64")
 
 
-def test_gpu_launch_refuses_materialized_argv_hash_mismatch():
+@pytest.mark.parametrize(
+    "argv, refusal, prepared",
+    [
+        (["-name", "gpu"], "argv differs", 1),
+        (["-device", "vhost-vsock-pci,guest-cid=17"], "serves all virtual devices", 0),
+    ],
+)
+def test_gpu_launch_refuses_a_command_before_the_start(argv, refusal, prepared):
     group = {
         "reported_profile_id": "b200-8gpu",
         "model": "B200",
@@ -147,16 +161,18 @@ def test_gpu_launch_refuses_materialized_argv_hash_mismatch():
         patch("chutes.guest.__main__._sha256_file", return_value="2" * 64),
         patch(
             "chutes.guest.__main__.build_live_gpu_qemu_argv",
-            return_value=["/opt/qemu", "-name", "gpu"],
+            return_value=["/opt/qemu", *argv],
         ),
-        patch("chutes.guest.__main__.prepare_assigned_group"),
+        patch("chutes.guest.__main__.prepare_assigned_group") as prepare,
         patch("chutes.guest.__main__.subprocess.run") as run,
-        pytest.raises(ValueError, match="argv differs"),
+        pytest.raises(ValueError, match=refusal),
     ):
         guest_main.launch_vm(args)
     run.assert_not_called()
+    assert prepare.call_count == prepared
 
 
+@patch("chutes.guest.__main__.has_ended", new=lambda pid: False)
 def test_stop_existing_vm_refuses_recycled_unrelated_pid(tmp_path):
     pidfile = tmp_path / "td.pid"
     pidfile.write_text("4242")
@@ -190,6 +206,7 @@ def test_stop_existing_vm_removes_stale_dead_pidfile(tmp_path):
     assert not pidfile.exists()
 
 
+@patch("chutes.guest.__main__.has_ended", new=lambda pid: False)
 def test_stop_existing_vm_retains_pidfile_for_unkillable_exact_qemu(tmp_path):
     pidfile = tmp_path / "td.pid"
     pidfile.write_text("4242")
@@ -401,7 +418,11 @@ def test_snp_launch_skips_tdx_qemu_gate_and_host_vsock():
     assert not any(
         token.startswith("vhost-vsock-pci") for token in run_qemu.call_args.args[0]
     )
-    assert run_qemu.call_args.args[0][:2] == ["numactl", "--interleave=all"]
+    assert run_qemu.call_args.args[0][: N + 2] == [
+        *PREFIX,
+        "numactl",
+        "--interleave=all",
+    ]
     kwargs = build_snp.call_args.kwargs
     assert kwargs["process_name"] == "chutes-td-snp-slot"
     assert kwargs["pidfile"].endswith("/tdx-td-snp-slot.pid")
@@ -439,7 +460,11 @@ def test_tdx_cpu_launch_keeps_per_instance_identity_and_unique_network_values():
         expected_machine_type=None,
     )
     probe.assert_called_once_with("qemu-system-x86_64")
-    assert run_qemu.call_args.args[0][:2] == ["numactl", "--interleave=all"]
+    assert run_qemu.call_args.args[0][: N + 2] == [
+        *PREFIX,
+        "numactl",
+        "--interleave=all",
+    ]
     build_kwargs = build_tdx.call_args.kwargs
     assert build_kwargs["process_name"] == "chutes-td-cpu-slot"
     assert build_kwargs["pidfile"].endswith("/tdx-td-cpu-slot.pid")
@@ -502,7 +527,9 @@ def test_tdx_profile_launch_passes_direct_boot_contract():
 
 # --- The fail-closed -sandbox pre-flight on the exec'd binary ---
 
-_QEMU_VERSION_LINE = "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.2)\n"
+_QEMU_VERSION_LINE = (
+    "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.4+chutes2)\n"
+)
 
 
 def _recording_run(probe_returncode=0, probe_stdout=_QEMU_VERSION_LINE):
@@ -551,7 +578,7 @@ def test_launch_probes_the_exec_binary_for_sandbox_support(tee, refused):
     else:
         assert len(calls) == 2
         launched = calls[1]
-        assert launched[:3] == ["numactl", "--interleave=all", binary]
+        assert launched[N : N + 3] == ["numactl", "--interleave=all", binary]
         assert launched[launched.index("-sandbox") + 1] == QEMU_SANDBOX_OPTION
 
 
@@ -579,12 +606,13 @@ def test_sandbox_probe_refuses_missing_hanging_or_versionless_binaries():
         assert detection.require_qemu_sandbox_support("/usr/bin/qemu") is None
 
 
-def test_gpu_launch_never_probes_for_the_cpu_sandbox():
-    with patch("chutes.guest.__main__.require_qemu_sandbox_support") as probe:
-        result, run, _pin = _platform_launch(_platform_gpu_args())
+def test_a_gpu_launch_has_the_same_sandbox_and_asks_its_own_binary_for_it():
+    probe = MagicMock()
+    result, run, _pin = _platform_launch(_platform_gpu_args(), probe=probe)
     assert result == 0
-    probe.assert_not_called()
-    assert "-sandbox" not in run.call_args.args[0]
+    probe.assert_called_once_with("/opt/qemu")
+    launched = run.call_args.args[0]
+    assert launched[launched.index("-sandbox") + 1] == guest_qemu.QEMU_SANDBOX_OPTION
 
 
 # --- The GPU platform launch: the shape's NUMA/PXB topology ---
@@ -629,7 +657,7 @@ def _platform_gpu_args(**overrides):
     return _args(**values)
 
 
-def _platform_launch(args, *, gpu_numa_node=0, host_nodes=(0, 1)):
+def _platform_launch(args, probe=None, *, gpu_numa_node=0, host_nodes=(0, 1)):
     """Run launch_vm on the platform path with every host read patched."""
 
     from chutes.guest.gpu_tdx_profiles import load_gpu_platform_profile_contract
@@ -649,6 +677,9 @@ def _platform_launch(args, *, gpu_numa_node=0, host_nodes=(0, 1)):
         return [0, 1]
 
     with (
+        patch(
+            "chutes.guest.__main__.require_qemu_sandbox_support", probe or MagicMock()
+        ),
         patch(
             "chutes.guest.__main__.load_lease_subset_assignment",
             return_value={"group": group},
@@ -678,7 +709,7 @@ def test_platform_gpu_launch_realizes_the_shape_numa_pxb_topology_and_pins():
     assert result == 0
     argv = run.call_args.args[0]
     # Guest NUMA topology binds memory per node; no numactl prefix.
-    assert argv[0] == "/opt/qemu"
+    assert argv[: N + 1] == [*PREFIX, "/opt/qemu"]
     assert argv[argv.index("-smp") + 1] == "14,sockets=2,cores=7,threads=1"
     assert (
         "memory-backend-ram,id=mem-node0,size=57344M,host-nodes=0,policy=bind" in argv
@@ -712,6 +743,7 @@ def test_platform_gpu_launch_realizes_the_shape_numa_pxb_topology_and_pins():
         vcpus_total=14,
         host_nodes=[0, 1],
         pin_threads=True,
+        guest_gpus=["0000:17:00.0"],
     )
 
 
@@ -800,7 +832,7 @@ def test_snp_storage_role_launch_runs_the_contract_qemu_firmware_and_machine():
     result, run, probe = _snp_storage_launch(_snp_storage_args())
     assert result == 0
     argv = run.call_args.args[0]
-    assert argv[:3] == ["numactl", "--interleave=all", _SNP_ROLE_QEMU]
+    assert argv[N : N + 3] == ["numactl", "--interleave=all", _SNP_ROLE_QEMU]
     assert argv[argv.index("-bios") + 1] == _SNP_ROLE_FIRMWARE
     machine = argv[argv.index("-machine") + 1]
     assert machine == machine_option(
@@ -972,6 +1004,10 @@ def _launched(args, result=None):
                 "-daemonize",
                 "-pidfile",
                 "/run/chutes/tds/tdx-td-cpu-slot.pid",
+                "-m",
+                "12G",
+                "-smp",
+                "4,sockets=1",
             ],
         ),
         patch("chutes.guest.__main__.build_network"),
@@ -990,6 +1026,8 @@ def _launched(args, result=None):
 def _launched_argv(args):
     returncode, call = _launched(args)
     assert returncode == 0
+    # Every program of the launch command, QEMU included, starts with the call filter.
+    assert call.kwargs.pop("preexec_fn") is guest_main.limit_calls
     if getattr(args, "systemd_scope", False):
         assert call.kwargs == {
             "stdout": subprocess.PIPE,
@@ -1016,16 +1054,23 @@ def test_systemd_scope_runs_the_daemonized_qemu_in_its_own_transient_scope():
         "--scope",
         "--quiet",
         "--collect",
+        "--expand-environment=no",
         "--slice=chutes-tds.slice",
         "--unit=chutes-td-cpu-slot-0a1b2c3d",
         "--description=Chutes TD cpu-slot",
         # Shutdown order: the host agent stops first, then the TD, then the data mount.
         "--property=Before=chutes-l0-launch.service",
         "--property=RequiresMountsFor=/var/lib/chutes",
+        # 12 GiB, a 32nd part of them and 8 GiB; four vCPUs and 256.
+        f"--property=MemoryMax={20864 * 1024 * 1024}",
+        "--property=TasksMax=260",
+        "--property=DevicePolicy=closed",
+        "--property=DeviceAllow=/dev/kvm rw",
         "--",
         *plain,
     ]
-    assert plain[:3] == ["numactl", "--interleave=all", "qemu-system-x86_64"]
+    assert plain[:N] == PREFIX
+    assert plain[N : N + 3] == ["numactl", "--interleave=all", "qemu-system-x86_64"]
 
 
 def test_a_failed_scoped_launch_reports_systemd_runs_error_on_stderr(capsys):

@@ -32,9 +32,8 @@ Each GPU profile has a `status` in the committed launch-profile contract
 (`host-tools/scripts/chutes/guest/gpu-platform-launch-profiles.json`, and
 `gpu-platform-launch-profiles.sev-snp.json` for SEV-SNP): an `inactive` profile has
 no measured shape, and the host launcher refuses a launch on it. The whole-baseboard
-B200 profiles of the whole-fabric launch path are in `gpu-tdx-launch-profiles.json`,
-which has no `status` field: the host launcher selects any profile of its `profiles`
-list and refuses one of its `unsupported_profiles` list as uncharacterized.
+B200 profiles in `gpu-tdx-launch-profiles.json` have no `status` field, and the host
+launcher starts no guest on them.
 
 - **PCIe-only GPUs** (for example the RTX PRO 6000; mode `none`): confidential
   computing on in the production environment, developer tools off and no
@@ -43,9 +42,10 @@ list and refuses one of its `unsupported_profiles` list as uncharacterized.
   `rtxpro6000se-8gpu-008` is `inactive`, with no shape. NVIDIA
   supports this part for single-GPU passthrough (SPT) only, and its driver
   reports multi-GPU mode `nvle` for a TD that holds more than one GPU, which this
-  posture refuses. The other RTX PRO 6000 profiles (Intel TDX `rtxpro6000-8gpu`,
-  SEV-SNP `rtxpro6000-snp-8gpu`) are `inactive`: they list 1–8 candidate GPUs and
-  have no measured shape.
+  posture refuses. The images for this card carry a contract of their own,
+  `gpu-platform-launch-profiles.rtxpro6000.json`. Its one active profile is the Intel TDX
+  `rtxpro6000-8gpu`: one GPU per VM, with one shape per processor of the host. The
+  SEV-SNP profile `rtxpro6000-snp-8gpu` is `inactive` and has no measured shape.
 - **HGX H200 8-GPU baseboards** (mode `protected-pcie`; `h200-8gpu` is active in
   the committed contract, one 8-GPU shape that also passes the four NVSwitches;
   `h200-8gpu-spt` is active too, with one GPU per VM and mode `none`):

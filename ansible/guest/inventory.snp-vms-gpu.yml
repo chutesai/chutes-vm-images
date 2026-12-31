@@ -1,9 +1,9 @@
 ---
-# The 1.14.0 platform-only bare-metal AMD SEV-SNP GPU guest image: the SEV-SNP twin of
-# inventory.tdx-vms-gpu.yml. tee_type=sev-snp selects the TEE-scoped lock (gpu-snp-1.14.0.json), the
+# The 1.15.0 platform-only bare-metal AMD SEV-SNP GPU guest image: the SEV-SNP twin of
+# inventory.tdx-vms-gpu.yml. tee_type=sev-snp selects the TEE-scoped lock (gpu-snp-1.15.0.json), the
 # SEV-SNP platform contract, the RTMR3-free GPU units, the SNP owner listener, configfs-TSM quotes
 # with the vsock transports refused, and the SNP finalize branch.
-# Use only with playbooks/gpu-tee-vm.yml, with -e vm_version=1.14.0 (VERSION is the CPU-family label).
+# Use only with playbooks/gpu-tee-vm.yml, with -e vm_version=1.15.0 (VERSION is the CPU-family label).
 all:
   children:
     vm:

@@ -51,12 +51,18 @@ a failed build.
 
 `ansible/guest/playbooks/cpu-tee-vm.yml` builds the CPU and storage guests, on bare metal and on
 Google Cloud. `ansible/guest/vars/cpu-release.yml` pins the Ubuntu 26.04 cloud image
-(`release-20260823`), the kernel `7.0.0-30.30` (owner images: `owner_kernel`; the sandbox class: `sandbox_kernel`; both below) and Podman `5.7.0+ds2-3build1` by digest. The CPU
-build-input lock `guest-tools/build-inputs/cpu-1.22.9.json` pins the CPython 3.13 archive, the Go
-toolchain and the guest-kernel build lock. It leaves the `chutes-mount` helper `not-declared`, so a
-managed build with `private_mounts` (off by default) refuses to build.
+(`release-20260823`) and Podman `5.7.0+ds2-3build1` by digest. Every image runs the kernel
+`7.0.0-56.56`. That is newer than the apt snapshot, so its packages are pinned one by one. The sandbox
+class pins them itself (`sandbox_kernel`, below). For every other class `native_kernel_packages` in
+`ansible/guest/playbooks/group_vars/all.yml` has them, and `roles/common` installs them from those files:
+the build VM boots the snapshot's kernel, and the last play removes that one from the finished Google Cloud
+and CPU owner images (`guest-tools/scripts/remove-other-kernels.sh`), whose `/boot` holds the class kernel
+alone. The
+CPU build-input lock `guest-tools/build-inputs/cpu-1.22.10.json` pins the
+CPython 3.13 archive, the Go toolchain and the guest-kernel build lock. It leaves the `chutes-mount`
+helper `not-declared`, so a managed build with `private_mounts` (off by default) refuses to build.
 
-The CPU-family images take their release label (`vm_version`) from `ansible/guest/VERSION` (1.22.9)
+The CPU-family images take their release label (`vm_version`) from `ansible/guest/VERSION` (1.22.10)
 unless the inventory sets one, as the site inventories do (below).
 
 ### Inventories
@@ -78,15 +84,17 @@ measurement unless they pass `-e snp_measure_tool_lock=<declared lock>`; their `
 declared lock.
 
 The storage guest of a GPU host sets two measured options (`roles/storage-node/defaults/main.yml`):
-`chutefs_model_cache_max_percent`, the share of the data volume that may hold model images (75 keeps a
-quarter for objects; without it the cache is capped at 100 GiB), and `chutefs_model_read_grants`,
-which serves a model file only to a holder of the node's own grant or to another storage node. The
-site's storage inventories set the second one. A model image always needs the grant.
+`chutefs_model_cache_max_percent`, the share of the data volume that may hold model images (with it,
+models are deleted when less than a tenth of the volume is free; without it the cache is capped at
+100 GiB), and `chutefs_model_read_grants`, which serves a model file only to a holder of the node's own
+grant or to another storage node. The site's storage inventories set the second one, and the Intel one,
+which GPU hosts run, the first one (75). A model image always needs the grant.
 
 These inventories bake the Chutes production validator identity (`wss://ws.chutes.ai`,
 `registry.chutes.ai`). Each site inventory (its name carries `-vms`) builds its base inventory's
 image for the site with the site validator's identity and managed-control URL, its own `build_env`
-and the site's release label: the `vm_version` the site's images carry (`1.14.0+vms13`), which names
+and the site's release label: the `vm_version` the site's images carry (`1.14.0+vms14`, and
+`1.15.0` for the Intel TDX storage guest), which names
 the image files, verity salt, provenance version and measurements. The build-input lock stays keyed
 on `VERSION`. `guest-tools/site-trust/` holds the site's public trust files. The site inventories
 also set:
@@ -148,7 +156,7 @@ own.
 | `chutes_validator_pubkey_src` | `roles/chutes-agent` (the validator launch-config public key, baked at `/etc/chutes-agent/validator-launch.pub`), and `roles/chutes-provision` when `owner_connect` is true | every build with chutes-agent |
 | `chutes_managed_control_url` | `roles/chutes-agent` (the HTTPS origin, `https://host[:port]`, of the Chutes validator API the agent calls, baked at `/etc/chutes-agent/managed-control-url`) | every build with chutes-agent (the `*-vms` inventories commit it) |
 | `guest_python_archive_src` | `roles/guest-services` (the CPython 3.13 archive, checked against the lock's `cpython-3.13-archive` entry) | every build |
-| `guest_kernel_bzimage_src` | `roles/common` (the reproduced [guest kernel](#guest-kernel), checked against the `expected_sha256` of `guest-tools/build-inputs/kernel-7.0.0-30.30.json`) | every managed bare-metal build, which refuses without it (GCP builds and owner builds, BYOVM and stage 0, keep Ubuntu's kernel) |
+| `guest_kernel_bzimage_src` | `roles/common` (the reproduced [guest kernel](#guest-kernel), checked against the `expected_sha256` of `guest-tools/build-inputs/kernel-7.0.0-56.56.json`) | every managed bare-metal build, which refuses without it (GCP builds and owner builds, BYOVM and stage 0, keep Ubuntu's kernel) |
 | `provenance_cosign_key_src` | the in-run signing step (`cpu_pipeline_phase=sign-in-run` only) | a development build that signs in-run; the default `prepare` phase never reads it |
 | `gce_firmware_index_path` | the GCP prepare phase | every GCP build ([firmware index](gcp-images.md#firmware-index)) |
 
@@ -168,7 +176,7 @@ PYTHONDONTWRITEBYTECODE=1 NO_CACHE=true ansible-playbook -i inventory.cpu.yml pl
   -e chutes_cosign_pubkey_src="$TRUST/chute-image-cosign.pub" \
   -e chutes_managed_control_url=https://<validator API origin> \
   -e guest_python_archive_src="$INPUTS/cpython-3.13.tar.gz" \
-  -e guest_kernel_bzimage_src="$INPUTS/kernel/vmlinuz-7.0.0-30-generic"
+  -e guest_kernel_bzimage_src="$INPUTS/kernel/vmlinuz-7.0.0-56-generic"
 ```
 
 Use `-i inventory.storage.yml` or another of the [inventories](#inventories) for the other classes
@@ -189,23 +197,28 @@ are development options ([development-builds.md](development-builds.md)).
 
 ### Guest kernel
 
-`guest_kernel_bzimage_src` is the kernel the lock `guest-tools/build-inputs/kernel-7.0.0-30.30.json`
-declares. It is rebuilt from the Ubuntu source package `linux_7.0.0-30.30.dsc` (with the two files
+`guest_kernel_bzimage_src` (a GPU build's `--kernel-bzimage`) is the kernel the lock
+`guest-tools/build-inputs/kernel-7.0.0-56.56.json` declares. It is rebuilt from the Ubuntu source package
+`linux_7.0.0-56.56.dsc` (with the two files
 the lock names, in one directory) and the official `linux-modules` and `linux-image` debs of
-`7.0.0-30-generic`. First build the lock's toolchain image with `make toolchain` in
+`7.0.0-56-generic`. First build the lock's toolchain image with `make toolchain` in
 [chutes-guest-boot](https://github.com/chutesai/chutes-guest-boot); both modes run it by digest with
 `--pull=never --network=none`. From the repository root:
 
 ```bash
-LOCK=guest-tools/build-inputs/kernel-7.0.0-30.30.json
+LOCK=guest-tools/build-inputs/kernel-7.0.0-56.56.json
 python3 guest-tools/kernel/build-reproducible.py --mode inputs --lock $LOCK --source <source dir> \
   --modules-deb <linux-modules deb> --image-deb <linux-image deb> --output "$INPUTS/kernel-inputs"
 python3 guest-tools/kernel/build-reproducible.py --mode reproduce --lock $LOCK --source <source dir> \
   --inputs "$INPUTS/kernel-inputs" --output "$INPUTS/kernel"
 ```
 
-`--mode reproduce` writes `vmlinuz-7.0.0-30-generic` and refuses a bzImage whose digest is not the
+`--mode reproduce` writes `vmlinuz-7.0.0-56-generic` and refuses a bzImage whose digest is not the
 lock's.
+
+Every image refuses the SCTP and SMC kernel modules (`/etc/modprobe.d/chutes-no-sctp-smc.conf`), so a
+customer's container in a managed guest can't open an SCTP or SMC socket. In an owner VM with a stage 0
+([owner-vm.md](owner-vm.md)) this holds until the handover; the owner's system has module settings of its own.
 
 ## GPU guest
 
@@ -220,7 +233,7 @@ inventory also names the Chutes production validator (`chutes_prod_compat_valida
 whose signed boot claims name it runs an official Chutes chute instead of an owner's workload.
 
 `gpu-artifact-workflow.py` builds it: it runs `playbooks/gpu-tee-vm.yml` with the inventory and passes
-`-e vm_version=1.14.0`, the only `vm_version` the GPU playbook and the `gpu-artifact` role admit. The
+`-e vm_version=1.15.0`, the only `vm_version` the GPU playbook and the `gpu-artifact` role admit. The
 workflow writes a build binding, a JSON record of the build's source manifest, its build inputs and
 any extra-vars overlay or owner application, and the image installs it at
 `/etc/chutes-gpu/build-binding.json`. A build whose binding names an overlay or an owner application
@@ -233,8 +246,8 @@ an overlay that sets a pipeline argument ([development-builds.md](development-bu
 `playbooks/gpu-tee-vm.yml` and `roles/gpu-artifact/tasks/main.yml` refuse a build that breaks any of
 these:
 
-- `vm_version == 1.14.0`, the GPU line's version, which the workflow passes (`ansible/guest/VERSION`
-  is the CPU line's 1.22.9);
+- `vm_version == 1.15.0`, the GPU guest's release label, which the workflow passes (`ansible/guest/VERSION`
+  is the CPU line's 1.22.10);
 - the Ubuntu 26.04 base and `apt_mirror == https://snapshot.ubuntu.com/ubuntu/20260901T000000Z`;
 - `debug_build` false, `force_dm_verity`, `verity_external_scratch`, `rtmr3_gpu_platform_only` (TDX)
   and `no_cache == 'true'`;
@@ -247,32 +260,35 @@ these:
 
 | Input | Role |
 |---|---|
-| `guest-tools/build-inputs/gpu-1.14.0.json`, `gpu-snp-1.14.0.json` | build-input locks (TDX, SEV-SNP): `apt_snapshot` and every deb, image and archive digest; `gpu-resolved-build-inputs.py` checks the resolved manifest against them |
+| `guest-tools/build-inputs/gpu-1.15.0.json`, `gpu-snp-1.15.0.json` | build-input locks (TDX, SEV-SNP): `apt_snapshot` and every deb, image and archive digest; `gpu-resolved-build-inputs.py` checks the resolved manifest against them |
 | `host-tools/scripts/chutes/guest/gpu-platform-launch-profiles.json` (SEV-SNP: `gpu-platform-launch-profiles.sev-snp.json`) | the platform profile contract (`chutes.gpu-platform-profile-contract.v1`), installed into the guest at `/etc/chutes-gpu/gpu-platform-launch-profiles.json`. The TDX document's active profiles are `h200-8gpu`, with the 8-GPU Protected-PCIe shape `h200-8gpu-8gpu-n00001111`, and `h200-8gpu-spt`, one GPU per VM, with the shapes `h200-8gpu-spt-1gpu-n0` and `h200-8gpu-spt-1gpu-n1`; the SEV-SNP document has none |
+| `host-tools/scripts/chutes/guest/gpu-platform-launch-profiles.rtxpro6000.json` | the contract of the images for the RTX PRO 6000 (Intel TDX): one GPU per VM. They are built from a commit that has this document in place of `gpu-platform-launch-profiles.json` and no other change |
 | `ansible/guest/roles/rtmr3-measure/files/tdx-measure-gpu-platform.json` | the RTMR3 measured-path list of the platform chain |
 | `guest-tools/tdx-measure/` | the predictor source: a link to `external/chutes-tdx-measure/platform-predictor`, the `chutesai/chutes-tdx-measure` submodule at the commit this repository records; `CHUTES-UPSTREAM.md` lists its changes from upstream |
 
 The apt snapshot must agree in the build-input lock (`apt_snapshot`), the inventory (`apt_mirror`)
-and the assert in `roles/gpu-artifact/tasks/main.yml`. A kernel past what that snapshot holds fails
-inside the build VM ("no available installation candidate").
+and the assert in `roles/gpu-artifact/tasks/main.yml`. A kernel past what that snapshot holds needs
+its packages in `native_kernel_packages`; without them the build VM has "no available installation
+candidate". The build VM keeps running the base image's kernel: the driver is built for the class's
+kernel by name, after the headers of every other kernel are purged.
 
 ### Stages
 
 The stages are `gpu-artifact-workflow.py` commands, run in order from a clean checkout. `$SOURCE` is
 the `source` stage's output directory, `$GUEST` the build's output directory
 (`out/image/gpu`; SEV-SNP: `out/image/gpu-snp`), `$TRUST` the trust files of the
-[build command](#build-command) and `$V` the version (`1.14.0`).
+[build command](#build-command) and `$V` the version (`1.15.0`).
 
 1. **source**: `gpu-artifact-workflow.py source --launch-public-key $TRUST/validator-launch.pub
    --launch-key-epoch 1 --output $SOURCE` writes the source manifest and the resolved build-input
-   manifest (`gpu-1.14.0.source-manifest.json`, `gpu-1.14.0.resolved-build-inputs.json`). It hashes
+   manifest (`gpu-1.15.0.source-manifest.json`, `gpu-1.15.0.resolved-build-inputs.json`). It hashes
    the tree: any change between `source` and `build` fails the build.
 2. Check that the tree is clean: `git status --porcelain` is empty and
    `cpu-build-identity.py ignored-copied-files --repository-root .` names no file.
 3. **build**: `gpu-artifact-workflow.py build --validator-ca $TRUST/validator-ca.crt
    --launch-public-key $TRUST/validator-launch.pub --launch-key-epoch 1 --cosign-public-key
-   $TRUST/chute-image-cosign.pub --build-inputs $SOURCE/gpu-1.14.0.resolved-build-inputs.json
-   --source-manifest $SOURCE/gpu-1.14.0.source-manifest.json --kernel-bzimage <the class kernel
+   $TRUST/chute-image-cosign.pub --build-inputs $SOURCE/gpu-1.15.0.resolved-build-inputs.json
+   --source-manifest $SOURCE/gpu-1.15.0.source-manifest.json --kernel-bzimage <the class kernel
    lock's reproduced bzImage> --python-archive <the CPython 3.13 archive>
    --nvevidence-python-archive <the CPython 3.12.4 archive>`, run with `PYTHONDONTWRITEBYTECODE=1`.
    Output: `$GUEST/$V.qcow2`, `.qcow2.roothash`, `.vmlinuz`, `.initrd`, `.tdx-cmdline.platform`,
@@ -314,7 +330,7 @@ the `source` stage's output directory, `$GUEST` the build's output directory
    ```bash
    guest-image-provenance.py --prepare-only --role gpu --provider bare-metal --tee-type tdx \
      --debug-build false --debug-logging false --image $GUEST/$V.qcow2 \
-     --predicted-gpu-measurements <prediction> --version 1.14.0 \
+     --predicted-gpu-measurements <prediction> --version 1.15.0 \
      --source-manifest $GUEST/$V.source-manifest.json --source-manifest-sha256 <its sha256> \
      --gpu-hardware-evidence-dir <evidence dir> --output <dir>/$V.provenance.json
    ```
@@ -473,8 +489,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 guest-tools/scripts/gpu-artifact-workflow.py b
   --validator-ca "$TRUST/validator-ca.crt" \
   --launch-public-key "$TRUST/validator-launch.pub" --launch-key-epoch 1 \
   --cosign-public-key "$TRUST/chute-image-cosign.pub" \
-  --build-inputs "$SOURCE/gpu-1.14.0.resolved-build-inputs.json" \
-  --source-manifest "$SOURCE/gpu-1.14.0.source-manifest.json" \
+  --build-inputs "$SOURCE/gpu-1.15.0.resolved-build-inputs.json" \
+  --source-manifest "$SOURCE/gpu-1.15.0.source-manifest.json" \
   --python-archive /absolute/path/to/cpython-3.13-install_only_stripped.tar.gz \
   --nvevidence-python-archive /absolute/path/to/cpython-3.12.4-install_only_stripped.tar.gz \
   --extra-vars-file /absolute/path/to/owner-build.yml
@@ -493,7 +509,7 @@ hardlinks, special files, traversal and writable or privileged modes, and binds 
 into the build binding. [cpu-byovm.md](cpu-byovm.md#gpu-owner-vms) describes the guest
 at run time.
 
-Outputs land in `out/image/gpu-byovm/1.14.0.*`, with the direct-boot sidecars and a
+Outputs land in `out/image/gpu-byovm/1.15.0.*`, with the direct-boot sidecars and a
 `.qcow2.build-mode` owner marker. These are owner artifacts: continue with the vms SDK's
 `chutes vm measure`, `sign`, `register`, `upload` and `publish`
 ([chutes-vm-sdk](https://github.com/chutesai/chutes-vm-sdk)); the managed `predict`, `qualify` and
@@ -535,7 +551,7 @@ and `.tdx-cmdline`, `lsinitramfs <initrd> | grep -cx .random-seed` prints `0`, a
 re-prediction reproduces `<V>.tdx-measurements.json` byte for byte:
 
 ```bash
-V=$(cat ansible/guest/VERSION)   # or the inventory's vm_version, e.g. 1.14.0+vms13
+V=$(cat ansible/guest/VERSION)   # or the inventory's vm_version, e.g. 1.14.0+vms14
 python3 guest-tools/scripts/tdx-predict-measurements.py \
   --image out/image/cpu/$V.qcow2 --firmware firmware/OVMF.inteltdx.fd \
   --kernel out/image/cpu/$V.vmlinuz --initrd out/image/cpu/$V.initrd \
@@ -545,7 +561,7 @@ python3 guest-tools/scripts/tdx-predict-measurements.py \
 ```
 
 It reads the launch contract from `host-tools/scripts/chutes/guest/tdx-launch-profiles.json`
-(Ubuntu 26.04, QEMU `1:10.2.1+ds-1ubuntu3.2`, `pc-q35-10.2`, 16 profiles) and passes that release and
+(Ubuntu 26.04, QEMU `1:10.2.1+ds-1ubuntu3.4+chutes2`, `pc-q35-10.2`, 16 profiles) and passes that release and
 package version to `tdx-measure`. With one `--profile`, `--verified-quote <quote>` also compares the
 prediction with a real quote from a host of that release. An SEV-SNP build's pins are rendered from
 its signed provenance with `snp-matrix-pins.py` ([Pins](measurements.md#pins)).

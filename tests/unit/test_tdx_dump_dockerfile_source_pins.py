@@ -8,6 +8,7 @@ fetch and unpack tools.
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import os
@@ -23,6 +24,7 @@ MEASURE = ROOT / "guest-tools/tdx-measure"
 DOCKERFILE = MEASURE / "Dockerfile.qemu-acpi-dump"
 ACPI_RS = MEASURE / "src/acpi.rs"
 GUEST = ROOT / "host-tools/scripts/chutes/guest"
+PREDICTOR = ROOT / "guest-tools/scripts/tdx-predict-measurements.py"
 ROW_RE = re.compile(r"'(ppa|main) (\S+) ([0-9a-f]{64}) (\S+)'")
 VERSION = "1:10.2.1+ds-1ubuntu4"
 PPA_VERSION = "1:9.2.1+ds-1ubuntu4+tdx2.0~ppa2"
@@ -124,10 +126,16 @@ def test_every_version_the_tool_and_the_launch_contracts_build_is_pinned():
     }
     wanted = set(defaults.values())
     # tdx-predict-measurements.py hands --create-acpi-tables each contract's release and QEMU
-    # package version; the mode is the one acpi.rs gives that release.
+    # package version, or the source package it dumps that version from; the mode is the one
+    # acpi.rs gives that release.
+    (table,) = re.findall(
+        r"^DUMP_SOURCE_PACKAGES = (\{.*?^\})", PREDICTOR.read_text(), re.M | re.S
+    )
+    sources = ast.literal_eval(table)
     for release in tdx_profiles.HOST_RELEASE_CONTRACT_PATHS:
         contract = tdx_profiles.load_tdx_launch_contract_for_release(release)
-        wanted.add((defaults[f"ubuntu:{release}"][0], contract.qemu_package_version))
+        version = contract.qemu_package_version
+        wanted.add((defaults[f"ubuntu:{release}"][0], sources.get(version, version)))
     gpu = json.loads((GUEST / "gpu-tdx-launch-profiles.json").read_text())
     for profile in gpu["profiles"]:
         qemu = profile["qemu"]

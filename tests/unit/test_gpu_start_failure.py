@@ -425,7 +425,8 @@ def test_the_drivers_report_waits_for_the_launch_check(guest, tmp_path, monkeypa
 
 def test_the_step_comes_from_the_units_command_line():
     """With a step it waits for the launch; without one it reads what the check noted."""
-    run = "import runpy, sys, time\ndef sleep(_seconds): sys.exit('waits')\ntime.sleep = sleep\nrunpy.run_module('chutes_agent.gpu_start_failure', run_name='__main__', alter_sys=True)"
+    # subprocess sleeps for a few milliseconds too, while it waits for a program's end.
+    run = "import runpy, sys, time\nreal = time.sleep\ndef sleep(seconds): sys.exit('waits') if seconds >= 0.5 else real(seconds)\ntime.sleep = sleep\nrunpy.run_module('chutes_agent.gpu_start_failure', run_name='__main__', alter_sys=True)"
     environment = {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, sys.path))}
     for arguments, said in ((["gpu.bound"], "waits"), ([], "FileNotFoundError")):
         done = subprocess.run([sys.executable, "-c", run, *arguments], env=environment, capture_output=True, text=True, timeout=30)

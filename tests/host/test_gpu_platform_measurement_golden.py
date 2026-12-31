@@ -30,14 +30,14 @@ TEMPLATES = {
 # their 112 GiB stays below QEMU's AMD 1 TiB RAM move, so the token changes their QEMU input and
 # not their dumped tables.
 RTXPRO_TDX_1GPU_AGGREGATE = (
-    "25a1287c0bd05d8d51ebef1117078b948b5bac9cce3b1e1b4b99d1de34a8d813"
+    "abd551b7d198eb0d60bb256f8684a4585a6b4aabea83c7aea4b14bb3dbe429db"
 )
 RTXPRO_TDX_1GPU_ENTRIES = {
     f"{RTXPRO_TDX}/{RTXPRO_TDX}-1gpu-n0": {
-        "sha256": "603e5a476853d432110ae8e3b320aabf3692fccacbb4ab8f7f94d94fb1ea1eca"
+        "sha256": "527f40b2907bf03a154a27f0495621dac667a90b870351b230f847173c765c2b"
     },
     f"{RTXPRO_TDX}/{RTXPRO_TDX}-1gpu-n1": {
-        "sha256": "00c8f37a6ddc92e354201bf10e279d8937c40c795db2fee872c06c11a3d796a2"
+        "sha256": "25bd62445acce6e9b626bc4aab42a4b7f12736f1f3a43be213487566501b8e45"
     },
 }
 

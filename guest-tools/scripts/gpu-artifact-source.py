@@ -28,7 +28,10 @@ from typing import Any
 PLATFORM_CONTRACT_SCHEMA = "chutes.gpu-platform-profile-contract.v1"
 PLATFORM_CONTRACT_VERSION = 1
 SOURCE_VERSION = 3
-SOURCE_IDENTITY_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
+# X.Y.Z, or X.Y.Z+<release label>.
+SOURCE_IDENTITY_RE = re.compile(
+    r"^[0-9]+\.[0-9]+\.[0-9]+(?:\+[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$"
+)
 FABRIC_TENANCIES = ("spt", "partitioned")
 
 

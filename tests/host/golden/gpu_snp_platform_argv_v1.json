@@ -236,9 +236,12 @@
     "-bios",
     "/output/OVMF.amdsev.1g.fd",
     "-nodefaults",
+    "-no-user-config",
     "-vga",
     "none",
     "-no-reboot",
+    "-sandbox",
+    "on,obsolete=deny,resourcecontrol=deny",
     "-kernel",
     "/output/vmlinuz",
     "-initrd",
@@ -251,6 +254,8 @@
     "-daemonize",
     "-pidfile",
     "/output/qemu.pid",
+    "-run-with",
+    "user=1879048301:1879048301",
     "-drive",
     "file=/output/root.raw,if=none,id=virtio-disk0,cache=none,aio=native,format=raw,readonly=on,file.locking=off",
     "-drive",
@@ -258,7 +263,7 @@
     "-drive",
     "file=/output/scratch.raw,if=none,id=virtio-storage,cache=none,aio=threads,format=raw,discard=on,detect-zeroes=on",
     "-netdev",
-    "tap,id=n0,ifname=vmtaptest,script=no,downscript=no,vhost=on,queues=4",
+    "tap,id=n0,ifname=vmtaptest,script=no,downscript=no,vhost=off,vnet_hdr=off,queues=4",
     "-device",
     "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
     "-device",
@@ -274,7 +279,7 @@
     "-device",
     "vfio-pci,host=0000:17:00.0,bus=rp1,addr=0x0,iommufd=iommufd0"
    ],
-   "argv_sha256": "dd9f5893a2378132da438238ee60cf7f4e9469cb7a1f5a0c1ae53513807ff00f"
+   "argv_sha256": "211c33911843b57627481d178c6aa9371df07d702dcbdb566ad5fa478fbb47f2"
   },
   "rtxpro6000-snp-8gpu-2gpu-flat": {
    "argv": [
@@ -302,9 +307,12 @@
     "-bios",
     "/output/OVMF.amdsev.1g.fd",
     "-nodefaults",
+    "-no-user-config",
     "-vga",
     "none",
     "-no-reboot",
+    "-sandbox",
+    "on,obsolete=deny,resourcecontrol=deny",
     "-kernel",
     "/output/vmlinuz",
     "-initrd",
@@ -317,6 +325,8 @@
     "-daemonize",
     "-pidfile",
     "/output/qemu.pid",
+    "-run-with",
+    "user=1879048301:1879048301",
     "-drive",
     "file=/output/root.raw,if=none,id=virtio-disk0,cache=none,aio=native,format=raw,readonly=on,file.locking=off",
     "-drive",
@@ -324,7 +334,7 @@
     "-drive",
     "file=/output/scratch.raw,if=none,id=virtio-storage,cache=none,aio=threads,format=raw,discard=on,detect-zeroes=on",
     "-netdev",
-    "tap,id=n0,ifname=vmtaptest,script=no,downscript=no,vhost=on,queues=4",
+    "tap,id=n0,ifname=vmtaptest,script=no,downscript=no,vhost=off,vnet_hdr=off,queues=4",
     "-device",
     "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
     "-device",
@@ -344,7 +354,7 @@
     "-device",
     "vfio-pci,host=0000:2a:00.0,bus=rp2,addr=0x0,iommufd=iommufd0"
    ],
-   "argv_sha256": "85f25f3043c8ddc8dc75c20940b3d204b72f60a8c222d67eb778ee9e688986ca"
+   "argv_sha256": "767ced6e67f1384724baec96682b818aeacd8efabab77507239ea2a855289e68"
   },
   "rtxpro6000-snp-8gpu-3gpu-flat": {
    "argv": [
@@ -372,9 +382,12 @@
     "-bios",
     "/output/OVMF.amdsev.1g.fd",
     "-nodefaults",
+    "-no-user-config",
     "-vga",
     "none",
     "-no-reboot",
+    "-sandbox",
+    "on,obsolete=deny,resourcecontrol=deny",
     "-kernel",
     "/output/vmlinuz",
     "-initrd",
@@ -387,6 +400,8 @@
     "-daemonize",
     "-pidfile",
     "/output/qemu.pid",
+    "-run-with",
+    "user=1879048301:1879048301",
     "-drive",
     "file=/output/root.raw,if=none,id=virtio-disk0,cache=none,aio=native,format=raw,readonly=on,file.locking=off",
     "-drive",
@@ -394,7 +409,7 @@
     "-drive",
     "file=/output/scratch.raw,if=none,id=virtio-storage,cache=none,aio=threads,format=raw,discard=on,detect-zeroes=on",
     "-netdev",
-    "tap,id=n0,ifname=vmtaptest,script=no,downscript=no,vhost=on,queues=4",
+    "tap,id=n0,ifname=vmtaptest,script=no,downscript=no,vhost=off,vnet_hdr=off,queues=4",
     "-device",
     "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
     "-device",
@@ -418,7 +433,7 @@
     "-device",
     "vfio-pci,host=0000:3d:00.0,bus=rp3,addr=0x0,iommufd=iommufd0"
    ],
-   "argv_sha256": "9900972500e718dec4d02cccde6a61b9e454abf318dc333af9cf87aad8704fb4"
+   "argv_sha256": "4e29b54e350518afcbe5b8e45b33aecb032818f5216d026d54f8a228d0527eb6"
   },
   "rtxpro6000-snp-8gpu-4gpu-flat": {
    "argv": [
@@ -446,9 +461,12 @@
     "-bios",
     "/output/OVMF.amdsev.1g.fd",
     "-nodefaults",
+    "-no-user-config",
     "-vga",
     "none",
     "-no-reboot",
+    "-sandbox",
+    "on,obsolete=deny,resourcecontrol=deny",
     "-kernel",
     "/output/vmlinuz",
     "-initrd",
@@ -461,6 +479,8 @@
     "-daemonize",
     "-pidfile",
     "/output/qemu.pid",
+    "-run-with",
+    "user=1879048301:1879048301",
     "-drive",
     "file=/output/root.raw,if=none,id=virtio-disk0,cache=none,aio=native,format=raw,readonly=on,file.locking=off",
     "-drive",
@@ -468,7 +488,7 @@
     "-drive",
     "file=/output/scratch.raw,if=none,id=virtio-storage,cache=none,aio=threads,format=raw,discard=on,detect-zeroes=on",
     "-netdev",
-    "tap,id=n0,ifname=vmtaptest,script=no,downscript=no,vhost=on,queues=4",
+    "tap,id=n0,ifname=vmtaptest,script=no,downscript=no,vhost=off,vnet_hdr=off,queues=4",
     "-device",
     "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
     "-device",
@@ -496,7 +516,7 @@
     "-device",
     "vfio-pci,host=0000:50:00.0,bus=rp4,addr=0x0,iommufd=iommufd0"
    ],
-   "argv_sha256": "1b7ec68b943b6526d0ae098392e0e7f582f77982ca382bbd4839ce6b1a967259"
+   "argv_sha256": "220eabf4beb4e6da747496af05e7be255bae266b06f125854b6932596370717c"
   },
   "rtxpro6000-snp-8gpu-5gpu-flat": {
    "argv": [
@@ -524,9 +544,12 @@
     "-bios",
     "/output/OVMF.amdsev.1g.fd",
     "-nodefaults",
+    "-no-user-config",
     "-vga",
     "none",
     "-no-reboot",
+    "-sandbox",
+    "on,obsolete=deny,resourcecontrol=deny",
     "-kernel",
     "/output/vmlinuz",
     "-initrd",
@@ -539,6 +562,8 @@
     "-daemonize",
     "-pidfile",
     "/output/qemu.pid",
+    "-run-with",
+    "user=1879048301:1879048301",
     "-drive",
     "file=/output/root.raw,if=none,id=virtio-disk0,cache=none,aio=native,format=raw,readonly=on,file.locking=off",
     "-drive",
@@ -546,7 +571,7 @@
     "-drive",
     "file=/output/scratch.raw,if=none,id=virtio-storage,cache=none,aio=threads,format=raw,discard=on,detect-zeroes=on",
     "-netdev",
-    "tap,id=n0,ifname=vmtaptest,script=no,downscript=no,vhost=on,queues=4",
+    "tap,id=n0,ifname=vmtaptest,script=no,downscript=no,vhost=off,vnet_hdr=off,queues=4",
     "-device",
     "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
     "-device",
@@ -578,7 +603,7 @@
     "-device",
     "vfio-pci,host=0000:9b:00.0,bus=rp5,addr=0x0,iommufd=iommufd0"
    ],
-   "argv_sha256": "fba0c0fb191e76193ac4f39e5a767e7e802f4e9cb962c4b8d59eec4fdab30ac4"
+   "argv_sha256": "488e660510160b7b01ce626ffe63f5d47a90ea0e9b352d2be9b5174521472fdf"
   },
   "rtxpro6000-snp-8gpu-6gpu-flat": {
    "argv": [
@@ -606,9 +631,12 @@
     "-bios",
     "/output/OVMF.amdsev.1g.fd",
     "-nodefaults",
+    "-no-user-config",
     "-vga",
     "none",
     "-no-reboot",
+    "-sandbox",
+    "on,obsolete=deny,resourcecontrol=deny",
     "-kernel",
     "/output/vmlinuz",
     "-initrd",
@@ -621,6 +649,8 @@
     "-daemonize",
     "-pidfile",
     "/output/qemu.pid",
+    "-run-with",
+    "user=1879048301:1879048301",
     "-drive",
     "file=/output/root.raw,if=none,id=virtio-disk0,cache=none,aio=native,format=raw,readonly=on,file.locking=off",
     "-drive",
@@ -628,7 +658,7 @@
     "-drive",
     "file=/output/scratch.raw,if=none,id=virtio-storage,cache=none,aio=threads,format=raw,discard=on,detect-zeroes=on",
     "-netdev",
-    "tap,id=n0,ifname=vmtaptest,script=no,downscript=no,vhost=on,queues=4",
+    "tap,id=n0,ifname=vmtaptest,script=no,downscript=no,vhost=off,vnet_hdr=off,queues=4",
     "-device",
     "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
     "-device",
@@ -664,7 +694,7 @@
     "-device",
     "vfio-pci,host=0000:ae:00.0,bus=rp6,addr=0x0,iommufd=iommufd0"
    ],
-   "argv_sha256": "cb42e54160c89ed21b52e1d43a71952c2222a9698f754748b36bce1e2197dd0b"
+   "argv_sha256": "071da6a8def028d794bee7844fbb015255b15161fa04649ff0d85a1f545b99e3"
   },
   "rtxpro6000-snp-8gpu-7gpu-flat": {
    "argv": [
@@ -692,9 +722,12 @@
     "-bios",
     "/output/OVMF.amdsev.1g.fd",
     "-nodefaults",
+    "-no-user-config",
     "-vga",
     "none",
     "-no-reboot",
+    "-sandbox",
+    "on,obsolete=deny,resourcecontrol=deny",
     "-kernel",
     "/output/vmlinuz",
     "-initrd",
@@ -707,6 +740,8 @@
     "-daemonize",
     "-pidfile",
     "/output/qemu.pid",
+    "-run-with",
+    "user=1879048301:1879048301",
     "-drive",
     "file=/output/root.raw,if=none,id=virtio-disk0,cache=none,aio=native,format=raw,readonly=on,file.locking=off",
     "-drive",
@@ -714,7 +749,7 @@
     "-drive",
     "file=/output/scratch.raw,if=none,id=virtio-storage,cache=none,aio=threads,format=raw,discard=on,detect-zeroes=on",
     "-netdev",
-    "tap,id=n0,ifname=vmtaptest,script=no,downscript=no,vhost=on,queues=4",
+    "tap,id=n0,ifname=vmtaptest,script=no,downscript=no,vhost=off,vnet_hdr=off,queues=4",
     "-device",
     "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
     "-device",
@@ -754,7 +789,7 @@
     "-device",
     "vfio-pci,host=0000:c1:00.0,bus=rp7,addr=0x0,iommufd=iommufd0"
    ],
-   "argv_sha256": "ff96793badcae380b6bbbaa7bf6717730966b98cb89866deac6228d4b794f45f"
+   "argv_sha256": "bdaf9495dc7f1849739ac2f977103628105c2bf1acc7e94f7dce615e6313935d"
   },
   "rtxpro6000-snp-8gpu-8gpu-flat": {
    "argv": [
@@ -782,9 +817,12 @@
     "-bios",
     "/output/OVMF.amdsev.1g.fd",
     "-nodefaults",
+    "-no-user-config",
     "-vga",
     "none",
     "-no-reboot",
+    "-sandbox",
+    "on,obsolete=deny,resourcecontrol=deny",
     "-kernel",
     "/output/vmlinuz",
     "-initrd",
@@ -797,6 +835,8 @@
     "-daemonize",
     "-pidfile",
     "/output/qemu.pid",
+    "-run-with",
+    "user=1879048301:1879048301",
     "-drive",
     "file=/output/root.raw,if=none,id=virtio-disk0,cache=none,aio=native,format=raw,readonly=on,file.locking=off",
     "-drive",
@@ -804,7 +844,7 @@
     "-drive",
     "file=/output/scratch.raw,if=none,id=virtio-storage,cache=none,aio=threads,format=raw,discard=on,detect-zeroes=on",
     "-netdev",
-    "tap,id=n0,ifname=vmtaptest,script=no,downscript=no,vhost=on,queues=4",
+    "tap,id=n0,ifname=vmtaptest,script=no,downscript=no,vhost=off,vnet_hdr=off,queues=4",
     "-device",
     "virtio-blk-pci,drive=virtio-disk0,bus=pcie.0,addr=0x2",
     "-device",
@@ -848,7 +888,7 @@
     "-device",
     "vfio-pci,host=0000:d4:00.0,bus=rp8,addr=0x0,iommufd=iommufd0"
    ],
-   "argv_sha256": "ea728acb6dbe86cfbb1e2cfdb91076e118ed8d1d31554a1e277dd1d8ff4f9eb5"
+   "argv_sha256": "4c1867e8857a190cf68a623a282da62666e0d71afb97aac713c79a7a1cf767c1"
   }
  }
 }

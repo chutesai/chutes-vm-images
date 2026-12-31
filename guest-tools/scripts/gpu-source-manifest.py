@@ -28,7 +28,10 @@ from git_source_index import (  # noqa: E402
 )
 
 BUILD_INPUTS_MANIFEST_PATH = "generated/gpu-build-inputs.json"
-SOURCE_IDENTITY_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
+# X.Y.Z, or X.Y.Z+<release label>.
+SOURCE_IDENTITY_RE = re.compile(
+    r"^[0-9]+\.[0-9]+\.[0-9]+(?:\+[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$"
+)
 
 
 def canonical_bytes(value: dict) -> bytes:

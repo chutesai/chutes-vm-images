@@ -10,6 +10,7 @@ from chutes.guest.gpu_launch import (
     build_measurement_gpu_qemu_shape,
 )
 from chutes.guest.gpu_tdx_profiles import load_gpu_tdx_launch_contract
+from chutes.guest.isolation import tap_of
 
 
 def _inputs(profile, mode):
@@ -132,3 +133,20 @@ def test_qmp_sockets_are_live_only_and_do_not_change_measurement_shape():
         paths=paths,
         identity=identity,
     )
+
+
+@pytest.mark.parametrize("mode", ["platform", "miner"])
+def test_the_whole_fabric_path_starts_no_guest(mode):
+    profile = load_gpu_tdx_launch_contract().by_id("b200-8gpu")
+    bdfs, nodes, paths, identity = _inputs(profile, mode)
+    live = build_live_gpu_qemu_argv(
+        qemu_binary="/opt/qemu/qemu-system-x86_64",
+        profile=profile,
+        management_mode=mode,
+        gpu_bdfs=bdfs,
+        gpu_numa_nodes=nodes,
+        paths=paths,
+        identity=identity,
+    )
+    with pytest.raises(ValueError, match="serves all virtual devices itself"):
+        tap_of(live)

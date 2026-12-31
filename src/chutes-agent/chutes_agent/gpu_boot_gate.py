@@ -50,8 +50,10 @@ MINER_ABSENCE_SCHEMA = "chutes.gpu-miner-absence"
 MINER_ABSENCE_VERSION = 1
 MINER_ABSENCE_PATH = Path("/etc/chutes-gpu/miner-absence.json")
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+# X.Y.Z, or X.Y.Z+<release label>.
 _RELEASE_VERSION_RE = re.compile(
     r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+    r"(?:\+[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?"
 )
 _PROFILE_KEYS = frozenset(
     {"status", "multi_gpu_mode", "nvswitch_count", "expected_gpu_identifiers"}

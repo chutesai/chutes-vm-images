@@ -209,6 +209,25 @@
           register: _vdeps
           changed_when: _vdeps.rc == 0
 
+        # A GCP /boot holds the class kernel alone, and a CPU owner image carries no kernel it doesn't boot. A managed
+        # bare-metal image, a GPU owner image and a stage 0 with GPU export their kernel by name and keep the
+        # snapshot's files.
+        - name: Remove the apt snapshot's kernel from an image that boots a newer one
+          when:
+            - (native_kernel_packages | default({})).version | default('') == guest_native_kernel_version
+            - (guest_packaged_kernel | default({})) | length == 0
+            - not (dmv_managed_bare_metal | bool)
+            - cpu_only | default(false) | bool
+            - not (owner_vm_stage0_gpu | default(false) | bool)
+          ansible.builtin.command:
+            argv:
+              - /bin/bash
+              - "{{ repo_root }}/guest-tools/scripts/remove-other-kernels.sh"
+              - "{{ verity_root_mount }}"
+              - "{{ dmv_kernel_release | trim }}"
+          register: _vother_kernels
+          changed_when: "'removed: nothing' not in _vother_kernels.stdout"
+
         # verity-open requires --panic-on-corruption; refuse an image whose bundled veritysetup lacks it.
         - name: Assert the guest veritysetup supports --panic-on-corruption (fail closed)
           ansible.builtin.command: >-

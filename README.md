@@ -98,8 +98,9 @@ With the committed locks:
 | CPU BYOVM, bare-metal TDX and SEV-SNP | `inventory.cpu.yml`, `inventory.snp.yml` with `playbooks/cpu-byovm.yml` | Built by its owner from their application and inputs. The SEV-SNP build stops at its launch measurement unless it passes `-e snp_measure_tool_lock=<declared lock>` |
 | GPU BYOVM, bare-metal TDX | `inventory.tdx-vms-gpu.yml` through `gpu-artifact-workflow.py build --owner-vm` | Built by its owner from their application and inputs |
 
-Release labels: the CPU-family images carry `ansible/guest/VERSION` (1.22.9) unless their inventory
-sets one; the site inventories set `1.14.0+vms13`. The GPU guest is the 1.14.0 line, the sandbox
+Release labels: the CPU-family images carry `ansible/guest/VERSION` (1.22.10) unless their inventory
+sets one; the site inventories set `1.14.0+vms14`, or `1.15.0` for the Intel TDX storage guest. The
+GPU guest carries `1.15.0`, the sandbox
 class carries `sandbox_release` (1.25.6) and a stage 0 its `owner_vm_stage0_release` (`s0-...`).
 
 The site's managed images carry no guest login (no account with passwordless sudo on the guest's
@@ -115,7 +116,8 @@ Chutes publishes the signed measurement manifest of each image it offers in its 
 version and carries the expected measurements; "Get the manifest" in
 [chutes-attest's README](https://github.com/chutesai/chutes-attest#get-the-manifest) shows how to
 fetch an entry and verify it. The build identity of a managed CPU-family image or a stage 0 names the
-chutes-vm-images commit it was built from (below).
+chutes-vm-images commit it was built from (below). [docs/releases.md](docs/releases.md) says what
+changed in a release and names the tag to rebuild an image from.
 
 ## Reproduce an image
 
@@ -189,7 +191,7 @@ recorded commit; a build's identity records the tree as not clean when one is no
 | | `tests/` | `unit`, `host`, `owner_vm_stage0` and `tooling` tests, with their fixtures |
 | | `src/chutes-key-vault/chutes_key_vault/` | The key service's package, for the guest/key-service parity test: a link into `external/chutes-key-vault` |
 | | `out/` | Build outputs (`out/image/`) and run-vm's cloud-init scratch (`out/run-vm/`), ignored by git |
-| Docs | `docs/` | [Building images](docs/building-images.md), [the build host](docs/build-host.md), [development builds](docs/development-builds.md), [measurements, provenance and pins](docs/measurements.md), [reproducible releases](docs/reproducible-releases.md), [the GCP images](docs/gcp-images.md), [owner VMs](docs/owner-vm.md) and [the stage-0 protocol](docs/owner-vm-protocol.md), [BYOVM images](docs/cpu-byovm.md), [the GPU guest](docs/tee-gpu-vm-guide.md), [host launch](docs/host-launch.md) (QEMU confinement and the emulated board), [access configuration verification](docs/verify-access-config.md), [guest time and freshness](docs/guest-time-and-freshness.md), [bare-metal qualification](docs/baremetal-qualification.md) |
+| Docs | `docs/` | [Releases](docs/releases.md), [building images](docs/building-images.md), [the build host](docs/build-host.md), [development builds](docs/development-builds.md), [measurements, provenance and pins](docs/measurements.md), [reproducible releases](docs/reproducible-releases.md), [the GCP images](docs/gcp-images.md), [owner VMs](docs/owner-vm.md) and [the stage-0 protocol](docs/owner-vm-protocol.md), [BYOVM images](docs/cpu-byovm.md), [the GPU guest](docs/tee-gpu-vm-guide.md), [host launch](docs/host-launch.md) (QEMU confinement and the emulated board), [access configuration verification](docs/verify-access-config.md), [guest time and freshness](docs/guest-time-and-freshness.md), [bare-metal qualification](docs/baremetal-qualification.md) |
 | | `LICENSE`, `NOTICE`, `LICENSES/` | The licence, and the licence texts of the third-party parts `NOTICE` lists |
 
 ## Licence

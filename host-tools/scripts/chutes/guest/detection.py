@@ -93,7 +93,7 @@ def detect_qemu_version(qemu_binary: str = "qemu-system-x86_64") -> str | None:
 
 
 def require_qemu_sandbox_support(qemu_binary: str) -> None:
-    """Refuse a CPU launch unless ``qemu_binary`` accepts the launch's ``-sandbox`` option.
+    """Refuse a launch unless ``qemu_binary`` accepts the launch's ``-sandbox`` option.
 
     ``-version`` makes QEMU parse the option as the launch does and exit before any VM starts;
     there is no unsandboxed fallback.

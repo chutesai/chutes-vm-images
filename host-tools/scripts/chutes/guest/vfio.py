@@ -1,13 +1,17 @@
 """VFIO device binding, PCI cleanup, SR-IOV VF creation, and udev rules."""
 
 import concurrent.futures
+import json
 import os
 import re
 import subprocess
 import time
+from pathlib import Path
 
 # SR-IOV VFs per InfiniBand PF for passthrough.
 IB_VFS_PER_PF = 1
+# Only on a host whose VMs have one GPU each and no NVSwitch; gone with the boot.
+GPUS_AT_START = "/run/chutes/gpus-at-start.json"
 
 
 def ensure_sriov_vfs(pf_bdf: str, num_vfs: int = IB_VFS_PER_PF) -> bool:
@@ -148,16 +152,55 @@ def has_stale_vfio_devices(devices: list[str]) -> bool:
 
 # The unbind writer ``_sysfs_write`` starts (``sudo bash -c "echo <bdf> > .../unbind"``).
 _VFIO_UNBIND_WRITER = re.compile(
-    r"(?:^|\s)-c echo \S+ > /sys/bus/pci/drivers/vfio-pci/unbind$"
+    r"(?:^|\s)-c echo (\S+) > /sys/bus/pci/drivers/vfio-pci/unbind$"
 )
+_GPU_TOOL = re.compile(r"nvidia-gpu-tools\b.*\s--gpu-bdf=(\S+)")
 
 
-def in_flight_pci_tasks() -> list[str]:
+def note_gpus_at_start(gpu_bdfs: list[str], path: str | Path = GPUS_AT_START) -> None:
+    """Keep every GPU of the boot's first inventory; a later inventory of the boot changes nothing."""
+    if gpus_at_start(path):
+        return
+    target = Path(path)
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        scratch = target.with_name(f"{target.name}.tmp")
+        scratch.write_text(json.dumps(sorted(gpu_bdfs)))
+        scratch.replace(target)
+    except OSError as exc:
+        print(f"  Warning: can't note the GPUs of this boot in {target}: {exc}")
+
+
+def gpus_at_start(path: str | Path = GPUS_AT_START) -> list[str]:
+    """What :func:`note_gpus_at_start` kept, also of a GPU that is gone from the bus since; else empty."""
+    try:
+        noted = json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return []
+    if not isinstance(noted, list) or not all(isinstance(bdf, str) for bdf in noted):
+        return []
+    return noted
+
+
+def _is_tied_to_no_other(device_bdf: str) -> bool:
+    """True for an RTX PRO 6000 Server Edition: no NVSwitch, and each guest has one. A GPU that is gone
+    from the bus is known from the note of the boot's first inventory."""
+    try:
+        with open(f"/sys/bus/pci/devices/{device_bdf}/device") as handle:
+            return handle.read().strip().lower() == "0x2bb5"
+    except OSError:
+        return device_bdf in gpus_at_start()
+
+
+def in_flight_pci_tasks(devices: list[str] | None = None) -> list[str]:
     """Return cmdlines of unfinished vfio-pci unbinds and D-state nvidia-gpu-tools tasks.
 
     An unbind writer counts in any state but a zombie: ``vfio_pci_remove`` waits for the
     device's last user in an interruptible sleep (state S) while it holds the device lock, and
-    the device's ``driver`` link is already gone by then, so only the writer shows it.
+    the device's ``driver`` link is already gone by then, so only the writer shows it. Such a
+    wait blocks its own device only: with ``devices``, one for any other device does not count.
+    D state counts for every device, except on a GPU that is tied to no other
+    (:func:`_is_tied_to_no_other`): the kernel locks and the tool opens only the one it was given.
     """
     try:
         result = subprocess.run(
@@ -173,29 +216,38 @@ def in_flight_pci_tasks() -> list[str]:
     tasks: list[str] = []
     for line in result.stdout.splitlines():
         stat, _, args = line.strip().partition(" ")
-        if _VFIO_UNBIND_WRITER.search(args.strip()) and not stat.startswith("Z"):
-            tasks.append(line.strip())
+        unbind = _VFIO_UNBIND_WRITER.search(args.strip())
+        named = unbind or _GPU_TOOL.search(args)
+        if devices is not None and named and named[1] not in devices:
+            if _is_tied_to_no_other(named[1]):
+                continue
+        if unbind and not stat.startswith("Z"):
+            if devices is None or unbind[1] in devices or stat.startswith("D"):
+                tasks.append(line.strip())
         elif stat.startswith("D") and "nvidia-gpu-tools" in args:
             tasks.append(line.strip())
     return tasks
 
 
-def pci_operations_wedged() -> bool:
+def pci_operations_wedged(devices: list[str] | None = None) -> bool:
     """Return True if a vfio-pci unbind is unfinished or nvidia-gpu-tools is stuck in D state.
 
-    An SBR or CC-mode command on such a device blocks behind its device lock.
+    An SBR or CC-mode command on such a device blocks behind its device lock. ``devices``: the
+    ones the caller is about to use (see :func:`in_flight_pci_tasks`).
     """
-    return bool(in_flight_pci_tasks())
+    return bool(in_flight_pci_tasks(devices))
 
 
-def wait_pci_operations_idle(timeout_secs: float = 90.0) -> bool:
+def wait_pci_operations_idle(
+    timeout_secs: float = 90.0, devices: list[str] | None = None
+) -> bool:
     """Wait for unfinished vfio unbinds and D-state gpu-tools tasks; True when none remain.
 
     A timed-out unbind subprocess can still complete in the kernel shortly after.
     """
     deadline = time.time() + timeout_secs
     while time.time() < deadline:
-        if not pci_operations_wedged():
+        if not pci_operations_wedged(devices):
             return True
         time.sleep(2)
     return False

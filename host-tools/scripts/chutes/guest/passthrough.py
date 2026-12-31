@@ -169,7 +169,7 @@ def _prepare_devices(
     if profile.should_passthrough_nvswitches(total_gpus) and nvswitches:
         all_devices.extend(nvswitches)
     all_devices.extend(ib_devices)
-    if pci_operations_wedged():
+    if pci_operations_wedged(all_devices):
         raise RuntimeError(
             "PCI operations are unfinished (a vfio-pci unbind still waiting for "
             "its device, or nvidia-gpu-tools in uninterruptible D state). SBR "
@@ -187,9 +187,9 @@ def _prepare_devices(
         )
         unbind_failed = unbind_stale_vfio_devices(all_devices)
 
-        if pci_operations_wedged():
+        if pci_operations_wedged(all_devices):
             print("  Waiting for in-flight vfio unbind(s) to finish...")
-            if not wait_pci_operations_idle(timeout_secs=90):
+            if not wait_pci_operations_idle(timeout_secs=90, devices=all_devices):
                 raise RuntimeError(
                     "a vfio-pci unbind did not finish (its device is still held, "
                     "or the PCI subsystem is wedged). SBR cannot run until it "
@@ -198,7 +198,7 @@ def _prepare_devices(
 
         needs_sbr = unbind_failed > 0 or has_stale_vfio_devices(all_devices)
         if needs_sbr:
-            if pci_operations_wedged():
+            if pci_operations_wedged(all_devices):
                 raise RuntimeError(
                     "a vfio-pci unbind did not finish (its device is still held, "
                     "or the PCI subsystem is wedged). SBR cannot run until it "
@@ -563,13 +563,16 @@ def prepare_lease_subset(
     platform_profile,
     fabric_partition=None,
     fabric_client=None,
+    refuse_sbr: bool = False,
 ) -> dict:
     """Prepare one lease's devices for launch, touching nothing outside the lease.
 
     Ancillary endpoints (sibling functions in the launch claims) are vfio-bound so their IOMMU
     groups are viable, but never enter the guest topology. ``platform_profile``'s multi-GPU mode or
     fabric tenancy clause is checked before any mutation; a ``partitioned`` lease's partition is
-    activated after the vfio bind.
+    activated after the vfio bind. ``refuse_sbr`` is for a whole board whose GPUs other guests may
+    have used in this boot: a device that stays bound fails the launch instead of the SBR, because
+    a driver that starts on a GPU after an SBR in the same boot can reset the host.
     """
 
     from chutes.guest.gpu.allocation import (
@@ -639,19 +642,23 @@ def prepare_lease_subset(
     for device in [*expected["devices"], *expected["nvswitches"]]:
         reset_domains.setdefault(device["reset_domain"], device["bdf"])
 
-    if tenancy is None:
-        _prepare_devices(gpus, nvswitches, ancillary_endpoints, profile, reset_domains)
-        return subset
-
     def escalation_reset_args(bdf: str) -> list[str]:
         arguments = lease_reset_args(profile, platform_profile, bdf)
-        if tenancy == "spt" and "--reset-with-sbr" in arguments:
+        if (tenancy == "spt" or refuse_sbr) and "--reset-with-sbr" in arguments:
             raise GpuAllocationFailure(
                 "gpu_reset_not_flr",
-                f"spt GPU {bdf} would need an SBR escalation; refusing before any reset",
+                f"{tenancy or 'whole-board'} GPU {bdf} would need an SBR escalation; "
+                "refusing before any reset",
                 evidence={"bdf": bdf},
             )
         return arguments
+
+    if tenancy is None:
+        refusal = {"escalation_reset_args": escalation_reset_args} if refuse_sbr else {}
+        _prepare_devices(
+            gpus, nvswitches, ancillary_endpoints, profile, reset_domains, **refusal
+        )
+        return subset
 
     _prepare_devices(
         gpus,

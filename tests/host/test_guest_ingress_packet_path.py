@@ -49,22 +49,26 @@ LISTENER = textwrap.dedent("""
     threading.Event().wait()
     """)
 
-# probe.py LABEL HOST PORT [SOURCE] [udp]: a TCP connect (or one UDP datagram and its answer)
-# from SOURCE when given.
+# probe.py LABEL HOST PORT [SOURCE] [udp|options]: a TCP connect (or one UDP datagram and its answer)
+# from SOURCE when given; with "options" its IPv4 headers carry the shortest options there are.
 PROBE = textwrap.dedent("""
     import socket, sys
     label, host, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
     source = sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] else None
     udp = len(sys.argv) > 5 and sys.argv[5] == "udp"
+    options = len(sys.argv) > 5 and sys.argv[5] == "options"
     try:
         if udp:
             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(2.0)
             s.bind((source or "0.0.0.0", 0)); s.sendto(b"ping", (host, port))
             data = s.recv(64).decode().strip(); s.close()
         else:
-            s = socket.create_connection(
-                (host, port), timeout=2.0, source_address=(source, 0) if source else None
-            )
+            s = socket.socket(); s.settimeout(2.0)
+            if options:
+                s.setsockopt(socket.IPPROTO_IP, socket.IP_OPTIONS, b"\\x01" * 4)
+            if source:
+                s.bind((source, 0))
+            s.connect((host, port))
             data = s.recv(64).decode().strip(); s.close()
         print(f"RESULT {label} CONNECTED {data}")
     except socket.timeout:
@@ -284,6 +288,12 @@ SCRIPT = textwrap.dedent("""
     probe $CT container_to_overlay_8002 10.66.0.1 8002
     guard=$(nft list chain inet chutes_ingress overlay_guard 2>/dev/null | grep -o 'packets [0-9]*' || echo absent)
     echo "GUARD $guard"
+    ip_options() { nft list table inet chutes_ip_options 2>/dev/null | grep -o 'packets [0-9]*' || echo absent; }
+    echo "OPTIONS_BEFORE $(ip_options)"
+    probe $L0 nic_guest_8444 192.168.100.10 8444
+    probe $L0 nic_guest_8444_options 192.168.100.10 8444 "" options
+    probe $OW owner_to_overlay_8888_options 10.66.0.1 8888 10.66.0.2 options
+    echo "OPTIONS_AFTER $(ip_options)"
     echo "TCPSET $(nft list set inet chutes_ingress workload_tcp | tr -d '\\n' | grep -o 'elements = {[^}]*}')"
     if [ "$SSH_ONLY" = 2 ]; then
         # Flows the address carried before it joined ssh_only_peers (a reclaimed
@@ -454,6 +464,9 @@ def _run_packet_path(
             outcome["guard_packets"] = int(line.split()[-1])
         elif line.startswith("GUARD "):
             outcome["guard_packets"] = None
+        elif line.startswith("OPTIONS_"):
+            label, *found = line.split()
+            outcome[label.lower()] = int(found[1]) if len(found) == 2 else None
         elif line.startswith("TCPSET "):
             outcome["workload_tcp"] = line[len("TCPSET ") :]
         elif line.startswith("SSHSET "):
@@ -552,6 +565,34 @@ def test_container_cannot_reach_the_overlay_address(packet_path):
     assert packet_path["container_to_overlay_8002"][0] == "DROPPED", packet_path
 
 
+def test_tcp_with_ipv4_options_is_dropped(packet_path):
+    """To the guest and to what it forwards; every connection without options passes uncounted."""
+    assert packet_path["options_before"] == 0, packet_path
+    assert packet_path["nic_guest_8444"] == (
+        "CONNECTED",
+        "HELLO-FROM-GUEST-PORT-8444",
+    ), packet_path
+    assert packet_path["nic_guest_8444_options"][0] == "DROPPED", packet_path
+    assert packet_path["owner_to_overlay_8888_options"][0] == "DROPPED", packet_path
+    assert packet_path["options_after"] >= 2, packet_path
+
+
+def test_without_its_table_tcp_with_ipv4_options_passes(netns_tools, tmp_path):
+    rendered = _render_base()
+    start = rendered.index("table inet chutes_ip_options {")
+    end = rendered.index("\n}\n", start) + len("\n}\n")
+    outcome = _run_packet_path(tmp_path / "options", rendered[:start] + rendered[end:])
+    assert outcome["options_after"] is None, outcome
+    assert outcome["nic_guest_8444_options"] == (
+        "CONNECTED",
+        "HELLO-FROM-GUEST-PORT-8444",
+    ), outcome
+    assert outcome["owner_to_overlay_8888_options"] == (
+        "CONNECTED",
+        "HELLO-FROM-CONTAINER-PORT-8888",
+    ), outcome
+
+
 VALIDATOR_FORWARD_ACCEPT = (
     '        oifname { "podman*", "cni-podman*" } tcp dport @validator_tcp accept\n'
 )
@@ -568,7 +609,8 @@ def test_without_the_guard_only_the_validator_forward_accept_reaches_8002(
     start = rendered.index("    chain overlay_guard {")
     end = rendered.index("    }\n", start) + len("    }\n")
     without_guard = rendered[:start] + rendered[end:]
-    assert "hook prerouting" not in without_guard
+    table = without_guard.index("\ntable inet chutes_ingress {")
+    assert "hook prerouting" not in without_guard[table:]
     outcome = _run_packet_path(tmp_path / "no-guard", without_guard)
     assert outcome["nic_to_overlay_8002"][0] == "DROPPED", outcome
     assert outcome["nic_to_overlay_8888"][0] == "DROPPED", outcome

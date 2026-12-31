@@ -5,6 +5,10 @@ share it): unsealed, or sealed with external egress, it reaches public addresses
 without it, only reply packets leave. Other UIDs are accepted, so this limits what the application
 itself connects to (docs/cpu-byovm.md), not what leaves on its behalf: DNS lookups, for one, go out
 from systemd-resolved to the measured ``dns_server`` even when the application is sealed.
+
+TCP over IPv4 whose IP header carries options is dropped before anything reads them, as in the managed images'
+base.nft: nothing in the image and no peer of it sends such packets. In stage 0 the rule goes with this table at the
+handover; the owner's system loads its own rules.
 """
 import asyncio
 import json
@@ -14,6 +18,10 @@ from chutes_agent.native_network import _match,_destination,DENIED_IPV4,DENIED_I
 def policy_document(external,*,sealed):
     table="chutes_vm"
     commands=[{"destroy":{"table":{"family":"inet","name":table}}},{"add":{"table":{"family":"inet","name":table,"comment":"sealed" if sealed else "initializing"}}}]
+    # After fragments are put together (-400), before everything else.
+    commands.append({"add":{"chain":{"family":"inet","table":table,"name":"prerouting","type":"filter","hook":"prerouting","prio":-310,"policy":"accept"}}})
+    options=[_match({"payload":{"protocol":"ip","field":"protocol"}},"tcp"),_match({"payload":{"protocol":"ip","field":"hdrlength"}},5,">"),{"drop":None}]
+    commands.append({"add":{"rule":{"family":"inet","table":table,"chain":"prerouting","comment":"vm:prerouting:0","expr":options}}})
     for chain,policy in (("input","drop"),("forward","drop"),("output","accept")):
         commands.append({"add":{"chain":{"family":"inet","table":table,"name":chain,"type":"filter","hook":chain,"prio":-195,"policy":policy}}})
         rules=[]

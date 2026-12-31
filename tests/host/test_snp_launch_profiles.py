@@ -16,12 +16,17 @@ from unittest.mock import MagicMock, patch
 import chutes.guest.__main__ as guest_main
 import pytest
 from chutes.guest import machine, snp_profiles
+from chutes.guest.isolation import NO_NEW_PRIVILEGES, PRIVATE_RUN
 from chutes.guest.machine import machine_option
 from chutes.guest.qemu import _block_format
 from chutes.guest.snp_profiles import SnpLaunchContractError
 from chutes.host.profiles import UBUNTU_2604_QEMU_SHA256, UBUNTU_2604_QEMU_VERSION
 
 from tests.host.test_gpu_snp_platform_launch import _argv_without_board
+
+# What every launch puts before QEMU's own command.
+PREFIX = [*NO_NEW_PRIVILEGES, *PRIVATE_RUN]
+N = len(PREFIX)
 
 ROOT = Path(__file__).resolve().parents[2]
 GUEST = ROOT / "host-tools/scripts/chutes/guest"
@@ -31,7 +36,7 @@ TDX_CONTRACT = GUEST / "tdx-launch-profiles.json"
 SNP_GPU_ARGV_GOLDEN = ROOT / "tests/host/golden/gpu_snp_platform_argv_v1.json"
 # The SEV-SNP GPU argv golden's digest: the CPU launch contract moves no GPU argv.
 SNP_GPU_ARGV_GOLDEN_SHA256 = (
-    "34a034c26ba41aa3a34a9dddf859b49e50e699a0ce9c08a75f86a3d68cb94aa6"
+    "831cd1b55b857283f953980bf2ecf202fa337c552f5ca1218a9e55e303412a31"
 )
 LIVE_CPU = "EPYC-v4,phys-bits=48"
 PREDICTOR_CPU = "EPYC-v4,phys-bits=48,guest-phys-bits=48"
@@ -43,6 +48,7 @@ ROLE_DIGESTS = {ROLE_QEMU: "1" * 64, ROLE_FIRMWARE: "2" * 64}
 # _owner_args, without the board's options and -global lines (the test takes them out before
 # comparing).
 OWNER_SNAPSHOT_ARGV = [
+    *PREFIX,
     "numactl",
     "--interleave=all",
     "qemu-system-x86_64",
@@ -65,6 +71,7 @@ OWNER_SNAPSHOT_ARGV = [
     "-bios",
     "<REPO>/host-tools/scripts/../../firmware/OVMF.amdsev.fd",
     "-nodefaults",
+    "-no-user-config",
     "-vga",
     "none",
     "-no-reboot",
@@ -82,13 +89,15 @@ OWNER_SNAPSHOT_ARGV = [
     "-daemonize",
     "-pidfile",
     "/run/chutes/tds/tdx-td-owner-host.pid",
+    "-run-with",
+    "user=1879048237:1879048237",
     "-drive",
     "file=/run/chutes/owner.qcow2,if=none,id=virtio-disk0,cache=none,aio=threads,"
     "format=qcow2,readonly=on,file.locking=off",
     "-device",
     "virtio-blk-pci,drive=virtio-disk0",
     "-netdev",
-    "tap,id=n0,ifname=vmtap9,script=no,downscript=no,vhost=on,queues=4",
+    "tap,id=n0,ifname=vmtap9,script=no,downscript=no,vhost=off,vnet_hdr=off,queues=4",
     "-device",
     "virtio-net-pci,netdev=n0,mac=52:54:00:18:79:0c,mq=on,vectors=10,mrg_rxbuf=on,romfile=",
     "-drive",
@@ -508,7 +517,8 @@ def _flag(argv, flag):
 def test_a_managed_launch_takes_the_contracts_machine_cpu_and_firmware(role):
     result, argv, _build = _launch(_managed_args(role))
     assert result == 0
-    assert argv[:3] == ["numactl", "--interleave=all", "qemu-system-x86_64"]
+    assert argv[:N] == PREFIX
+    assert argv[N : N + 3] == ["numactl", "--interleave=all", "qemu-system-x86_64"]
     assert _flag(argv, "-machine") == machine_option(
         "pc-q35-10.2", tee="sev-snp", memory_backend="ram0"
     )
@@ -572,7 +582,7 @@ def test_the_role_scoped_storage_sibling_is_a_contract_launch():
     result, argv, _build = _launch(_sibling_args())
     assert result == 0
     # Its release contract's QEMU and firmware (digest-checked), the machine and CPU.
-    assert argv[2] == ROLE_QEMU
+    assert argv[N + 2] == ROLE_QEMU
     assert _flag(argv, "-bios") == ROLE_FIRMWARE
     assert _flag(argv, "-machine") == machine_option(
         "pc-q35-10.2", tee="sev-snp", memory_backend="ram0"
@@ -624,7 +634,9 @@ def test_an_owner_snp_launch_keeps_its_snapshot_argv():
     # sink (unmeasured) discards instead of writing a log file (chutes.guest.qemu.serial_sink).
     snapshot_log = "file:/run/chutes/tds/tdx-guest-td-owner-host.log"
     assert OWNER_SNAPSHOT_ARGV.count(snapshot_log) == 1
-    expected = ["null" if item == snapshot_log else item for item in OWNER_SNAPSHOT_ARGV]
+    expected = [
+        "null" if item == snapshot_log else item for item in OWNER_SNAPSHOT_ARGV
+    ]
     assert _argv_without_board(observed) == expected
 
 

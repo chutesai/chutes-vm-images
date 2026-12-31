@@ -195,9 +195,15 @@ def _live_argv(role: str, profile) -> list[str]:
         patch.object(guest_main, "print_vm_status"),
         patch.object(guest_main, "use_numa_topology", return_value=False),
         patch.object(guest_main, "detect_gpu_numa_nodes", return_value=[]),
+        # Nothing starts here, so there is no TAP, user or process to look at.
+        patch.object(guest_main, "require_free_tap"),
+        patch.object(guest_main, "require_unused_user"),
+        patch.object(guest_main, "_started_wrongly", return_value=None),
     ):
         assert guest_main.launch_vm(args) == 0
-    return run.call_args.args[0][2:]
+    argv = run.call_args.args[0]
+    # From QEMU's own command on: what is put before it belongs to the start.
+    return argv[argv.index("numactl") + 2 :]
 
 
 def _values(argv: list[str], flag: str) -> list[str]:
@@ -423,7 +429,9 @@ def stub(tmp_path, contract):
         STUB.format(
             python=sys.executable,
             fixtures=str(ROOT / "tests/fixtures"),
-            version=contract.qemu_package_version,
+            version=driver.DUMP_SOURCE_PACKAGES.get(
+                contract.qemu_package_version, contract.qemu_package_version
+            ),
             log=str(log),
         )
     )

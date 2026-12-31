@@ -67,6 +67,11 @@ MAX_MEMBERS = 16
 # 2048-byte command line, so a sidecar line (without its newline) is at most 2033 bytes.
 LINE_BUDGET = 2033
 PLATFORM_TABLES_PATH = REPO_ROOT / "guest-tools" / "snp-platform-tables.26.04.json"
+# Chutes' own QEMU packages: the Ubuntu source package the dump image is built from for each, as in
+# tdx-predict-measurements.py. A Chutes package changes no code that writes the ACPI tables.
+DUMP_SOURCE_PACKAGES = {
+    "1:10.2.1+ds-1ubuntu3.4+chutes2": "1:10.2.1+ds-1ubuntu3.2",
+}
 # The checked firmware variant each section predicts with (chute and storage: ``cpu``).
 FIRMWARE = {"cpu": "OVMF.amdsev.fd", "gpu": "OVMF.amdsev.1g.fd"}
 ROLES = snp_profiles.ROLES
@@ -526,7 +531,7 @@ def run_dump(
             "--snp-dump-image",
             require_declared_image(image),
             "--snp-qemu-version",
-            qemu_package_version,
+            DUMP_SOURCE_PACKAGES.get(qemu_package_version, qemu_package_version),
         ],
         check=True,
     )

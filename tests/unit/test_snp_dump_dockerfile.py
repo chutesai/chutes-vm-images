@@ -7,6 +7,7 @@ a digest base; ``acpi.rs`` runs that image by digest with ``--pull=never`` and n
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import re
 import sys
@@ -127,14 +128,25 @@ def test_the_build_dependencies_come_from_the_snapshot_on_a_digest_base():
     assert not re.search(r"^ {8}git \\$", text, re.M)
 
 
+def _dump_source_packages(script: str) -> dict[str, str]:
+    text = (ROOT / "guest-tools/scripts" / script).read_text()
+    (table,) = re.findall(r"^DUMP_SOURCE_PACKAGES = (\{.*?^\})", text, re.M | re.S)
+    return ast.literal_eval(table)
+
+
 def test_the_image_is_labelled_with_the_contracts_qemu_and_reused_verbatim():
     text = _text()
     assert 'LABEL org.chutes.qemu-package-version="${QEMU_PACKAGE_VERSION}"' in text
     assert 'const SNP_DUMP_QEMU_LABEL: &str = "org.chutes.qemu-package-version";' in (
         ACPI_RS.read_text()
     )
-    # The qemu-2604 package is the SEV-SNP launch contract's QEMU.
-    assert snp_profiles.load().qemu_package_version == "1:10.2.1+ds-1ubuntu3.2"
+    # The image's QEMU is the one the driver dumps the SEV-SNP launch contract's package from.
+    args = SNP_DOCKERFILE.with_name(SNP_DOCKERFILE.name + ".args").read_text()
+    (built,) = re.findall(r"^QEMU_PACKAGE_VERSION=(.+)$", args, re.M)
+    contracted = snp_profiles.load().qemu_package_version
+    sources = _dump_source_packages("snp-platform-tables.py")
+    assert built == sources.get(contracted, contracted)
+    assert sources == _dump_source_packages("tdx-predict-measurements.py")
     # The stand-in device is the TDX twin's (pci-bar-stub.c, the same meson line; no pci-testdev
     # patch in either) and the configure options are the TDX twin's, byte for byte.
     tdx = TDX_DOCKERFILE.read_text()

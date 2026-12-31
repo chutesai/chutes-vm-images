@@ -424,7 +424,7 @@ def test_lease_reset_runs_no_sbr_behind_an_unbind_still_waiting_for_the_td(
     monkeypatch.setattr(vfio, "unbind_stale_vfio_devices", unbind)
     monkeypatch.setattr(vfio, "_get_bound_driver", lambda _bdf: None)
     monkeypatch.setattr(
-        vfio, "in_flight_pci_tasks", lambda: [task] if writer["in_flight"] else []
+        vfio, "in_flight_pci_tasks", lambda _devices: [task] if writer["in_flight"] else []
     )
     monkeypatch.setattr(vfio.time, "time", lambda: clock["now"])
     monkeypatch.setattr(vfio.time, "sleep", advance)
@@ -449,3 +449,68 @@ def test_lease_reset_runs_no_sbr_behind_an_unbind_still_waiting_for_the_td(
     assert commands == []
     # the whole late grace and the idle wait were spent on the unfinished writer
     assert clock["now"] >= allocation.LEASE_UNBIND_LATE_GRACE_SECS + 90
+
+
+def test_a_hanging_unbind_stops_only_its_own_gpus_launch(monkeypatch):
+    class Reached(BaseException):
+        pass
+
+    def next_step(_devices):
+        raise Reached
+
+    monkeypatch.setattr(passthrough, "has_stale_vfio_devices", next_step)
+    task = "S    bash -c echo 0000:19:00.0 > /sys/bus/pci/drivers/vfio-pci/unbind\n"
+    profile = SimpleNamespace(should_passthrough_nvswitches=lambda _count: False)
+    answer = SimpleNamespace(returncode=0, stdout=task)
+    with patch.object(vfio.subprocess, "run", return_value=answer):
+        for gpu, end in (("0000:5a:00.0", Reached), ("0000:19:00.0", RuntimeError)):
+            with pytest.raises(end):
+                passthrough._prepare_devices(
+                    [gpu], [], [], profile, {}, check_fabric_manager=False
+                )
+
+
+@pytest.mark.parametrize("hanging, runs", [("0000:19:00.0", True), ("0000:5a:00.0", False)])
+def test_a_hanging_unbind_stops_only_its_own_gpus_reset(tmp_path, monkeypatch, hanging, runs):
+    """The reset of GPU 5a while an unbind waits: another GPU's does not hold it up."""
+    from chutes.guest.gpu import allocation
+
+    class Reached(BaseException):
+        pass
+
+    def reset(command, **_kwargs):
+        commands.append(command)
+        raise Reached
+
+    device = {
+        "bdf": "0000:5a:00.0",
+        "reset_domain": "sbr:0000:58:01.0",
+        "iommu_group": 9,
+        "upstream_bridge": "0000:58:01.0",
+        "original_driver": "vfio-pci",
+    }
+    commands = []
+    task = f"S    bash -c echo {hanging} > /sys/bus/pci/drivers/vfio-pci/unbind\n"
+    monkeypatch.setattr(vfio, "unbind_stale_vfio_devices", lambda _bdfs, **_k: 0)
+    monkeypatch.setattr(vfio, "_get_bound_driver", lambda _bdf: None)
+    with (
+        patch.object(
+            vfio.subprocess, "run", return_value=SimpleNamespace(returncode=0, stdout=task)
+        ),
+        pytest.raises(Reached if runs else GpuAllocationFailure) as end,
+    ):
+        allocation._reset_planned_lease_subset(
+            {"group": {"devices": [device], "nvswitches": [], "ancillary_devices": []}},
+            plan=["--reset-with-sbr"],
+            profile=None,
+            reset_domains={device["reset_domain"]: device["bdf"]},
+            sysfs_root=tmp_path,
+            runner=reset,
+            gpu_tools="/usr/local/bin/nvidia-gpu-tools",
+            tenancy="spt",
+            fabric_partition=None,
+            fabric_client=None,
+        )
+    assert len(commands) == runs
+    if not runs:
+        assert end.value.code == "pci_operations_wedged"

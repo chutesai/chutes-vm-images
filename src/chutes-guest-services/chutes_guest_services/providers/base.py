@@ -1,8 +1,7 @@
 """Shared in-guest quote provider over the Linux configfs-tsm interface, and TEE auto-detection.
 
 Intel TDX and AMD SEV-SNP expose the same ``configfs-tsm`` report interface and the same
-``report_data`` binding (nonce || sha256(cert pubkey)); subclasses set the expected ``provider``
-(and TDX adds a vsock-QGS fallback for hosts without configfs-tsm).
+``report_data`` binding (nonce || sha256(cert pubkey)); subclasses set the expected ``provider``.
 """
 
 import asyncio

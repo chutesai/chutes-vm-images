@@ -1,13 +1,16 @@
 """Tests for VFIO PCI cleanup and binding helpers."""
 
+import io
 from unittest.mock import patch
 
 import pytest
 from chutes.guest.vfio import (
     _get_bound_driver,
     bind_explicit_devices_to_vfio,
+    gpus_at_start,
     has_stale_vfio_devices,
     in_flight_pci_tasks,
+    note_gpus_at_start,
     pci_operations_wedged,
     unbind_stale_vfio_devices,
     wait_pci_operations_idle,
@@ -200,6 +203,79 @@ def test_an_unbind_waiting_for_the_devices_last_user_counts_in_any_state():
     with _ps(waiting):
         assert pci_operations_wedged()
         assert len(in_flight_pci_tasks()) == 2
+
+
+def test_an_unbind_waiting_for_another_device_blocks_only_that_device():
+    """One GPU's hanging unbind must not stop the reset or the launch of the next GPU."""
+
+    waiting = "S    bash -c echo 0000:19:00.0 > /sys/bus/pci/drivers/vfio-pci/unbind\n"
+    with _ps(waiting):
+        assert pci_operations_wedged(["0000:19:00.0", "0000:1a:00.0"])
+        assert not pci_operations_wedged(["0000:5a:00.0"])
+        assert wait_pci_operations_idle(timeout_secs=1, devices=["0000:5a:00.0"])
+        assert pci_operations_wedged()
+    # In uninterruptible sleep the whole PCI subsystem may hang.
+    for stuck in (
+        waiting.replace("S ", "D "),
+        "D    nvidia-gpu-tools --gpu-bdf=0000:19:00.0\n",
+    ):
+        with _ps(stuck):
+            assert pci_operations_wedged(["0000:5a:00.0"])
+
+
+@pytest.mark.parametrize("device_id", ["0x2bb5", "0x2335", None])
+@pytest.mark.parametrize(
+    "stuck",
+    [
+        "D    bash -c echo 0000:19:00.0 > /sys/bus/pci/drivers/vfio-pci/unbind\n",
+        "D    python3 /usr/bin/nvidia-gpu-tools --set-cc-mode=on --gpu-bdf=0000:19:00.0\n",
+    ],
+)
+def test_what_is_stuck_on_an_rtx_pro_6000_holds_up_only_that_gpu(stuck, device_id):
+    """It has no NVSwitch and serves a guest alone. An H200 or an unknown GPU holds up the host."""
+
+    def read(path, *_args, **_keywords):
+        assert path == "/sys/bus/pci/devices/0000:19:00.0/device"
+        if device_id is None:
+            raise FileNotFoundError(path)
+        return io.StringIO(f"{device_id}\n")
+
+    with _ps(stuck), patch("builtins.open", read):
+        assert pci_operations_wedged(["0000:19:00.0"])
+        assert pci_operations_wedged(["0000:19:00.0", "0000:5a:00.0"])
+        assert pci_operations_wedged()
+        assert pci_operations_wedged(["0000:5a:00.0"]) is (device_id != "0x2bb5")
+
+
+@pytest.mark.parametrize("noted", [[], ["0000:19:00.0", "0000:5a:00.0"]])
+def test_a_tool_that_hangs_on_a_gpu_that_is_gone_holds_up_only_that_gpu(noted):
+    """Only a host whose GPUs are tied to no other has the note of its boot's first inventory."""
+
+    stuck = "D    python3 /usr/bin/nvidia-gpu-tools --reset-with-flr --gpu-bdf=0000:19:00.0\n"
+    with (
+        _ps(stuck),
+        patch("builtins.open", side_effect=FileNotFoundError),
+        patch("chutes.guest.vfio.gpus_at_start", return_value=noted),
+    ):
+        assert pci_operations_wedged(["0000:19:00.0"])
+        assert pci_operations_wedged()
+        assert pci_operations_wedged(["0000:5a:00.0"]) is (not noted)
+
+
+def test_the_note_of_the_first_inventory_is_kept_and_a_broken_one_says_nothing(
+    tmp_path, capsys
+):
+    note = tmp_path / "gpus-at-start.json"
+    assert gpus_at_start(note) == []
+    note_gpus_at_start(["b", "a"], note)
+    note_gpus_at_start(["a"], note)
+    assert gpus_at_start(note) == ["a", "b"]
+    for text in ("{", "{}", "[1]"):
+        note.write_text(text)
+        assert gpus_at_start(note) == []
+    (tmp_path / "file").write_text("")
+    note_gpus_at_start(["a"], tmp_path / "file" / "note.json")
+    assert "can't note the GPUs" in capsys.readouterr().out
 
 
 def test_an_exited_unbind_writer_a_running_gpu_tool_and_a_viewer_do_not_count():

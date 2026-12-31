@@ -5,6 +5,7 @@ for content; these tests cover its authorization, bounds and bookkeeping."""
 
 from __future__ import annotations
 
+import asyncio
 import os
 import time
 from types import SimpleNamespace
@@ -87,16 +88,38 @@ async def _open(ctx, manifest=MANIFEST, **changes):
         return await client.post("/storage/model_image/open", json=body)
 
 
-async def _upload(ctx, grant, manifest=MANIFEST, *, image=IMAGE, tree=TREE, root=ROOT, headers=None):
+async def _upload(
+    ctx, grant, manifest=MANIFEST, *, image=IMAGE, tree=TREE, root=ROOT, headers=None, body=None
+):
     sent = {
         model_reads.IMAGE_GRANT_HEADER: grant,
         router.MODEL_IMAGE_IMAGE_BYTES_HEADER: str(len(image)),
         router.MODEL_IMAGE_TREE_BYTES_HEADER: str(len(tree)),
         router.MODEL_IMAGE_ROOT_HASH_HEADER: root,
     }
+    if body is not None:
+        sent["Content-Length"] = str(len(image) + len(tree))
     sent.update(headers or {})
     async with _client(ctx) as client:
-        return await client.put(f"/storage/model_image/{manifest}", content=image + tree, headers=sent)
+        return await client.put(
+            f"/storage/model_image/{manifest}", content=body or image + tree, headers=sent
+        )
+
+
+async def _under_way(ctx, manifest, resume):
+    """An upload whose image is written and whose tree waits for ``resume``."""
+
+    async def body():
+        yield IMAGE
+        await resume.wait()
+        yield TREE
+
+    grant = (await _open(ctx, manifest)).json()["grant"]
+    upload = asyncio.create_task(_upload(ctx, grant, manifest, body=body()))
+    async with asyncio.timeout(30):
+        while list(ctx._model_capacity_reservations.values()) != [len(TREE)]:
+            await asyncio.sleep(0.01)
+    return upload
 
 
 def _read(grant, root=ROOT):
@@ -391,6 +414,78 @@ async def test_a_body_that_is_not_the_declared_parts_leaves_nothing(tmp_path):
     assert ctx._model_capacity_reservations == {}
 
 
+@pytest.mark.asyncio
+async def test_an_upload_that_stops_ends_and_gives_its_room_back(tmp_path, monkeypatch):
+    """A machine that is stopped hard closes no connection. Slow is not stopped: the limit is on one
+    wait, not on the upload."""
+    monkeypatch.setattr(router, "MODEL_IMAGE_UPLOAD_IDLE_SECONDS", 2)
+    ctx, _tracker = _context(tmp_path)
+    grant = (await _open(ctx)).json()["grant"]
+
+    async def stopped():
+        yield IMAGE
+        await asyncio.Event().wait()
+
+    async with asyncio.timeout(30):
+        assert (await _upload(ctx, grant, body=stopped())).status_code == 408
+    assert ctx._model_capacity_reservations == ctx._model_capacity_protected == {}
+    assert ctx.store.model_cache_bytes() == 0
+
+    async def slow():
+        for start in range(0, ENTRY_BYTES, 4096):
+            await asyncio.sleep(0.8)
+            yield (IMAGE + TREE)[start:start + 4096]
+
+    assert (await _upload(ctx, grant, body=slow())).json()["stored"] is True
+    assert ctx.store.model_image_entry(MANIFEST) is not None
+
+
+@pytest.mark.asyncio
+async def test_an_image_that_is_held_or_on_its_way_is_not_received_again(tmp_path):
+    """Machines that build one model at the same time have the same image: one of them stores it,
+    and the others take no room for it."""
+    ctx, _tracker = _context(tmp_path)
+    await _stored(ctx, OTHER)
+    ctx.config.model_cache_max_bytes = ctx.store.model_cache_bytes() + ENTRY_BYTES + 1024
+    resume = asyncio.Event()
+    first = await _under_way(ctx, MANIFEST, resume)
+
+    async def unread():
+        raise AssertionError("the body is read")
+        yield b""
+
+    async def again():
+        grant = (await _open(ctx)).json()["grant"]
+        response = await _upload(ctx, grant, body=unread())
+        assert response.status_code == 200, response.text
+        return response.json()["stored"]
+
+    assert [await again() for _ in range(7)] == 7 * [False]
+    assert list(ctx._model_capacity_reservations.values()) == [len(TREE)]
+    resume.set()
+    assert (await first).json()["stored"] is True
+    assert await again() is True
+    assert ctx.store.model_image_entry(MANIFEST) and ctx.store.model_image_entry(OTHER)
+    assert ctx.model_image_uploads == set() and ctx._model_capacity_reservations == {}
+
+
+@pytest.mark.asyncio
+async def test_after_an_upload_that_failed_the_same_image_is_received(tmp_path):
+    ctx, _tracker = _context(tmp_path)
+    grant = (await _open(ctx)).json()["grant"]
+
+    async def short():
+        yield IMAGE
+
+    assert (await _upload(ctx, grant, body=short())).status_code == 400
+    ctx.config.model_cache_max_bytes = 1
+    assert (await _upload(ctx, grant)).status_code == 507
+    ctx.config.model_cache_max_bytes = 1024**3
+    assert ctx.store.model_image_entry(MANIFEST) is None and ctx.model_image_uploads == set()
+    assert (await _upload(ctx, grant)).json()["stored"] is True
+    assert ctx.store.model_image_entry(MANIFEST) is not None
+
+
 def test_an_entry_inconsistent_with_its_files_is_not_held(tmp_path):
     ctx, _tracker = _context(tmp_path)
     staged = ctx.store.model_image_staging()
@@ -409,6 +504,24 @@ def test_an_entry_inconsistent_with_its_files_is_not_held(tmp_path):
 
 
 # --- budget and LRU --------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_the_image_folder_is_named_like_a_repository_but_is_none(tmp_path):
+    """A release without model images clears ``models--*`` folders only. Here the folder is no held
+    model, its bytes count once, and an image is evicted on its own, never the folder."""
+    ctx, _tracker = _context(tmp_path)
+    await _stored(ctx, MANIFEST)
+    await _stored(ctx, OTHER)
+    root = ctx.store.model_images_root()
+    assert root in list(root.parent.glob("models--*"))
+    assert ctx.store.list_models() == []
+    held = sum(path.stat().st_size for path in root.rglob("*") if path.is_file())
+    assert ctx.store.model_cache_bytes() == held
+    os.utime(root, (1, 1))
+    _age(ctx, MANIFEST, 300)
+    assert ctx.store.enforce_model_cache_budget(held - 1, 0) == [MANIFEST]
+    assert ctx.store.model_image_entry(OTHER) is not None
 
 
 def _age(ctx, manifest, seconds):
@@ -472,6 +585,48 @@ async def test_the_percent_share_bounds_images_too(tmp_path, monkeypatch):
     assert (await _upload(ctx, grant, OTHER)).status_code == 200
     assert ctx.store.model_image_entry(MANIFEST) is None
     assert ctx.store.model_image_entry(OTHER) is not None
+
+
+@pytest.mark.asyncio
+async def test_an_upload_under_way_counts_once(tmp_path):
+    """Its written part is in the cache already; only the rest is reserved."""
+    ctx, _tracker = _context(tmp_path)
+    ctx.config.model_cache_max_bytes = 2 * ENTRY_BYTES + 2048
+    await _stored(ctx, THIRD)
+    resume = asyncio.Event()
+    first = await _under_way(ctx, MANIFEST, resume)
+    # An image that cannot fit beside the one under way: refused, and nothing is evicted for it.
+    grant = (await _open(ctx, OTHER)).json()["grant"]
+    assert (await _upload(ctx, grant, OTHER, image=2 * IMAGE)).status_code == 507
+    assert ctx.store.model_image_entry(THIRD) is not None
+    # One that fits takes the place of the held one.
+    assert (await _upload(ctx, grant, OTHER)).status_code == 200
+    resume.set()
+    assert (await first).status_code == 200
+    assert ctx.store.model_image_entry(THIRD) is None
+    assert ctx.store.model_image_entry(MANIFEST) and ctx.store.model_image_entry(OTHER)
+    assert ctx._model_capacity_reservations == {}
+
+
+@pytest.mark.asyncio
+async def test_images_give_way_as_objects_grow(tmp_path, monkeypatch):
+    """The heartbeat evicts the least recently used image until a tenth of the volume is free."""
+    ctx, _tracker = _context(tmp_path)
+    for age, manifest in ((300, MANIFEST), (200, OTHER), (100, THIRD)):
+        await _stored(ctx, manifest)
+        _age(ctx, manifest, age)
+    ctx.config.model_cache_max_percent = 75
+    volume, objects = 10 * ctx.store.model_cache_bytes(), 0
+    monkeypatch.setattr(ctx.store, "disk_total_bytes", lambda: volume)
+    monkeypatch.setattr(
+        ctx.store, "disk_free_bytes", lambda: volume - ctx.store.model_cache_bytes() - objects
+    )
+    objects = volume * 8 // 10
+    assert await ctx.enforce_model_cache_budget() == []
+    objects += 1
+    assert await ctx.enforce_model_cache_budget() == [MANIFEST]
+    objects = volume
+    assert await ctx.enforce_model_cache_budget() == [OTHER, THIRD]
 
 
 @pytest.mark.asyncio

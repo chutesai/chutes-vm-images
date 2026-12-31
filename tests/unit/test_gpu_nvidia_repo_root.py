@@ -29,8 +29,8 @@ GUEST = ROOT / "ansible/guest"
 DEVICE_SETUP = GUEST / "roles/gpu/tasks/device-setup.yml"
 GPU_DEFAULTS = GUEST / "roles/gpu/defaults/main.yml"
 GPU_LOCKS = (
-    ROOT / "guest-tools/build-inputs/gpu-1.14.0.json",
-    ROOT / "guest-tools/build-inputs/gpu-snp-1.14.0.json",
+    ROOT / "guest-tools/build-inputs/gpu-1.15.0.json",
+    ROOT / "guest-tools/build-inputs/gpu-snp-1.15.0.json",
 )
 NVIDIA_ROOT = "https://developer.download.nvidia.com/compute/cuda/repos"
 VARIABLE = "gpu_nvidia_repo_base_url"

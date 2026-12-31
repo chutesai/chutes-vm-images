@@ -8,14 +8,16 @@ import os
 import re
 import sys
 
+from chutes.guest.isolation import guest_user_args, tap_netdev
 from chutes.guest.machine import (
     SNP_MACHINE_TYPE,
     board_global_args,
     machine_option,
 )
 
-# Seccomp sandbox of every CPU launch (defence in depth: file access stays open). spawn= and
-# elevateprivileges= stay allowed because QEMU installs the filter before -daemonize forks.
+# Seccomp sandbox of every launch (defence in depth: file access stays open). spawn= and
+# elevateprivileges= stay allowed because QEMU installs the filter before -daemonize forks and
+# before it changes to the guest's own user (``isolation.guest_user_args``).
 QEMU_SANDBOX_OPTION = "on,obsolete=deny,resourcecontrol=deny"
 
 
@@ -329,6 +331,7 @@ def build_base_cmd(
     qemu_binary: str = "qemu-system-x86_64",
     qmp_sockets: tuple[str, ...] = (),
     discard_serial: bool = False,
+    guest_cid: int = 3,
 ) -> list[str]:
     """Build the base QEMU command (TDX, firmware, CPU, memory, boot disk).
 
@@ -353,7 +356,7 @@ def build_base_cmd(
         "-cpu",
         cpu_args,
         "-object",
-        '{"qom-type":"tdx-guest","id":"tdx","quote-generation-socket":{"type":"vsock","cid":"2","port":"4050"}}',
+        '{"qom-type":"tdx-guest","id":"tdx","quote-generation-socket":{"type":"unix","path":"/var/run/tdx-qgs/qgs.socket"}}',
     ]
 
     if numa_enabled:
@@ -377,7 +380,8 @@ def build_base_cmd(
         )
 
     # -no-reboot: a guest reset ends QEMU, so the host agent sees the slot die, not a reboot loop.
-    cmd.extend(["-bios", firmware, "-nodefaults", "-vga", "none", "-no-reboot"])
+    cmd.extend(["-bios", firmware, "-nodefaults", "-no-user-config"])
+    cmd.extend(["-vga", "none", "-no-reboot"])
     cmd.extend(["-sandbox", QEMU_SANDBOX_OPTION])
     cmd.extend(qmp_socket_args(qmp_sockets))
     if smbios_type4:
@@ -402,6 +406,7 @@ def build_base_cmd(
                 "-daemonize",
                 "-pidfile",
                 pidfile,
+                *guest_user_args(guest_cid, quotes=True),
             ]
         )
 
@@ -475,6 +480,7 @@ def build_base_cmd_snp(
     machine_type: str = SNP_MACHINE_TYPE,
     qmp_sockets: tuple[str, ...] = (),
     discard_serial: bool = False,
+    guest_cid: int = 3,
 ) -> list[str]:
     """Build the base QEMU command for an AMD SEV-SNP guest.
 
@@ -519,6 +525,7 @@ def build_base_cmd_snp(
         "-bios",
         firmware,
         "-nodefaults",
+        "-no-user-config",
         "-vga",
         "none",
         "-no-reboot",
@@ -545,6 +552,7 @@ def build_base_cmd_snp(
                 "-daemonize",
                 "-pidfile",
                 pidfile,
+                *guest_user_args(guest_cid),
             ]
         )
 
@@ -587,12 +595,12 @@ def build_network(
             sys.exit(1)
         vectors = 2 * net_queues + 2
         print(
-            f"Networking: TAP mode (iface={net_iface}, mac={mac}, queues={net_queues}, vhost=on)"
+            f"Networking: TAP mode (iface={net_iface}, mac={mac}, queues={net_queues})"
         )
         cmd.extend(
             [
                 "-netdev",
-                f"tap,id=n0,ifname={net_iface},script=no,downscript=no,vhost=on,queues={net_queues}",
+                tap_netdev(net_iface, net_queues),
                 "-device",
                 (
                     f"virtio-net-pci,netdev=n0,mac={mac},mq=on,vectors={vectors},"

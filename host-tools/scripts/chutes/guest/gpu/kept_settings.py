@@ -6,8 +6,11 @@ from then on every difference is a failure and the device serves nobody until an
 To accept a wanted change (new firmware, a replaced board), the operator removes the baseline file.
 
 The knobs are read with ``nvidia-gpu-tools --query-prc-knobs``, which changes nothing. ECC is no knob:
-the host driver reads it at the first inventory, and :func:`restore_ecc`, where a caller asks for it,
-between two guests.
+the host driver reads it at the first inventory. Where a caller asks for it, ECC that a guest left off
+is put back: by :func:`restore_ecc` between two guests, and by :func:`restore_ecc_at_start` before the
+first inventory of a boot. Of an :data:`ECC_ONLY_DEVICE_IDS` GPU the baseline has nothing but ECC, only
+on a host that restores it, and only where NVIDIA's tool and the host driver both read it on
+(:func:`check_ecc`).
 """
 
 from __future__ import annotations
@@ -24,6 +27,9 @@ from typing import Any, Callable
 
 LOG = logging.getLogger(__name__)
 SCHEMA = "chutes.gpu-kept-settings.v1"
+# Beside the baseline: the boot in which ECC was last written before the first inventory, on which
+# GPUs, and whether all of them read on afterwards.
+RESTORED_AT_START = "gpu-ecc-restored-at-start.json"
 # Written by our own mode switches (the tool's set_cc_mode and set_ppcie_mode); the devices sign the
 # resulting mode at every start.
 LAUNCH_KNOBS = frozenset({2, 4, 6, 8, 10, 34, 45})
@@ -33,6 +39,10 @@ DRIVER_FIELDS = (
     "vbios_version",
     "inforom.image",
 )
+ECC_FIELDS = DRIVER_FIELDS[:2]
+# The RTX PRO 6000 Blackwell Server Edition. NVIDIA's tool reads ECC at one register address on every
+# generation, so for this chip the driver's answer decides, and the tool's is needed only to restore.
+ECC_ONLY_DEVICE_IDS = frozenset({"2bb5"})
 _ECC_LINE = re.compile(r"\bECC is (enabled|disabled)\s*$", re.MULTILINE)
 _KNOB_LINE = re.compile(
     r"\bPRC_KNOB_ID_[A-Z0-9_]+ ([0-9]+) \(0x[0-9a-f]+\) = (\S+)\s*$", re.MULTILINE
@@ -84,21 +94,25 @@ def read_knobs(
 
 
 def read_driver_view(
-    *, runner: Callable[..., Any] = subprocess.run
+    bdf: str | None = None, *, runner: Callable[..., Any] = subprocess.run
 ) -> dict[str, dict[str, str]]:
-    """ECC mode and firmware versions of every GPU the host driver sees, by canonical BDF."""
+    """ECC mode and firmware versions of every GPU the host driver sees, or of one, by canonical BDF."""
+
+    fields = ",".join(("pci.bus_id", *DRIVER_FIELDS))
+    command = ["nvidia-smi", f"--query-gpu={fields}", "--format=csv,noheader"]
+    output = _output([*command, f"--id={bdf}"] if bdf else command, runner)
+    return driver_view(output.splitlines())
+
+
+def driver_view(lines: list[str]) -> dict[str, dict[str, str]]:
+    """:func:`read_driver_view` of the lines that ``nvidia-smi`` printed."""
 
     from chutes.guest.gpu.allocation import canonical_bdf
 
-    fields = ("pci.bus_id", *DRIVER_FIELDS)
-    output = _output(
-        ["nvidia-smi", f"--query-gpu={','.join(fields)}", "--format=csv,noheader"],
-        runner,
-    )
     view = {}
-    for row in csv.reader(line for line in output.splitlines() if line.strip()):
+    for row in csv.reader(line for line in lines if line.strip()):
         values = [item.strip() for item in row]
-        if len(values) != len(fields):
+        if len(values) != len(DRIVER_FIELDS) + 1:
             raise _failure(
                 "gpu_kept_settings_unreadable", "nvidia-smi returned a malformed row"
             )
@@ -124,16 +138,15 @@ def _load(path: Path) -> dict[str, dict[str, str]] | None:
 
 
 def _save(path: Path, devices: dict[str, dict[str, str]]) -> None:
+    _write(path, {"schema": SCHEMA, "devices": devices})
+
+
+def _write(path: Path, document: dict[str, Any]) -> None:
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     descriptor, name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
         with os.fdopen(descriptor, "w", encoding="ascii") as handle:
-            json.dump(
-                {"schema": SCHEMA, "devices": devices},
-                handle,
-                sort_keys=True,
-                indent=1,
-            )
+            json.dump(document, handle, sort_keys=True, indent=1)
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(name, path)
@@ -169,11 +182,69 @@ def _tool(bdf: str, *arguments: str, runner: Callable[..., Any]) -> str:
     return _output(["nvidia-gpu-tools", *arguments, f"--gpu-bdf={bdf}"], runner)
 
 
-def _ecc_is_on(bdf: str, *, runner: Callable[..., Any]) -> bool:
+def ecc_is_on(bdf: str, *, runner: Callable[..., Any] = subprocess.run) -> bool:
+    """One GPU's ECC mode as NVIDIA's tool reads it; the confidential mode must be off."""
+
     states = _ECC_LINE.findall(_tool(bdf, "--query-ecc-state", runner=runner))
     if len(states) != 1:
         raise _failure("gpu_kept_settings_unreadable", f"no exact ECC state for {bdf}")
     return states[0] == "enabled"
+
+
+def ecc_at_start(
+    bdf: str,
+    path: str | Path,
+    *,
+    boot_id: str,
+    idle: bool,
+    runner: Callable[..., Any] = subprocess.run,
+) -> bool | None:
+    """One :data:`ECC_ONLY_DEVICE_IDS` GPU before the host driver is loaded: its ECC is put back as
+    :func:`restore_ecc_at_start` does it, with a note of its own, then read with NVIDIA's tool.
+    ``None`` where the tool can't read it: the driver's answer decides (:func:`check_ecc`). A tool that
+    doesn't end is this GPU's failure.
+    """
+
+    note = f"gpu-ecc-restored-at-start-{bdf}.json"
+    restore_ecc_at_start(
+        {}, [bdf], path, boot_id=boot_id, idle=idle, note=note, runner=runner
+    )
+    try:
+        return ecc_is_on(bdf, runner=runner)
+    except RuntimeError as exc:
+        if isinstance(exc.__cause__, subprocess.TimeoutExpired):
+            raise
+        LOG.warning("NVIDIA's tool can't read ECC of GPU %s: %s", bdf, exc)
+        return None
+
+
+def check_ecc(
+    bdf: str, tool: bool | None, driver: dict[str, str], path: str | Path
+) -> None:
+    """Fail unless the host driver reads one GPU's ECC on, now and after its next reset.
+
+    ``tool`` is what :func:`ecc_at_start` read. A GPU that both read on goes into the baseline, so
+    ECC is restored from then on. One that only the driver reads on serves without that.
+    """
+
+    current = {name: driver.get(name, "") for name in ECC_FIELDS}
+    if set(current.values()) != {"Enabled"}:
+        off = "Disabled" in current.values()
+        raise _failure(
+            "gpu_ecc_off" if off else "gpu_ecc_unreadable",
+            f"the host driver reads ECC of GPU {bdf} as {current['ecc.mode.current']!r}, "
+            f"after its next reset {current['ecc.mode.pending']!r}",
+            {"bdf": bdf, "driver": current, "tool": tool},
+        )
+    devices = _load(Path(path)) or {}
+    if tool and bdf not in devices:
+        _save(Path(path), {**devices, bdf: current})
+
+
+def in_baseline(bdf: str, path: str | Path) -> bool:
+    """Whether the baseline has a GPU."""
+
+    return bdf in (_load(Path(path)) or {})
 
 
 def restore_ecc(
@@ -193,18 +264,102 @@ def restore_ecc(
             f"the baseline {path} does not have ECC on for {bdf}: {expected!r}",
         )
     _tool(bdf, "--set-cc-mode=off", "--reset-after-cc-mode-switch", runner=runner)
-    if _ecc_is_on(bdf, runner=runner):
+    if ecc_is_on(bdf, runner=runner):
         return False
+    _write_ecc_on(bdf, runner=runner)
+    return True
+
+
+def _write_ecc_on(bdf: str, *, runner: Callable[..., Any]) -> None:
     LOG.warning("GPU %s came back from a guest with ECC off; writing it on", bdf)
     _tool(bdf, "--force-ecc-on-after-reset", runner=runner)
     _tool(bdf, "--reset-with-flr", runner=runner)
-    if not _ecc_is_on(bdf, runner=runner):
+    if not ecc_is_on(bdf, runner=runner):
         raise _failure(
             "gpu_kept_settings_changed",
             f"ECC of {bdf} stays off after it was written",
             {"changed": {bdf: {"ecc.mode.current": ["Enabled", "Disabled"]}}},
         )
+
+
+def restore_ecc_at_start(
+    knobs: dict[str, dict[str, str]],
+    gpu_bdfs: list[str],
+    path: str | Path,
+    *,
+    boot_id: str,
+    idle: bool,
+    note: str = RESTORED_AT_START,
+    runner: Callable[..., Any] = subprocess.run,
+) -> None:
+    """Put ECC back on every GPU that the last guest before this boot left with ECC off.
+
+    A lease of the whole board ends in a reboot and not in a reset, so this is the first moment after
+    it. Only for the first inventory of a boot, with the GPUs' confidential and Protected PCIe modes
+    off; ``idle`` says that no driver holds a device. ``knobs`` is what :func:`read_knobs` found on
+    every device. Nothing is written when one of them differs from the baseline (that inventory fails
+    anyway), where the baseline does not have ECC on, or a second time in one boot; :func:`check`
+    compares every setting afterwards. Once something was written, every GPU has to read on right
+    after its reset: otherwise this start and every later one of the same boot fail here, whatever
+    the GPU reads after another reset.
+    """
+
+    mark = Path(path).with_name(note)
+    if _restored_in(mark, boot_id) or not idle:
+        return
+    baseline = _load(Path(path))
+    if baseline is None or differences(baseline, knobs):
+        return
+    try:
+        off = [
+            bdf
+            for bdf in gpu_bdfs
+            if baseline.get(bdf, {}).get("ecc.mode.current") == "Enabled"
+            and not ecc_is_on(bdf, runner=runner)
+        ]
+        if not off:
+            return
+        # On disk before the first write: an agent that is killed from here on leaves it unconfirmed.
+        document = {"boot_id": boot_id, "gpus": off, "confirmed": False}
+        _write(mark, document)
+    except (RuntimeError, OSError) as exc:
+        LOG.warning("ECC was not put back before the first inventory: %s", exc)
+        return
+    try:
+        for bdf in off:
+            _write_ecc_on(bdf, runner=runner)
+        _write(mark, {**document, "confirmed": True})
+    except (RuntimeError, OSError) as exc:
+        raise _unconfirmed(off) from exc
+
+
+def _restored_in(mark: Path, boot_id: str) -> bool:
+    """Whether ECC was written in this boot and read on; a write without that reading fails."""
+
+    try:
+        document = json.loads(mark.read_text(encoding="ascii"))
+        written, gpus = document["boot_id"], sorted(document["gpus"])
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError, LookupError, TypeError) as exc:
+        raise _failure(
+            "gpu_kept_settings_unreadable",
+            f"the note of ECC written at a start is unreadable: {mark}",
+        ) from exc
+    if written != boot_id:
+        return False
+    if document.get("confirmed") is not True:
+        raise _unconfirmed(gpus)
     return True
+
+
+def _unconfirmed(gpus: list[str]):
+    return _failure(
+        "gpu_kept_settings_changed",
+        f"settings kept across resets differ from the baseline on {sorted(gpus)}: ECC was written "
+        "in this boot and did not read on; these GPUs serve nobody before the next boot",
+        {"changed": {bdf: {"ecc.mode.current": ["Enabled", None]} for bdf in gpus}},
+    )
 
 
 def check(

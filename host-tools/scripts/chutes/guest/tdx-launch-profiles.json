@@ -89,11 +89,11 @@
     }
   ],
   "qemu": {
-    "binary_sha256": "0cd4112a8f0cb891eb7c10e8df38c9dfeec8c7389bb22db6aa425f0d6fe733dc",
+    "binary_sha256": "6136264dbcdab882eb0cc04862507f1ffafb19853a9ce332ac6a9825c56f22d1",
     "cpu": "host,-avx10",
     "machine_type": "pc-q35-10.2",
     "package": "qemu-system-x86",
-    "package_version": "1:10.2.1+ds-1ubuntu3.2",
+    "package_version": "1:10.2.1+ds-1ubuntu3.4+chutes2",
     "predictor_cpu": "max,phys-bits=46",
     "smbios_type4": "type=4,manufacturer=Chutes,version=Intel-TDX-Virtual-CPU,processor-family=1,processor-id=1,max-speed=2000,current-speed=2000"
   },

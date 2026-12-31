@@ -18,7 +18,9 @@ Endpoints:
                                                     the root hash the request names; 409 when
                                                     another upload replaced it (grant)
   - PUT    /storage/model_image/{manifest}          store an image and its tree (grant), LRU
-                                                    eviction under the model cache budget
+                                                    eviction under the model cache budget; one
+                                                    with the root hash that is held or already
+                                                    on its way is answered at once
   - DELETE /storage/model_image/{manifest}          drop the entry (grant)
   - POST /storage/object/put        primary: store the object (format 4: seal the plaintext with the
                                     per-volume key; format 5: the client-sealed CFS7 bytes as
@@ -85,6 +87,7 @@ class StorageNodeContext:
         self._ensure_lock = asyncio.Lock()
         self._accept_model_ensures = True
         self._model_capacity_lock = asyncio.Lock()
+        # What each download or upload may still add; an image upload's shrinks as it is written.
         self._model_capacity_reservations: Dict[str, int] = {}
         self._model_capacity_protected: Dict[str, str] = {}
         # Exact in-flight reservations close the race where concurrent capability consumers each
@@ -112,6 +115,8 @@ class StorageNodeContext:
         # commit of its last capability-checked open (recorded in an uploaded entry).
         self.model_image_grants = model_reads.ModelImageGrants(config.server_id)
         self._model_image_opens: "OrderedDict[str, Tuple[str, str]]" = OrderedDict()
+        # The (manifest digest, root hash) of every image upload under way.
+        self.model_image_uploads: set[Tuple[str, str]] = set()
 
     def model_read_grants_enabled(self) -> bool:
         return getattr(self.config, "model_read_grants", False) is True
@@ -197,10 +202,11 @@ class StorageNodeContext:
             size_bytes = max(0, size_bytes)
             other_reserved = sum(self._model_capacity_reservations.values())
             cap = await self.model_cache_cap_bytes()
-            if size_bytes > cap - other_reserved:
+            written = await await_storage_worker(self.store.model_image_staging_bytes)
+            if size_bytes > cap - other_reserved - written:
                 # It can never fit: evict nothing for it.
                 return False
-            headroom = self.config.min_free_disk_gb * 1024**3
+            headroom = await self.model_cache_headroom_bytes()
             await self._enforce_model_cache_budget_locked(
                 max(0, cap - other_reserved - size_bytes),
                 max(0, headroom + other_reserved + size_bytes),
@@ -227,6 +233,14 @@ class StorageNodeContext:
             raise ValueError("CHUTEFS_MODEL_CACHE_MAX_PERCENT must be an integer from 1 to 100")
         total = await await_storage_worker(self.store.disk_total_bytes)
         return max(0, total) * percent // 100
+
+    async def model_cache_headroom_bytes(self) -> int:
+        """What the model cache leaves free for objects, evicting models as they grow: the node's
+        minimum, and at least a tenth of the volume when CHUTEFS_MODEL_CACHE_MAX_PERCENT is set."""
+        headroom = self.config.min_free_disk_gb * 1024**3
+        if getattr(self.config, "model_cache_max_percent", None) is None:
+            return headroom
+        return max(headroom, await await_storage_worker(self.store.disk_total_bytes) // 10)
 
     def custody_client(self):
         from .custody import CustodyClient
@@ -288,7 +302,7 @@ class StorageNodeContext:
         async with self._model_capacity_lock:
             return await self._enforce_model_cache_budget_locked(
                 await self.model_cache_cap_bytes(),
-                self.config.min_free_disk_gb * 1024**3,
+                await self.model_cache_headroom_bytes(),
             )
 
     async def reserve_model_capacity(
@@ -315,7 +329,7 @@ class StorageNodeContext:
             )
             reclaimable_repo_bytes = min(reclaimable_repo_bytes, current_repo_bytes)
             cap = await self.model_cache_cap_bytes()
-            headroom = self.config.min_free_disk_gb * 1024**3
+            headroom = await self.model_cache_headroom_bytes()
             await self._enforce_model_cache_budget_locked(
                 max(
                     0,
@@ -494,6 +508,9 @@ MODEL_IMAGE_REQUESTER_KINDS = frozenset({"prod_chute_lease", "gpu_workload_lease
 MODEL_IMAGE_IMAGE_BYTES_HEADER = "X-ChuteFS-Image-Bytes"
 MODEL_IMAGE_TREE_BYTES_HEADER = "X-ChuteFS-Tree-Bytes"
 MODEL_IMAGE_ROOT_HASH_HEADER = "X-ChuteFS-Root-Hash"
+# An upload that brings nothing for this long has lost its sender: a machine that is stopped hard
+# closes no connection.
+MODEL_IMAGE_UPLOAD_IDLE_SECONDS = 300
 _MODEL_IMAGE_HEX64 = re.compile(r"[0-9a-f]{64}")
 _MODEL_IMAGE_SIZE = re.compile(r"[0-9]{1,20}")
 
@@ -822,6 +839,20 @@ class _StorageRequestBoundary:
 
         async with self.ctx.object_write_lock(volume_id, object_id):
             await _dispatch()
+
+
+async def _received(stream: AsyncIterator[bytes], idle_seconds: float) -> AsyncIterator[bytes]:
+    """The chunks of ``stream``; a 408 when none comes for ``idle_seconds``."""
+    while True:
+        try:
+            chunk = await asyncio.wait_for(anext(stream), idle_seconds)
+        except StopAsyncIteration:
+            return
+        except asyncio.TimeoutError:
+            raise HTTPException(
+                status_code=status.HTTP_408_REQUEST_TIMEOUT, detail="The upload stopped."
+            ) from None
+        yield chunk
 
 
 def build_app(ctx: StorageNodeContext) -> FastAPI:
@@ -1301,23 +1332,30 @@ def build_app(ctx: StorageNodeContext) -> FastAPI:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="The image, its tree and the body do not have one geometry.",
             )
+        held = await await_storage_worker(ctx.store.model_image_entry, manifest_sha256)
+        stored = held is not None and held["root_hash"] == root_hash
+        upload = (manifest_sha256, root_hash)
+        if stored or upload in ctx.model_image_uploads:
+            # This very image is held or on its way: answered without its body.
+            return {"stored": stored, "manifest_sha256": manifest_sha256}
+        ctx.model_image_uploads.add(upload)
         reservation = f"model-image-upload:{uuid.uuid4().hex}"
-        if not await ctx.reserve_model_image_capacity(
-            reservation, manifest_sha256, image_bytes + tree_bytes
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_507_INSUFFICIENT_STORAGE,
-                detail="The model cache budget has no room for this image.",
-            )
         staged = None
         try:
+            if not await ctx.reserve_model_image_capacity(
+                reservation, manifest_sha256, image_bytes + tree_bytes
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_507_INSUFFICIENT_STORAGE,
+                    detail="The model cache budget has no room for this image.",
+                )
             staged = await await_storage_worker(ctx.store.model_image_staging)
             handles = {}
             try:
                 for part, name in store_module.MODEL_IMAGE_PARTS.items():
                     handles[part] = await await_storage_worker(open, staged / name, "xb")
                 remaining = {"image": image_bytes, "tree": tree_bytes}
-                async for chunk in request.stream():
+                async for chunk in _received(request.stream(), MODEL_IMAGE_UPLOAD_IDLE_SECONDS):
                     view = memoryview(chunk)
                     for part in ("image", "tree"):
                         if not view:
@@ -1326,6 +1364,7 @@ def build_app(ctx: StorageNodeContext) -> FastAPI:
                         if take:
                             await await_storage_worker(handles[part].write, bytes(view[:take]))
                             remaining[part] -= take
+                            ctx._model_capacity_reservations[reservation] -= take
                             view = view[take:]
                     if view:
                         raise HTTPException(
@@ -1356,6 +1395,7 @@ def build_app(ctx: StorageNodeContext) -> FastAPI:
             staged = None
             await ctx.enforce_model_cache_budget()
         finally:
+            ctx.model_image_uploads.discard(upload)
             if staged is not None:
                 await await_storage_worker(ctx.store.discard_model_image_staging, staged)
             await ctx.release_model_capacity(reservation)

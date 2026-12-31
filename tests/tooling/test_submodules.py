@@ -28,6 +28,9 @@ LINKS = {
     "guest-tools/build-inputs/kernel-7.0.0-30.30.json": (
         "external/chutes-guest-boot/guest-tools/build-inputs/kernel-7.0.0-30.30.json"
     ),
+    "guest-tools/build-inputs/kernel-7.0.0-56.56.json": (
+        "external/chutes-guest-boot/guest-tools/build-inputs/kernel-7.0.0-56.56.json"
+    ),
     "guest-tools/build-inputs/kernel-hwe-7.0.0-28.28.json": (
         "external/chutes-guest-boot/guest-tools/build-inputs/kernel-hwe-7.0.0-28.28.json"
     ),

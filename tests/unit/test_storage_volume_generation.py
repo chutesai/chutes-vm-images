@@ -10,7 +10,7 @@ import pytest
 from chutes_guest_common import luks_policy
 
 from chutes_guest_services.exceptions import TdxQuoteException
-from chutes_storage_node import volume_setup
+from chutes_storage_node import store, volume_setup
 
 VOLUME_KEY = "volume-key"
 LUKS_UUID = "6f3e8d2a-1b4c-4d5e-8f90-0a1b2c3d4e5f"
@@ -219,7 +219,11 @@ def _install_state(monkeypatch, tmp_path, state: VolumeState, leases):
     device.write_bytes(b"disk")
     nonce_file = tmp_path / "luks-quote-nonce"
     data_dir = tmp_path / "data"
-    config = SimpleNamespace(data_dir=str(data_dir), luks_confirm_refresh_attempts=5)
+    config = SimpleNamespace(
+        data_dir=str(data_dir),
+        models_dir=str(data_dir / "models"),
+        luks_confirm_refresh_attempts=5,
+    )
     lease_iter = iter(leases)
 
     monkeypatch.setattr(volume_setup, "DEVICE", str(device))
@@ -543,6 +547,48 @@ def test_generation_write_failure_unmounts_and_closes(monkeypatch, tmp_path):
     assert state.mounted is False
     assert state.mapper_open is False
     assert state.confirmations == []
+
+
+@pytest.mark.parametrize("disk_generation, opened", [(3, True), (2, False)])
+def test_a_cut_off_image_upload_goes_before_the_volume_is_written(
+    monkeypatch, tmp_path, disk_generation, opened
+):
+    """It can have filled the volume. A stored image and every object stay, and a volume that is
+    refused is left as it is."""
+    state = VolumeState(
+        luks=True, disk_key=VOLUME_KEY, disk_generation=disk_generation
+    )
+    lease = _lease(
+        current=VOLUME_KEY,
+        next_key="unused-pending",
+        generation=4,
+        confirmed=3,
+        reused=False,
+    )
+    _install_state(monkeypatch, tmp_path, state, [lease])
+    data = tmp_path / "data"
+    images = data / "models" / store.MODEL_IMAGES_DIRNAME
+    cut_off = images / store.MODEL_IMAGE_STAGING / "upload" / "image.erofs"
+    kept = [
+        images / ("7" * 64) / "image.erofs",
+        data / "objects" / "volume" / "object",
+        data / "objects" / ".staging" / "volume" / "object.part",
+    ]
+    for path in (cut_off, *kept):
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"x")
+    seen = []
+    real = volume_setup._ensure_storage_incarnation
+    monkeypatch.setattr(
+        volume_setup,
+        "_ensure_storage_incarnation",
+        lambda directory: seen.append(cut_off.exists()) or real(directory),
+    )
+
+    assert volume_setup.run() == (0 if opened else 1)
+    assert seen == ([False] if opened else [])
+    assert cut_off.exists() is not opened
+    assert all(path.exists() for path in kept)
 
 
 def test_confirm_failure_is_fatal_and_prevents_serving(monkeypatch, tmp_path):

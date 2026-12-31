@@ -2,10 +2,9 @@
 
 The attestation service that runs inside Chutes confidential guests (Intel TDX and AMD SEV-SNP),
 `chutes_guest_services.services.attestation`, and its evidence providers. It produces the guest's
-hardware evidence: TDX quotes and SEV-SNP reports through the kernel's configfs-tsm interface (a
-TDX guest without it falls back to Intel's vsock QGS helper), the TDX CCEL event log, the Google
-Cloud vTPM quote and event log on Google Cloud SEV-SNP images, and on GPU guests the NVIDIA GPU
-evidence of `nvevidence/` and the GPU device list.
+hardware evidence: TDX quotes and SEV-SNP reports through the kernel's configfs-tsm interface, the
+TDX CCEL event log, the Google Cloud vTPM quote and event log on Google Cloud SEV-SNP images, and on
+GPU guests the NVIDIA GPU evidence of `nvevidence/` and the GPU device list.
 
 The modules it shares with the other guest packages are in `src/chutes-guest-common`. The ChuteFS
 storage node, which runs in the storage guest and uses this package's quote providers, is
@@ -63,7 +62,7 @@ them.
 | Path | What it is |
 |---|---|
 | `chutes_guest_services/services/attestation.py` | The attestation service and its routes |
-| `chutes_guest_services/providers/` | Evidence providers: configfs-tsm (TDX, SEV-SNP), the vsock QGS fallback, NVIDIA, GPU devices |
+| `chutes_guest_services/providers/` | Evidence providers: configfs-tsm (TDX, SEV-SNP), NVIDIA, GPU devices |
 | `chutes_guest_services/benchmark.py` | The CPU benchmark CPU-only guests report with their evidence |
 
 ## Licence

@@ -225,6 +225,13 @@ def metadata_document(
     }
 
 
+# Chutes' own QEMU packages: the Ubuntu source package the ACPI dump builds for each. A Chutes package
+# changes no code that writes the ACPI or SMBIOS tables, so the dump's tables are its tables.
+DUMP_SOURCE_PACKAGES = {
+    "1:10.2.1+ds-1ubuntu3.4+chutes2": "1:10.2.1+ds-1ubuntu3.2",
+}
+
+
 def run_tdx_measure(
     *,
     binary: Path,
@@ -240,7 +247,7 @@ def run_tdx_measure(
         "--json",
         "--create-acpi-tables",
         distribution,
-        package_version,
+        DUMP_SOURCE_PACKAGES.get(package_version, package_version),
     ]
     if patch_kernel:
         command.append("--patch-kernel")
@@ -550,7 +557,6 @@ def build_gpu_platform_matrix(args: argparse.Namespace) -> dict[str, Any]:
         )
     # Every shape's metadata is validated before any tool runs.
     shapes = []
-    shape_devices = []
     for profile in active_profiles:
         environment = environments[profile.profile_id]
         for shape in profile.shapes:
@@ -573,7 +579,6 @@ def build_gpu_platform_matrix(args: argparse.Namespace) -> dict[str, Any]:
                 cmdline_path=platform_cmdline,
             )
             shapes.append((profile, shape, environment, metadata_path))
-            shape_devices.append(list(metadata["boot_config"]["qemu"]["devices"]))
 
     def predict(
         item: tuple[GpuPlatformProfile, GpuPlatformShape, dict[str, Any], Path],
@@ -597,7 +602,7 @@ def build_gpu_platform_matrix(args: argparse.Namespace) -> dict[str, Any]:
             "values": measurement_values(predicted, runtime_rtmr3),
         }
 
-    workers = gpu_dump_workers(shape_devices)
+    workers = dump_workers()
     print(
         f"GPU platform matrix: {len(shapes)} shapes, at most {workers} tdx-measure dump(s) at once",
         file=sys.stderr,
@@ -826,30 +831,6 @@ def run_profile_matrix(
     if failures:
         raise failures[0]
     return results + [future.result() for future in futures]
-
-
-# The vsock namespace mode for new network namespaces (Linux 7.0 and later).
-VSOCK_CHILD_NS_MODE = Path("/proc/sys/net/vsock/child_ns_mode")
-
-
-def gpu_dump_workers(devices_per_shape: list[list[str]]) -> int:
-    """How many of these shapes' tdx-measure dumps may run at once on this host.
-
-    vhost-vsock guest CIDs are host-wide (every GPU shape uses CID 109), so shapes with a vsock device
-    run one at a time unless /proc/sys/net/vsock/child_ns_mode is "local"; the results are the same
-    either way.
-    """
-    if not any(
-        device.startswith("vhost-vsock-pci,")
-        for devices in devices_per_shape
-        for device in devices
-    ):
-        return MATRIX_WORKERS
-    try:
-        mode = VSOCK_CHILD_NS_MODE.read_text(encoding="ascii").strip()
-    except (OSError, UnicodeDecodeError):
-        return 1
-    return MATRIX_WORKERS if mode == "local" else 1
 
 
 def run_dump_matrix(

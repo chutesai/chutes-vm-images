@@ -33,7 +33,7 @@ DROP_IN_DIR_TASK = "Create the DKMS framework drop-in directory"
 DROP_IN_TASK = "Keep the build's DKMS from making a signing key or signing modules"
 HEADERS_TASK = "Install DKMS prerequisites (kernel headers for module compilation)"
 CLOSURE_TASK = "Install exact NVIDIA driver package closure"
-DKMS_ASSERT_TASK = "Fail if DKMS module was not built for running kernel"
+DKMS_ASSERT_TASK = "Require the driver installed for the class's kernel and no other"
 VERIFY_TASK = "Verify the build's DKMS made no signing key and signed no module"
 DROP_IN_DIR = "/etc/dkms/framework.conf.d"
 DROP_IN = "/etc/dkms/framework.conf.d/zz-chutes-unsigned-modules.conf"
@@ -171,7 +171,7 @@ def test_the_verification_runs_after_the_dkms_build_check():
     assert verify["changed_when"] is False
     assert verify["ansible.builtin.script"] == {
         "cmd": "{{ playbook_dir }}/../../../guest-tools/scripts/verify-dkms-unsigned.py"
-        " --kernel {{ ansible_kernel }}"
+        " --kernel {{ guest_native_kernel_release }}"
     }
     assert SCRIPT.is_file() and os.access(SCRIPT, os.X_OK)
     assert SCRIPT.read_text().startswith("#!/usr/bin/env python3\n")

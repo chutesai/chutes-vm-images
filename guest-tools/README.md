@@ -26,6 +26,7 @@ The playbooks and the GPU workflow run these on the build host.
   squashfs. Stage 0 also carries it as a seed tool.
 - `normalize-shadow-dates.py`: normalizes the password-change dates of a stopped root's
   `etc/shadow`. Stage 0 also carries it as a seed tool.
+- `remove-other-kernels.sh`: leaves one kernel in a finished Google Cloud or CPU owner image.
 - `verify-dkms-unsigned.py`: fails a GPU build whose DKMS made a signing key or signed a module.
 - `poetry-lock-requirements.py`: renders the hash-locked dependencies of a Poetry lock for pip.
   Images carry it to install the guest's Python environment.

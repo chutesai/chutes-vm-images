@@ -588,10 +588,10 @@ def test_cpu_predictor_dumps_acpi_with_the_contracts_release_and_exact_qemu_vers
     # the ACPI dump container must run exactly that build, not tdx-measure's
     # per-release default or a hard-coded distribution.
     assert [call["distribution"] for call in calls] == ["ubuntu:26.04"]
-    assert [call["package_version"] for call in calls] == ["1:10.2.1+ds-1ubuntu3.2"]
+    assert [call["package_version"] for call in calls] == ["1:10.2.1+ds-1ubuntu3.4+chutes2"]
     assert result["launch_contract"]["machine_type"] == "pc-q35-10.2"
     assert result["launch_contract"]["qemu_package_version"] == (
-        "1:10.2.1+ds-1ubuntu3.2"
+        "1:10.2.1+ds-1ubuntu3.4+chutes2"
     )
     assert result["measurements"][0]["name"] == "cpu-baremetal-tdx-1.8.0-2vcpu-16g"
 
@@ -616,12 +616,20 @@ def test_cpu_predictor_follows_a_repinned_contract_release(tmp_path, monkeypatch
     result = predictor.build_matrix(args)
 
     assert [call["distribution"] for call in calls] == ["ubuntu:26.04"]
-    assert [call["package_version"] for call in calls] == ["1:10.2.1+ds-1ubuntu3.2"]
+    assert [call["package_version"] for call in calls] == ["1:10.2.1+ds-1ubuntu3.4+chutes2"]
     assert result["launch_contract"]["machine_type"] == "pc-q35-10.2"
 
 
+@pytest.mark.parametrize(
+    ("package_version", "dumped"),
+    [
+        ("1:10.2.1+ds-1ubuntu3.2", "1:10.2.1+ds-1ubuntu3.2"),
+        # Chutes' own package is dumped from the Ubuntu source whose tables it keeps.
+        ("1:10.2.1+ds-1ubuntu3.4+chutes2", "1:10.2.1+ds-1ubuntu3.2"),
+    ],
+)
 def test_run_tdx_measure_passes_distribution_and_package_version_to_the_tool(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, package_version, dumped
 ):
     recorded = {}
 
@@ -649,13 +657,19 @@ def test_run_tdx_measure_passes_distribution_and_package_version_to_the_tool(
         metadata=metadata,
         patch_kernel=False,
         distribution="ubuntu:26.04",
-        package_version="1:10.2.1+ds-1ubuntu3.2",
+        package_version=package_version,
     )
 
     command = recorded["command"]
     index = command.index("--create-acpi-tables")
-    assert command[index + 1 : index + 3] == ["ubuntu:26.04", "1:10.2.1+ds-1ubuntu3.2"]
+    assert command[index + 1 : index + 3] == ["ubuntu:26.04", dumped]
     assert command[-1] == str(metadata)
+
+
+def test_every_dump_source_package_is_pinned_by_the_dump_dockerfile():
+    pins = (REPO_ROOT / "guest-tools/tdx-measure/Dockerfile.qemu-acpi-dump").read_text()
+    for source in predictor.DUMP_SOURCE_PACKAGES.values():
+        assert pins.count(f"'main {source} ") == 3
 
 
 # The ACPI dump Dockerfile of guest-tools/tdx-measure (chutesai/chutes-tdx-measure at the pinned
@@ -907,14 +921,6 @@ print(json.dumps({{k: hashlib.sha384(f"{{k}}:{{row}}".encode()).hexdigest() for 
 '''
 
 
-def _vsock_mode(tmp_path, monkeypatch, mode):
-    """The host's vsock mode for new network namespaces as gpu_dump_workers reads it (None: absent)."""
-    path = tmp_path / "child_ns_mode"
-    if mode is not None:
-        path.write_text(f"{mode}\n")
-    monkeypatch.setattr(predictor, "VSOCK_CHILD_NS_MODE", path)
-
-
 # The shipped contract has three shapes, too few to show a bounded pool, so the pool tests run
 # on a test-only multi-GPU contract (24 layouts, not a release input); the two-shape ordering runs on
 # the byte-frozen RTX PRO 6000 1-GPU contract (its two 1-GPU shapes, not a release input).
@@ -972,21 +978,18 @@ def _gpu_stub_matrix(
     *,
     delays=None,
     fail=None,
-    vsock="local",
     contract="multi_gpu",
 ):
     """A contract's platform fixture with the stub as its tdx-measure binary.
 
     ``contract`` is "multi_gpu" (the test-only contract's 24 layouts, the pool tests' subject),
     "rtxpro_1gpu" (the frozen RTX PRO 6000 contract's two 1-GPU shapes) or "shipped" (the committed
-    contract's shapes). ``vsock`` is the host's vsock mode for
-    new namespaces: "local" lets the shapes' dumps, which all carry the launch's vhost-vsock device,
-    run at once.
+    contract's shapes). The builds' image store does not limit the pool.
     """
     loaded = _platform_contract(monkeypatch, contract)
     fixture_contract, active, metadata_dir, output, argv = _platform_fixture(tmp_path)
     assert fixture_contract.digest_sha256 == loaded.digest_sha256
-    _vsock_mode(tmp_path, monkeypatch, vsock)
+    monkeypatch.setattr(predictor, "dump_workers", lambda: predictor.MATRIX_WORKERS)
     tool = Path(argv[argv.index("--tdx-measure-binary") + 1])
     tool.write_text(STUB_GPU_TDX_MEASURE.format(python=sys.executable))
     tool.chmod(0o755)
@@ -1241,10 +1244,10 @@ def test_run_dump_matrix_stops_before_a_later_group_when_a_shape_fails():
     "contract, shapes",
     [("shipped", len(SHIPPED_PLATFORM_ROWS)), ("rtxpro_1gpu", 2), ("multi_gpu", 24)],
 )
-def test_every_gpu_platform_shape_dump_carries_the_launchs_vhost_vsock_device(
+def test_no_gpu_platform_shape_attaches_a_vsock_device(
     tmp_path, monkeypatch, contract, shapes
 ):
-    """Why the pool gates its concurrency: each shape's dump realizes the same host-wide guest CID."""
+    """The guest quotes through configfs-tsm, so neither the launch nor its dump has the device."""
     _platform_contract(monkeypatch, contract)
     _contract, active, metadata_dir, _output, _argv = _platform_fixture(tmp_path)
     devices = [
@@ -1253,20 +1256,19 @@ def test_every_gpu_platform_shape_dump_carries_the_launchs_vhost_vsock_device(
     ]
     assert len(devices) == sum(len(profile.shapes) for profile in active) == shapes
     for shape_devices in devices:
-        assert [d for d in shape_devices if d.startswith("vhost-vsock-pci,")] == [
-            "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6"
-        ]
+        assert not [device for device in shape_devices if "vsock" in device]
 
 
-@pytest.mark.parametrize("mode", ["global", None, "garbage"])
-def test_gpu_platform_matrix_runs_one_dump_at_a_time_when_new_namespaces_share_vsock_cids(
-    tmp_path, monkeypatch, mode, capfd
+def test_gpu_platform_matrix_runs_one_dump_at_a_time_in_the_containerd_image_store(
+    tmp_path, monkeypatch, capfd
 ):
-    stub = _gpu_stub_matrix(tmp_path, monkeypatch, vsock=mode)
+    stub = _gpu_stub_matrix(tmp_path, monkeypatch)
     delays = {row: 0.01 for row in stub.rows}
     monkeypatch.setenv("TDX_STUB_DELAYS", json.dumps(delays))
 
-    assert predictor.main(stub.argv) == 0
+    with monkeypatch.context() as patch:
+        patch.setattr(predictor, "dump_workers", lambda: 1)
+        assert predictor.main(stub.argv) == 0
     serial = stub.output.read_bytes()
     events = _stub_events(stub.log)
     assert sorted(events) == sorted(stub.rows)
@@ -1275,13 +1277,12 @@ def test_gpu_platform_matrix_runs_one_dump_at_a_time_when_new_namespaces_share_v
     assert started == stub.rows  # one at a time, in the contract's order
     assert "24 shapes, at most 1 tdx-measure dump(s) at once" in capfd.readouterr().err
 
-    # The same document as with local vsock namespaces, where the dumps run at once.
+    # The same document as with the other store, where the dumps run at once.
     stub.output.unlink()
     stub.log.unlink()
     for path in stub.metadata_dir.iterdir():
         if path.name.endswith((".acpi-tables.bin", ".smbios-tables.bin")):
             path.unlink()
-    _vsock_mode(tmp_path, monkeypatch, "local")
     assert predictor.main(stub.argv) == 0
     assert stub.output.read_bytes() == serial
     assert _max_concurrency(_stub_events(stub.log)) >= 2
@@ -1352,25 +1353,6 @@ def test_gpu_platform_matrix_measures_the_rtxpro_1gpu_contracts_two_shapes(
     assert "GPU platform matrix: 2 shapes, at most 8 tdx-measure dump(s) at once" in (
         parallel[2]
     )
-
-
-def test_gpu_dump_workers_follow_the_vsock_device_and_the_hosts_namespace_mode(
-    tmp_path, monkeypatch
-):
-    vsock = [
-        "virtio-blk-pci,drive=x",
-        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
-    ]
-    plain = ["virtio-blk-pci,drive=x", "vfio-pci,host=0000:01:00.0"]
-    for mode, with_vsock in (("local", 8), ("global", 1), (None, 1), ("", 1)):
-        _vsock_mode(tmp_path, monkeypatch, mode)
-        assert predictor.gpu_dump_workers([plain, vsock]) == with_vsock, mode
-        # Shapes whose dumps realize no vhost-vsock device share no CID: the pool, whatever the mode.
-        assert (
-            predictor.gpu_dump_workers([plain, plain]) == predictor.MATRIX_WORKERS == 8
-        )
-    (tmp_path / "child_ns_mode").write_bytes(b"\xff")
-    assert predictor.gpu_dump_workers([vsock]) == 1
 
 
 @pytest.mark.parametrize(

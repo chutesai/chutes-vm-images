@@ -22,7 +22,7 @@ PLAYBOOK = GUEST / "playbooks" / "cpu-tee-vm.yml"
 HOST_GROUP_VARS = GUEST / "playbooks" / "group_vars" / "host.yml"
 PREPARE_TASK = "Prepare unsigned canonical CPU provenance for independent reproduction"
 SITE_SS58 = "5CahiA67yj2nq5nVKeF1KXsdjJ8NLYS44uzXKZGcYCDgXDBR"
-SITE_LABEL = "1.14.0+vms13"
+SITE_LABEL = "1.14.0+vms14"
 VCPUS = (1, 2, 4, 8)
 # family -> (chute inventory, storage inventory, release channel)
 FAMILIES = {

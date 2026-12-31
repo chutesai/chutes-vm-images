@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DM_VERITY = ROOT / "ansible/guest/roles/dm-verity/tasks/main.yml"
 TEMPLATE = ROOT / "ansible/guest/roles/dm-verity/templates/gcp-grub.cfg.j2"
 DISABLE_CONSOLE = ROOT / "ansible/guest/roles/disable-console/tasks/main.yml"
-CPU_RELEASE = ROOT / "ansible/guest/vars/cpu-release.yml"
+SHARED = ROOT / "ansible/guest/playbooks/group_vars/all.yml"
 SCRIPTS = ROOT / "guest-tools/scripts"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
@@ -50,7 +50,7 @@ PINNED_TASK_SHA256 = {
 # added, the form its pin was taken from.
 PINNED_FORM_WHEN = {REWRITE_PREFIX: "(not dmv_is_snp) or dmv_snp_gcp"}
 ROOTHASH = "405c92d3903bd2f80624877871eea3144b0b7ac67aadbc8c1ae0c6914dc14cba"
-RELEASE = yaml.safe_load(CPU_RELEASE.read_text())["owner_kernel"]["release"]
+RELEASE = yaml.safe_load(SHARED.read_text())["native_kernel_packages"]["release"]
 HARDENING_KEYS = (
     "panic=",
     "systemd.import_credentials=",

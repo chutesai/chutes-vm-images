@@ -18,9 +18,9 @@ PYTHONDONTWRITEBYTECODE=1 python3 guest-tools/scripts/gpu-artifact-workflow.py b
   --validator-ca "$TRUST/validator-ca.crt" \
   --launch-public-key "$TRUST/validator-launch.pub" --launch-key-epoch 1 \
   --cosign-public-key "$TRUST/chute-image-cosign.pub" \
-  --build-inputs "$SOURCE/gpu-1.14.0.resolved-build-inputs.json" \
-  --source-manifest "$SOURCE/gpu-1.14.0.source-manifest.json" \
-  --kernel-bzimage "$INPUTS/kernel/vmlinuz-7.0.0-30-generic" \
+  --build-inputs "$SOURCE/gpu-1.15.0.resolved-build-inputs.json" \
+  --source-manifest "$SOURCE/gpu-1.15.0.source-manifest.json" \
+  --kernel-bzimage "$INPUTS/kernel/vmlinuz-7.0.0-56-generic" \
   --python-archive "$INPUTS/cpython-3.13.tar.gz" \
   --nvevidence-python-archive "$INPUTS/cpython-3.12.4.tar.gz" \
   --extra-vars-file /path/to/gpu-dev-overlay.yml

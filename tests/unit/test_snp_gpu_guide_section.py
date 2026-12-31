@@ -16,7 +16,7 @@ HEADING = "## SEV-SNP GPU placements"
 ACCESS_SECTION_HEADING = "## Access configuration verification"
 # Sha256 of the access-configuration document, which the GPU guide links instead of carrying it.
 ACCESS_DOC = ROOT / "docs" / "verify-access-config.md"
-ACCESS_DOC_SHA256 = "2f5d61285017319f09198645d3995133eb7026e7b205ce7a98c0c4b4d7fb40de"
+ACCESS_DOC_SHA256 = "64765105fe89150a035cb33845460a808370e76fd05f6eb9578bcdb7eb59fc3b"
 
 
 def _section() -> str:

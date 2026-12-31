@@ -403,6 +403,28 @@
     create: false
   when: chutes_prod_compat_validator_ss58s | default('') | length > 0
 
+- name: Require the prod-compat API and its hosts together
+  ansible.builtin.assert:
+    that:
+      - chutes_prod_compat_validator_ss58s | default('') | length > 0
+      - chutes_prod_compat_api_url is match('^https://[a-z0-9][a-z0-9.-]*[a-z0-9]$')
+      - (chutes_prod_compat_api_url | regex_replace('^https://', '')) in chutes_prod_compat_egress_hosts.split(',')
+    fail_msg: >-
+      chutes_prod_compat_api_url must be an https origin whose host is in chutes_prod_compat_egress_hosts,
+      and chutes_prod_compat_validator_ss58s must name its validator.
+  when: (chutes_prod_compat_api_url | default('') ~ chutes_prod_compat_egress_hosts | default('')) | length > 0
+
+- name: Name the prod-compat API and its hosts in the measured agent env
+  ansible.builtin.lineinfile:
+    path: /etc/chutes-agent/agent.env
+    regexp: "^{{ item.name }}="
+    line: "{{ item.name }}={{ item.value }}"
+    create: false
+  loop:
+    - {name: CHUTES_PROD_COMPAT_API_URL, value: "{{ chutes_prod_compat_api_url }}"}
+    - {name: CHUTES_PROD_COMPAT_EGRESS_HOSTS, value: "{{ chutes_prod_compat_egress_hosts }}"}
+  when: chutes_prod_compat_api_url | default('') | length > 0
+
 - name: Install chutes-agent systemd unit
   ansible.builtin.copy:
     src: chutes-agent.service

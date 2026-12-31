@@ -80,7 +80,7 @@ def test_runtime_rtmr3_chain_paths_are_declared_for_cpu_and_gpu():
         "/etc/systemd/system/rtmr3-extend.service",
         "/etc/systemd/system/attestation-service.service.d/30-require-rtmr3.conf",
         "/etc/systemd/system/chutes-agent.service.d/30-require-rtmr3.conf",
-        # Fail-closed boot hardening (gate, unit, drop-ins, vsock refusal).
+        # Fail-closed boot hardening (gate, unit, drop-ins, refused kernel modules).
         "/etc/systemd/system/chutes-boot-hardening-gate.service",
         "/usr/local/sbin/chutes-boot-hardening-gate",
         "/etc/systemd/system/chutes-config-volume.service.d/30-require-boot-hardening.conf",
@@ -88,6 +88,8 @@ def test_runtime_rtmr3_chain_paths_are_declared_for_cpu_and_gpu():
         "/etc/systemd/system/chutes-agent.service.d/30-require-boot-hardening.conf",
         "/etc/systemd/system/chutes-vm-boot-gate.service.d/30-require-boot-hardening.conf",
         "/etc/modprobe.d/chutes-no-vsock.conf",
+        "/etc/modprobe.d/chutes-no-sctp-smc.conf",
+        "/etc/modprobe.d/chutes-no-vmgenid.conf",
         # The TDX owner lifecycle Requires= the RTMR3 extension.
         "/etc/systemd/system/chutes-vm-boot-gate.service.d/30-require-rtmr3.conf",
         "/etc/systemd/system/chutes-vm-guest.service.d/30-require-rtmr3.conf",
@@ -154,6 +156,9 @@ def test_platform_manifest_lists_are_sorted_and_unique():
 
 BOOT_HARDENING_LINES = (
     "/etc/chutes-boot-hardening/pci-topology-lock.rules",
+    "/etc/modprobe.d/chutes-no-sctp-smc.conf",
+    "/etc/modprobe.d/chutes-no-vmgenid.conf",
+    "/etc/modprobe.d/chutes-no-vsock.conf",
     "/etc/systemd/system/chutes-boot-hardening-gate.service",
     "/etc/systemd/system/chutes-config-volume.service.d",
     "/etc/systemd/system/chutes-gpu-prerequisites.target.d",
@@ -168,8 +173,8 @@ GPU_BYOVM_MANIFEST = (
 
 
 def test_boot_hardening_paths_are_measured_on_both_gpu_image_classes():
-    """The platform manifest measures the eight boot-hardening paths; the BYOVM manifest measures
-    seven (its owner lock drop-in lives under its listed chutes-vm-guest.service.d) and the owner
+    """The platform manifest measures the eleven boot-hardening paths; the BYOVM manifest measures
+    ten (its owner lock drop-in lives under its listed chutes-vm-guest.service.d) and the owner
     gate drop-in directory; every list stays sorted/unique.
     """
     platform = json.loads(GPU_PLATFORM_MANIFEST.read_text())
@@ -190,16 +195,12 @@ def test_boot_hardening_paths_are_measured_on_both_gpu_image_classes():
         assert manifest["shared"] == sorted(set(manifest["shared"]))
         assert len(manifest["platform"]) == len(set(manifest["platform"]))
         assert not set(manifest["shared"]) & set(manifest["platform"])
-    # Symlinks (generator masks) and the SNP-only modprobe file are never listed on GPU manifests.
-    for path in (
-        "/etc/systemd/system-generators",
-        "/etc/modprobe.d/chutes-no-vsock.conf",
-    ):
-        for manifest in (platform, byovm):
-            assert not any(
-                entry.startswith(path)
-                for entry in manifest["shared"] + manifest["platform"]
-            )
+    # Symlinks (generator masks) are never listed on GPU manifests.
+    for manifest in (platform, byovm):
+        assert not any(
+            entry.startswith("/etc/systemd/system-generators")
+            for entry in manifest["shared"] + manifest["platform"]
+        )
 
 
 GPU_CC_STATE_MODULE = "/opt/chutes-agent/chutes_agent/gpu_cc_state.py"

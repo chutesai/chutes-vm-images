@@ -8,7 +8,6 @@
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
         "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
         "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
-        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
         "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
         "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
         "pci-testdev,membar=262144M,membar-backed=off,x-rtxpro6000se=on,bus=rp1,addr=0x0",
@@ -34,7 +33,6 @@
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
         "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
         "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
-        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
         "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
         "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
         "vfio-pci,host=0000:01:00.0,bus=rp1,addr=0x0,iommufd=iommufd0",
@@ -103,7 +101,6 @@
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
         "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
         "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
-        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
         "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
         "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
         "pci-testdev,membar=524288M,membar-backed=off,x-rtxpro6000se=on,bus=rp1,addr=0x0",
@@ -129,7 +126,6 @@
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
         "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
         "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
-        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
         "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
         "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
         "vfio-pci,host=0000:01:00.0,bus=rp1,addr=0x0,iommufd=iommufd0",
@@ -198,7 +194,6 @@
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
         "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
         "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
-        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
         "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
         "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
         "pci-testdev,membar=262144M,membar-backed=off,x-h200=on,bus=rp1,addr=0x0"
@@ -209,7 +204,6 @@
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
         "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
         "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
-        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
         "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
         "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
         "vfio-pci,host=0000:01:00.0,bus=rp1,addr=0x0,iommufd=iommufd0"
@@ -256,7 +250,6 @@
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
         "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
         "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
-        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
         "pxb-pcie,bus_nr=160,id=pxb_numa1,numa_node=1,bus=pcie.0,addr=0x19",
         "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa1,addr=0x1,hotplug=off",
         "pci-testdev,membar=262144M,membar-backed=off,x-h200=on,bus=rp1,addr=0x0"
@@ -267,7 +260,6 @@
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
         "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
         "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
-        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
         "pxb-pcie,bus_nr=160,id=pxb_numa1,numa_node=1,bus=pcie.0,addr=0x19",
         "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa1,addr=0x1,hotplug=off",
         "vfio-pci,host=0000:01:00.0,bus=rp1,addr=0x0,iommufd=iommufd0"
@@ -314,7 +306,6 @@
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
         "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
         "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
-        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
         "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
         "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
         "pci-testdev,membar=262144M,membar-backed=off,x-h200=on,bus=rp1,addr=0x0",
@@ -349,7 +340,6 @@
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
         "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
         "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
-        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
         "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
         "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
         "vfio-pci,host=0000:01:00.0,bus=rp1,addr=0x0,iommufd=iommufd0",
@@ -427,7 +417,6 @@
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
         "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
         "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
-        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
         "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
         "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
         "pci-testdev,membar=131072M,membar-backed=off,x-rtxpro6000se=on,bus=rp1,addr=0x0"
@@ -438,7 +427,6 @@
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
         "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
         "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
-        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
         "pxb-pcie,bus_nr=128,id=pxb_numa0,numa_node=0,bus=pcie.0,addr=0x18",
         "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa0,addr=0x1,hotplug=off",
         "vfio-pci,host=0000:01:00.0,bus=rp1,addr=0x0,iommufd=iommufd0"
@@ -485,7 +473,6 @@
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
         "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
         "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
-        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
         "pxb-pcie,bus_nr=160,id=pxb_numa1,numa_node=1,bus=pcie.0,addr=0x19",
         "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa1,addr=0x1,hotplug=off",
         "pci-testdev,membar=131072M,membar-backed=off,x-rtxpro6000se=on,bus=rp1,addr=0x0"
@@ -496,7 +483,6 @@
         "virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56,mq=on,vectors=10,mrg_rxbuf=on,romfile=,bus=pcie.0,addr=0x3",
         "virtio-blk-pci,drive=virtio-config,bus=pcie.0,addr=0x4",
         "virtio-blk-pci,drive=virtio-storage,serial=chutes-storage,num-queues=4,bus=pcie.0,addr=0x5",
-        "vhost-vsock-pci,guest-cid=109,bus=pcie.0,addr=0x6",
         "pxb-pcie,bus_nr=160,id=pxb_numa1,numa_node=1,bus=pcie.0,addr=0x19",
         "pcie-root-port,port=16,chassis=1,id=rp1,bus=pxb_numa1,addr=0x1,hotplug=off",
         "vfio-pci,host=0000:01:00.0,bus=rp1,addr=0x0,iommufd=iommufd0"
@@ -540,25 +526,25 @@
   "schema": "chutes.gpu-platform-measurement-inputs-golden.v1",
   "shapes": {
     "b200-8gpu/b200-8gpu-8gpu-n00001111": {
-      "sha256": "aa94e9d99a8a868905c48bb226613ab8c7273e36bc6712268735605a9f146752"
+      "sha256": "0302adb0b88adac0f9f9289aed3f49488f1811a0f88aaf45e6a130e238fa2b25"
     },
     "b300-8gpu/b300-8gpu-8gpu-n00001111": {
-      "sha256": "df0ee7c5cb18f57ccc15ae8532f50b100b52c87a9df3e7e657244aa85a0340f6"
+      "sha256": "348256c056b9b676e12c31e5218d7945a17ba32a33b72afa889beb091e52e098"
     },
     "h200-8gpu-spt/h200-8gpu-spt-1gpu-n0": {
-      "sha256": "be579407a083ff40f45638f91a01ecb36d87e5a17038ba22aefbd5a2128ce7de"
+      "sha256": "9b27aeccb3cf5af2c84754187a259c3b978e5752054c8ff232feafad8ef5bb6b"
     },
     "h200-8gpu-spt/h200-8gpu-spt-1gpu-n1": {
-      "sha256": "680576c599e59e6f65319d30b91cc1a272aaccca2af1aeb7815b9384d495bc78"
+      "sha256": "6980def0975c6d5af54bc6be3bcd004bedc5f00a4d89db412d275d53de478e5e"
     },
     "h200-8gpu/h200-8gpu-8gpu-n00001111": {
-      "sha256": "654022c1f12039d488ae1b5190025abdd6675b40415d7397f84376354a91c8fc"
+      "sha256": "f01a6524f8e79361c8295640aa268750c8b2f5358fc6a0cf2fd437430fcb0b65"
     },
     "rtxpro6000se-8gpu-008/rtxpro6000se-8gpu-008-1gpu-n0": {
-      "sha256": "603e5a476853d432110ae8e3b320aabf3692fccacbb4ab8f7f94d94fb1ea1eca"
+      "sha256": "527f40b2907bf03a154a27f0495621dac667a90b870351b230f847173c765c2b"
     },
     "rtxpro6000se-8gpu-008/rtxpro6000se-8gpu-008-1gpu-n1": {
-      "sha256": "00c8f37a6ddc92e354201bf10e279d8937c40c795db2fee872c06c11a3d796a2"
+      "sha256": "25bd62445acce6e9b626bc4aab42a4b7f12736f1f3a43be213487566501b8e45"
     }
   }
 }

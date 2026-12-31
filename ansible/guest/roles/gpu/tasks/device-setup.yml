@@ -245,12 +245,47 @@
             state: present
           when: not (gpu_artifact | default(false) | bool)
 
-        # dkms is an exact closure deb (NVIDIA's repository offers newer builds); the headers come from the
-        # Ubuntu snapshot.
+        # DKMS builds for every kernel that has headers, and the build guest still runs the base image's
+        # kernel. The purge refuses to run when apt would remove anything besides other kernels' headers and
+        # the metapackages that name them.
+        - name: Purge the headers of every kernel but the class's
+          ansible.builtin.shell: |
+            set -euo pipefail
+            release={{ guest_native_kernel_release | quote }}
+            others=()
+            while read -r status package; do
+              case "$status $package" in
+                "installed linux-headers-$release" | "installed linux-headers-${release%-generic}") ;;
+                "installed linux-headers-"[0-9]*) others+=("$package") ;;
+              esac
+            done < <(dpkg-query -W -f='${db:Status-Status} ${Package}\n' 'linux-headers-*')
+            if [ -z "${others[*]-}" ]; then
+              echo "none installed"
+              exit 0
+            fi
+            removals=$(apt-get -s purge "${others[@]}" | awk '$1 == "Purg" {print $2}' | sort -u)
+            extra=$(comm -23 <(printf '%s\n' "$removals") \
+              <(printf '%s\n' "${others[@]}" linux-headers-generic linux-headers-virtual linux-virtual | sort -u))
+            if [ -n "$extra" ]; then
+              echo "the purge would also remove: $(printf '%s ' $extra)" >&2
+              exit 1
+            fi
+            apt-get -y purge "${others[@]}"
+            echo "purged: ${others[*]}"
+          args:
+            executable: /bin/bash
+          environment:
+            DEBIAN_FRONTEND: noninteractive
+            NEEDRESTART_SUSPEND: "y"
+          register: other_kernel_headers
+          changed_when: "'purged:' in other_kernel_headers.stdout"
+
+        # dkms is an exact closure deb (NVIDIA's repository offers newer builds); the headers are the ones
+        # the common role installed with the class's kernel.
         - name: Install DKMS prerequisites (kernel headers for module compilation)
           ansible.builtin.apt:
             name:
-              - "linux-headers-{{ ansible_kernel }}"
+              - "linux-headers-{{ guest_native_kernel_release }}"
             state: present
           environment:
             DEBIAN_FRONTEND: noninteractive
@@ -406,21 +441,22 @@
           register: nvidia_package_retention
           changed_when: false
 
-        - name: Verify DKMS module is built for running kernel
-          ansible.builtin.shell:
-            cmd: dkms status | grep -q "nvidia.*{{ ansible_kernel }}"
-            executable: /bin/bash
+        - name: Read the kernels DKMS built the driver for
+          ansible.builtin.command:
+            argv: [dkms, status, -m, nvidia]
           register: dkms_verify
           changed_when: false
 
-        - name: Fail if DKMS module was not built for running kernel
+        - name: Require the driver installed for the class's kernel and no other
           ansible.builtin.assert:
             that:
-              - dkms_verify.rc == 0
+              - dkms_verify.stdout_lines | length == 1
+              - >-
+                dkms_verify.stdout_lines | first
+                is match('nvidia/[0-9.]+, ' ~ (guest_native_kernel_release | regex_escape) ~ ', x86_64: installed')
             fail_msg: >-
-              DKMS nvidia module not found for {{ ansible_kernel }}.
-              The VM image will not have functional GPU drivers.
-              Check: dkms status && dkms autoinstall
+              The image needs the driver for {{ guest_native_kernel_release }} alone, but dkms status says:
+              {{ dkms_verify.stdout | default('nothing') }}
 
         # Fail closed unless no DKMS or shim signing key exists (by name) and no DKMS-built module for this
         # kernel carries a signature.
@@ -428,7 +464,7 @@
           ansible.builtin.script:
             cmd: >-
               {{ playbook_dir }}/../../../guest-tools/scripts/verify-dkms-unsigned.py
-              --kernel {{ ansible_kernel }}
+              --kernel {{ guest_native_kernel_release }}
           changed_when: false
 
     - name: GPU Setup Tasks

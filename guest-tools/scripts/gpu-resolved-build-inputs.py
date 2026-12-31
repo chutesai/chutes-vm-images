@@ -9,7 +9,10 @@ import json
 import re
 from pathlib import Path
 
-SOURCE_IDENTITY_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
+# X.Y.Z, or X.Y.Z+<release label>.
+SOURCE_IDENTITY_RE = re.compile(
+    r"^[0-9]+\.[0-9]+\.[0-9]+(?:\+[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$"
+)
 
 
 def canonical_bytes(value: dict) -> bytes:

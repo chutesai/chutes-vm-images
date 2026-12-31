@@ -43,6 +43,29 @@ from chutes.guest.gpu_launch import (
     platform_smp_topology,
 )
 from chutes.guest.gpu_tdx_profiles import PLATFORM_HOST_NUMA_NODES
+from chutes.guest.isolation import (
+    NO_NEW_PRIVILEGES,
+    PRIVATE_RUN,
+    asks_for_quotes,
+    has_ended,
+    read_pid,
+    require_free_tap,
+    require_unused_user,
+    tap_is_plain,
+    tap_of,
+    unconfined_thread,
+)
+from chutes.guest.limits import (
+    cgroup_properties,
+    limit_calls,
+    limit_locked_memory,
+    limits_of,
+    missing_limits,
+    record_check,
+    require_closed_host,
+    require_device_policy,
+    require_quote_folder,
+)
 from chutes.guest.machine import SNP_MACHINE_TYPE
 from chutes.guest.passthrough import prepare_assigned_group
 from chutes.guest.post_launch import apply_post_launch_tuning
@@ -242,24 +265,27 @@ def _instance_paths(
     return PIDFILE, LOGFILE, PROCESS_NAME
 
 
-def systemd_scope_prefix(instance_id: str) -> list[str]:
+def systemd_scope_prefix(instance_id: str, limits: list[str] = ()) -> list[str]:
     """The ``systemd-run --scope`` prefix that starts a guest's QEMU in its own transient scope.
 
     ``-daemonize`` leaves QEMU in its starter's cgroup; a scope per guest keeps a host-agent restart
     (e.g. by needrestart) from stopping every guest. ``Before=`` the host agent's unit and
     ``RequiresMountsFor=`` the data root order shutdown; the nonce lets a relaunch of one instance
-    id not collide with an uncollected scope.
+    id not collide with an uncollected scope. ``limits`` are this guest's (``cgroup_properties``).
     """
     return [
         "systemd-run",
         "--scope",
         "--quiet",
         "--collect",
+        # The arguments go on as they are; by default systemd replaces "${...}" in them.
+        "--expand-environment=no",
         f"--slice={TD_SCOPE_SLICE}",
         f"--unit=chutes-td-{instance_id}-{secrets.token_hex(4)}",
         f"--description=Chutes TD {instance_id}",
         f"--property=Before={TD_SCOPE_BEFORE}",
         f"--property=RequiresMountsFor={TD_SCOPE_MOUNTS_FOR}",
+        *(f"--property={limit}" for limit in limits),
         "--",
     ]
 
@@ -301,8 +327,10 @@ def print_vm_status(ssh_port: int, show_ssh: bool = False, pidfile: str = PIDFIL
 def stop_existing_vm(pidfile: str = PIDFILE) -> bool:
     """Stop the guest owning ``pidfile`` only.
 
-    SIGTERM then SIGKILL, and the pidfile goes only once the process is gone: a surviving QEMU holds
-    its vsock CID and tap, which blocks a relaunch under a fixed instance id.
+    SIGTERM then SIGKILL, and the pidfile goes only once QEMU has ended: a surviving one holds its
+    vsock CID and tap, which blocks a relaunch under a fixed instance id. QEMU can't remove the file
+    itself, it runs as the guest's user; and one that has ended can stay in the process list while the
+    kernel takes the guest's memory back.
     """
     print(f"Clean VM ({pidfile})")
     try:
@@ -316,9 +344,9 @@ def stop_existing_vm(pidfile: str = PIDFILE) -> bool:
     def _alive() -> bool:
         try:
             os.kill(pid, 0)
-            return True
         except OSError:
             return False
+        return not has_ended(pid)
 
     if _alive():
         try:
@@ -372,7 +400,56 @@ def stop_existing_vm(pidfile: str = PIDFILE) -> bool:
     return True
 
 
+def _started_wrongly(
+    pidfile: str,
+    tap: str | None,
+    guest_cid: int,
+    quotes: bool = False,
+    instance_id: str | None = None,
+    limits: dict[str, int] | None = None,
+) -> str | None:
+    """What the kernel says about the guest that just started, when it is not as launched. A guest in
+    a unit of its own (``limits``) that passes gets a record of that."""
+    if tap is not None and not tap_is_plain(tap):
+        return f"TAP {tap} carries a virtio-net header or cannot be read"
+    try:
+        pid = read_pid(pidfile)
+    except (OSError, ValueError) as exc:
+        return f"the guest's process is unknown ({exc})"
+    if wrong := unconfined_thread(pid, guest_cid, quotes=quotes):
+        return f"QEMU is not confined as launched: {wrong}"
+    if limits:
+        if missing := missing_limits(pid, limits):
+            return f"QEMU is not limited as launched: {missing}"
+        try:
+            record_check(instance_id, pid, limits)
+        except (OSError, ValueError, IndexError) as exc:
+            return f"the passed check cannot be recorded ({exc})"
+    return None
+
+
+def _host_is_enrolled(
+    folders=("/etc/systemd/system", "/usr/lib/systemd/system")
+) -> bool:
+    """Whether this machine runs the host agent, and with it guests of other people."""
+    return any(os.path.lexists(f"{folder}/{TD_SCOPE_BEFORE}") for folder in folders)
+
+
 def launch_vm(args) -> int:
+    enrolled = _host_is_enrolled()
+    if enrolled:
+        if args.foreground:
+            # A development start: QEMU keeps the caller's user, and nothing looks at it afterwards.
+            raise ValueError(
+                "--foreground is refused on a host that runs the host agent"
+            )
+        if not getattr(args, "systemd_scope", False):
+            raise ValueError(
+                "a host that runs the host agent starts guests with --systemd-scope only"
+            )
+        require_closed_host()
+        _ensure_runtime_dir()
+        require_device_policy()
     pidfile, logfile, process_name = _instance_paths(
         args.instance_id, getattr(args, "process_name", None)
     )
@@ -675,6 +752,7 @@ def launch_vm(args) -> int:
             machine_type=snp_machine_type,
             qmp_sockets=_cpu_qmp_sockets(args),
             discard_serial=_tenant_rooted(args),
+            guest_cid=args.guest_cid,
         )
         # The binary this argv execs must accept its -sandbox option.
         require_qemu_sandbox_support(qemu_cmds[0])
@@ -736,6 +814,7 @@ def launch_vm(args) -> int:
             qemu_binary=qemu_binary or "qemu-system-x86_64",
             qmp_sockets=_cpu_qmp_sockets(args),
             discard_serial=_tenant_rooted(args),
+            guest_cid=args.guest_cid,
         )
         # The binary this argv execs must accept its -sandbox option.
         require_qemu_sandbox_support(qemu_cmds[0])
@@ -761,8 +840,8 @@ def launch_vm(args) -> int:
             vm_data_volumes=getattr(args, "vm_data_volume", []),
         )
 
-    # No vhost-vsock-pci on CPU or SEV-SNP launches: those images quote through configfs-tsm.
-
+    # Every guest kind, from its finished command: one network form, and QEMU serves all virtual devices.
+    tap = tap_of(qemu_cmds)
     if args.pass_gpus:
         # The host agent already prepared a per-workload lease's GPUs (CC mode, reset, vfio bind);
         # preparing again would reset them seconds before QEMU starts. Whole-fabric launches
@@ -779,6 +858,17 @@ def launch_vm(args) -> int:
                     "materialized GPU QEMU argv differs from pre-launch durable contract"
                 )
 
+    if tap is not None:
+        require_free_tap(tap)
+    if not args.foreground:
+        require_unused_user(args.guest_cid)
+    if enrolled:
+        require_quote_folder(qemu_cmds)
+    if args.pass_gpus:
+        # The CPU builders ask their own binary; a GPU guest's -sandbox needs the same answer.
+        require_qemu_sandbox_support(qemu_cmds[0])
+        limit_locked_memory(qemu_cmds)
+
     # A guest NUMA topology binds memory itself; otherwise interleave across the GPUs' nodes.
     if numa_active:
         launch_prefix = []
@@ -791,13 +881,15 @@ def launch_vm(args) -> int:
             interleave = "all"
         launch_prefix = ["numactl", f"--interleave={interleave}"]
 
-    launch_argv = launch_prefix + qemu_cmds
+    launch_argv = [*NO_NEW_PRIVILEGES, *PRIVATE_RUN, *launch_prefix, *qemu_cmds]
     scoped = getattr(args, "systemd_scope", False)
     print("Launching QEMU...")
     if scoped:
         # Capture output so a refused scope reaches stderr (the host agent's launch error).
         result = subprocess.run(
-            systemd_scope_prefix(args.instance_id) + launch_argv,
+            systemd_scope_prefix(args.instance_id, cgroup_properties(qemu_cmds))
+            + launch_argv,
+            preexec_fn=limit_calls,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
@@ -815,6 +907,7 @@ def launch_vm(args) -> int:
     else:
         result = subprocess.run(
             launch_argv,
+            preexec_fn=limit_calls,
             stderr=subprocess.STDOUT,
         )
         if result.returncode != 0:
@@ -822,6 +915,21 @@ def launch_vm(args) -> int:
             return result.returncode
 
     if not args.foreground:
+        refusal = _started_wrongly(
+            pidfile,
+            tap,
+            args.guest_cid,
+            asks_for_quotes(qemu_cmds),
+            args.instance_id,
+            limits_of(qemu_cmds) if scoped else None,
+        )
+        if refusal:
+            stopped = stop_existing_vm(pidfile)
+            print(
+                f"Error: {refusal}; the guest was {'stopped' if stopped else 'NOT stopped'}.",
+                file=sys.stderr,
+            )
+            return 1
         # Pin vCPU threads only when the guest has one NUMA node per host node.
         pin_threads = (
             (platform_gpu or numa_active)
@@ -837,6 +945,7 @@ def launch_vm(args) -> int:
                     list(PLATFORM_HOST_NUMA_NODES) if platform_gpu else numa_host_nodes
                 ),
                 pin_threads=pin_threads,
+                guest_gpus=gpus,
             )
 
         if _tenant_rooted(args):

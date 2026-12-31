@@ -9,7 +9,7 @@
       - (tee_type | default('')) == 'tdx' or not (rtmr3_runtime_service | default(false) | bool)
       - (tee_type | default('')) == 'tdx' or not (cpu_only | bool)
       - (provider | default('')) == 'bare-metal'
-      - (vm_version | string) == '1.14.0'
+      - (vm_version | string) == '1.15.0'
       - ubuntu_major == '26'
       - ubuntu_minor == '04'
       - apt_mirror == 'https://snapshot.ubuntu.com/ubuntu/20260901T000000Z'
@@ -22,7 +22,7 @@
       - nvidia_pkg_version == '595.112.13-1ubuntu1'
       - nvidia_container_toolkit_version == '1.19.1-1'
     fail_msg: >-
-      The GPU guest is one hardened bare-metal TDX or SEV-SNP 1.14.0 platform-only
+      The GPU guest is one hardened bare-metal TDX or SEV-SNP 1.15.0 platform-only
       artifact using dm-verity and the measured validator launch public key
       (SEV-SNP: no RTMR3 runtime service, never cpu_only).
 
@@ -116,7 +116,7 @@
       --profiles /etc/chutes-gpu/gpu-platform-launch-profiles.json
       --source-manifest /etc/chutes-gpu/source-manifest.json
       --build-inputs /etc/chutes-gpu/build-inputs.json
-      --source-identity 1.14.0
+      --source-identity {{ vm_version }}
       --nvidia-driver-version {{ nvidia_pkg_version | regex_replace('-.*$', '') }}
       --nvidia-container-toolkit-version {{ nvidia_container_toolkit_version }}
       --debug-console {{ (gpu_debug_console | default(false) | bool) | ternary('true', 'false') }}

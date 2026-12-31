@@ -49,6 +49,8 @@ MIRROR_PREFIXES = {
     "https://download.amd.com/developer/eula/sev/": "/amd-sev/",
 }
 NPM_REGISTRY = "https://registry.npmjs.org/"
+# A package of Chutes' own lies beside the lock, in the same commit. The image holds it.
+BESIDE_LOCK = "beside-the-lock:"
 # AMD's public SEV firmware, installed under the subset names the ccp driver requests
 # (amd/amd_sev_fam<FF>h_model<M>xh.sbin, drivers/crypto/ccp/sev-dev.c sev_get_firmware). Its version
 # is "<major>.<minor>.<build>" as AMD names the release (1.58.04 = API 1.58, build 4).
@@ -72,6 +74,7 @@ KIND_URL = {
         r"https://(snapshot\.ubuntu\.com/ubuntu/[0-9]{8}T[0-9]{6}Z/pool/"
         r"|developer\.download\.nvidia\.com/compute/cuda/repos/ubuntu2604/x86_64/"
         r"|download\.01\.org/intel-sgx/sgx_repo/ubuntu/pool/)[A-Za-z0-9_.+~/-]+\.deb"
+        r"|beside-the-lock:debs/[A-Za-z0-9_.+~-]+\.deb"
     ),
     "wheel": re.compile(
         r"https://files\.pythonhosted\.org/packages/[0-9a-f/]+/[A-Za-z0-9_.+-]+\.whl"
@@ -620,16 +623,37 @@ def sha256_file(path: str | os.PathLike) -> str:
     return digest.hexdigest()
 
 
+def _copy_beside_lock(obj: LockObject, path: Path, beside, log) -> None:
+    if beside is None:
+        raise LockError(f"refusing {obj.label}: the lock's directory is not known")
+    source = Path(beside) / obj.url[len(BESIDE_LOCK) :]
+    if source.is_symlink() or not source.is_file():
+        raise LockError(f"refusing {obj.label}: {source} is not a regular file")
+    data = source.read_bytes()
+    got = hashlib.sha256(data).hexdigest()
+    if got != obj.sha256:
+        raise LockError(
+            f"refusing {obj.label}: {source} has sha256 {got}, the lock pins {obj.sha256}"
+        )
+    path.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    path.write_bytes(data)
+    log(f"[l0-lock] BESIDE {source.name} bytes={len(data)} sha256={got} OK ({obj.label})")
+
+
 def fetch_objects(
     document: dict,
     cls: str,
     dest: str | os.PathLike,
     *,
     mirror: str | None = None,
+    beside: str | os.PathLike | None = None,
     opener=None,
     log=print,
 ) -> None:
-    """Fetch every object of a class into dest/<relpath>, each sha256-checked; refuse the first mismatch."""
+    """Fetch every object of a class into dest/<relpath>, each sha256-checked; refuse the first mismatch.
+
+    ``beside`` is the lock's own directory, for the packages that lie there.
+    """
 
     dest = Path(dest)
     if dest.exists() or dest.is_symlink():
@@ -645,8 +669,11 @@ def fetch_objects(
     # The system wheelhouse directory /etc/pip.conf names always exists (empty for a class without one).
     (dest / "wheels" / "pccs-admin").mkdir(mode=0o755, parents=True)
     for obj in objects:
-        target_url = mirror_url(obj.url, mirror)
         path = dest / obj.relpath
+        if obj.url.startswith(BESIDE_LOCK):
+            _copy_beside_lock(obj, path, beside, log)
+            continue
+        target_url = mirror_url(obj.url, mirror)
         path.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
         partial = path.with_name(path.name + ".partial")
         digest = hashlib.sha256()
@@ -910,7 +937,8 @@ def check_inreleases(
 
 
 def check_installed(document: dict, cls: str, runner=subprocess.run) -> None:
-    """Every locked deb of the class is installed at its lock version (dpkg-query -W)."""
+    """Every locked deb of the class is installed at its lock version (dpkg-query -W), and a package of
+    our own is held there as well (``hi``)."""
 
     debs = document["classes"][cls]["debs"]
     if not debs:
@@ -935,7 +963,8 @@ def check_installed(document: dict, cls: str, runner=subprocess.run) -> None:
     wrong = [
         f"{e['name']} {seen.get(e['name'], ('absent', ''))[0]} (lock {e['version']})"
         for e in debs
-        if seen.get(e["name"]) != (e["version"], "ii")
+        if seen.get(e["name"])
+        != (e["version"], "hi" if e["url"].startswith(BESIDE_LOCK) else "ii")
     ]
     if wrong:
         raise LockError(
@@ -993,7 +1022,13 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 if args.mirror is not None:
                     parse_mirror(args.mirror)
-                fetch_objects(document, cls, args.dest, mirror=args.mirror)
+                fetch_objects(
+                    document,
+                    cls,
+                    args.dest,
+                    mirror=args.mirror,
+                    beside=Path(args.lock).resolve().parent,
+                )
         elif args.command == "gpu-profiles":
             if args.cls not in document["classes"]:
                 raise LockError(f"no class {args.cls}")

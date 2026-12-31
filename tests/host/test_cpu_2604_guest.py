@@ -19,9 +19,11 @@ def test_cpu_release_inputs_apply_to_controller_and_dynamic_guest():
         assert "../vars/cpu-release.yml" in play["vars_files"]
     release = yaml.safe_load((GUEST / "vars/cpu-release.yml").read_text())
     assert release["ubuntu_version"] == "26.04"
-    # The native kernel of every managed class but the sandbox one (tests/host/test_class_kernel_release_render.py renders it).
-    assert release["guest_native_kernel_release"].endswith(" else '7.0.0-30-generic' }}")
-    assert release["guest_native_kernel_version"].endswith(" else '7.0.0-30.30' }}")
+    # One pin for every class but the sandbox one (tests/host/test_class_kernel_release_render.py renders it).
+    for field in ("release", "version"):
+        assert release[f"guest_native_kernel_{field}"].endswith(
+            f" else native_kernel_packages.{field} }}}}"
+        )
     for variant in (
         "cpu",
         "storage",

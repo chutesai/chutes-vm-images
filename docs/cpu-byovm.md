@@ -45,8 +45,8 @@ Every owner image, with or without the switch, boots with `kernel.kexec_load_dis
 
 ### The kernel
 
-A CPU BYOVM build runs Ubuntu's signed kernel exactly as packaged: `owner_kernel` in
-`ansible/guest/vars/cpu-release.yml`, today `7.0.0-56.56`. It is newer than the apt snapshot of the
+A CPU BYOVM build runs Ubuntu's signed kernel exactly as packaged: `native_kernel_packages` in
+`ansible/guest/playbooks/group_vars/all.yml`, `7.0.0-56.56`. It is newer than the apt snapshot of the
 other packages, so its packages are pinned one by one, and the build compares the installed kernel
 file with `vmlinuz_sha256`. A Chutes validator starts a customer's image only with a kernel it lists by
 that digest, so move to a newer kernel once the validator lists it. The stage-0 image of an

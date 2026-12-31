@@ -282,9 +282,9 @@ def test_tdx_get_quote_uses_configfs_when_available(monkeypatch, tmp_path):
 
     fake_quote = b"\x04\x00" + bytes(8000)
     monkeypatch.setattr(
-        tdx.os, "mkdir", _seed_configfs_report(report_root, quote=fake_quote)
+        base.os, "mkdir", _seed_configfs_report(report_root, quote=fake_quote)
     )
-    monkeypatch.setattr(tdx.os, "rmdir", _configfs_rmdir())
+    monkeypatch.setattr(base.os, "rmdir", _configfs_rmdir())
 
     quote = asyncio.run(tdx.TdxQuoteProvider().get_quote("a" * 64))
 
@@ -303,10 +303,10 @@ def test_tdx_configfs_writes_decoded_report_data(monkeypatch, tmp_path):
     monkeypatch.setattr(
         tdx.TdxQuoteProvider, "_get_cert_hash", lambda self, cert_path: "b" * 64
     )
-    monkeypatch.setattr(tdx.os, "mkdir", _seed_configfs_report(report_root))
+    monkeypatch.setattr(base.os, "mkdir", _seed_configfs_report(report_root))
 
     captured = {}
-    monkeypatch.setattr(tdx.os, "rmdir", _configfs_rmdir(captured))
+    monkeypatch.setattr(base.os, "rmdir", _configfs_rmdir(captured))
 
     nonce = "a" * 64
     asyncio.run(tdx.TdxQuoteProvider().get_quote(nonce))
@@ -326,9 +326,9 @@ def test_tdx_configfs_provider_mismatch_raises(monkeypatch, tmp_path):
         tdx.TdxQuoteProvider, "_get_cert_hash", lambda self, cert_path: "c" * 64
     )
     monkeypatch.setattr(
-        tdx.os, "mkdir", _seed_configfs_report(report_root, provider="sev_guest")
+        base.os, "mkdir", _seed_configfs_report(report_root, provider="sev_guest")
     )
-    monkeypatch.setattr(tdx.os, "rmdir", _configfs_rmdir())
+    monkeypatch.setattr(base.os, "rmdir", _configfs_rmdir())
 
     with pytest.raises(tdx.TdxQuoteException):
         asyncio.run(tdx.TdxQuoteProvider().get_quote("a" * 64))
@@ -336,32 +336,11 @@ def test_tdx_configfs_provider_mismatch_raises(monkeypatch, tmp_path):
     assert list(report_root.iterdir()) == []
 
 
-def test_tdx_falls_back_to_qgs_when_no_configfs(monkeypatch, tmp_path):
-    """When configfs-tsm is absent but the QGS binary exists, use the QGS path."""
-    from chutes_guest_services.providers import base, tdx
-
-    monkeypatch.setattr(base, "CONFIGFS_TSM_REPORT_DIR", str(tmp_path / "absent"))
-    monkeypatch.setattr(
-        tdx.TdxQuoteProvider, "_get_cert_hash", lambda self, cert_path: "e" * 64
-    )
-    monkeypatch.setattr(
-        tdx.os.path, "exists", lambda p: p == tdx.QUOTE_GENERATOR_BINARY
-    )
-    qgs = AsyncMock(return_value=b"qgs-quote")
-    monkeypatch.setattr(tdx.TdxQuoteProvider, "_generate_quote_qgs", qgs)
-
-    quote = asyncio.run(tdx.TdxQuoteProvider().get_quote("a" * 64))
-
-    assert quote == b"qgs-quote"
-    qgs.assert_awaited_once()
-
-
 def test_tdx_no_backend_available_raises(monkeypatch, tmp_path):
-    """With neither configfs-tsm nor the QGS binary, get_quote raises clearly."""
+    """Without configfs-tsm, get_quote raises clearly."""
     from chutes_guest_services.providers import base, tdx
 
     monkeypatch.setattr(base, "CONFIGFS_TSM_REPORT_DIR", str(tmp_path / "absent"))
-    monkeypatch.setattr(tdx, "QUOTE_GENERATOR_BINARY", str(tmp_path / "no-binary"))
     monkeypatch.setattr(
         tdx.TdxQuoteProvider, "_get_cert_hash", lambda self, cert_path: "d" * 64
     )

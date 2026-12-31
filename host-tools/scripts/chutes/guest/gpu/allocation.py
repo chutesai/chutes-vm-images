@@ -13,6 +13,7 @@ import argparse
 import base64
 import hashlib
 import json
+import logging
 import os
 import re
 import secrets
@@ -20,8 +21,9 @@ import stat
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 from uuid import UUID
 
 from chutes.guest.detection import (
@@ -42,6 +44,9 @@ from chutes.guest.gpu_tdx_profiles import (
     effective_multi_gpu_mode,
     load_gpu_tdx_launch_contract,
 )
+from chutes.guest.vfio import GPUS_AT_START, note_gpus_at_start
+
+LOG = logging.getLogger(__name__)
 
 ALLOCATION_SCHEMA = "chutes.local-gpu-allocation-group"
 ALLOCATION_VERSION = 1
@@ -242,50 +247,50 @@ def _run(
     return result.stdout
 
 
+_INVENTORY_QUERY = (
+    "nvidia-smi",
+    "--query-gpu=index,pci.bus_id,uuid,name,memory.total",
+    "--format=csv,noheader,nounits",
+)
+
+
+def _inventory_row(line: str) -> dict[str, Any]:
+    fields = [item.strip() for item in line.split(",", 4)]
+    if len(fields) != 5:
+        raise GpuAllocationFailure(
+            "nvidia_inventory_invalid", "nvidia-smi returned a malformed GPU row"
+        )
+    index, bdf, uuid, model, vram = fields
+    bdf = canonical_bdf(bdf)
+    if uuid.startswith("GPU-"):
+        uuid = f"GPU-{uuid[4:].lower()}"
+    if not index.isdigit() or not _GPU_UUID_RE.fullmatch(uuid):
+        raise GpuAllocationFailure(
+            "nvidia_inventory_invalid",
+            f"nvidia-smi returned invalid identity for {bdf}",
+        )
+    try:
+        vram_mib = int(vram)
+    except ValueError as exc:
+        raise GpuAllocationFailure(
+            "nvidia_inventory_invalid",
+            f"nvidia-smi returned invalid VRAM for {bdf}",
+        ) from exc
+    return {
+        "index": int(index),
+        "bdf": bdf,
+        "uuid": uuid,
+        "model": model,
+        "vram_mib": vram_mib,
+    }
+
+
 def _nvidia_inventory(
     *,
     runner: Callable[..., subprocess.CompletedProcess] = subprocess.run,
 ) -> list[dict[str, Any]]:
-    output = _run(
-        [
-            "nvidia-smi",
-            "--query-gpu=index,pci.bus_id,uuid,name,memory.total",
-            "--format=csv,noheader,nounits",
-        ],
-        runner=runner,
-    )
-    devices = []
-    for line in output.splitlines():
-        fields = [item.strip() for item in line.split(",", 4)]
-        if len(fields) != 5:
-            raise GpuAllocationFailure(
-                "nvidia_inventory_invalid", "nvidia-smi returned a malformed GPU row"
-            )
-        index, bdf, uuid, model, vram = fields
-        bdf = canonical_bdf(bdf)
-        if uuid.startswith("GPU-"):
-            uuid = f"GPU-{uuid[4:].lower()}"
-        if not index.isdigit() or not _GPU_UUID_RE.fullmatch(uuid):
-            raise GpuAllocationFailure(
-                "nvidia_inventory_invalid",
-                f"nvidia-smi returned invalid identity for {bdf}",
-            )
-        try:
-            vram_mib = int(vram)
-        except ValueError as exc:
-            raise GpuAllocationFailure(
-                "nvidia_inventory_invalid",
-                f"nvidia-smi returned invalid VRAM for {bdf}",
-            ) from exc
-        devices.append(
-            {
-                "index": int(index),
-                "bdf": bdf,
-                "uuid": uuid,
-                "model": model,
-                "vram_mib": vram_mib,
-            }
-        )
+    output = _run([*_INVENTORY_QUERY], runner=runner)
+    devices = [_inventory_row(line) for line in output.splitlines()]
     devices.sort(key=lambda item: str(item["bdf"]))
     if not devices:
         raise GpuAllocationFailure("gpu_inventory_empty", "no NVIDIA GPUs were found")
@@ -764,6 +769,77 @@ def _prepare_fabric_tenancy(
     ]
 
 
+def _behind_sudo(
+    runner: Callable[..., subprocess.CompletedProcess],
+) -> Callable[..., subprocess.CompletedProcess]:
+    """``runner`` with ``sudo`` in front of every command. A tool in uninterruptible sleep doesn't end at
+    its time limit and Python waits for the process it started: that is ``sudo``, which does end.
+    """
+
+    return lambda command, **options: runner(["sudo", *command], **options)
+
+
+def _noting(
+    runner: Callable[..., subprocess.CompletedProcess], lines: list[str]
+) -> Callable[..., subprocess.CompletedProcess]:
+    """``runner`` that adds the lines a command prints to ``lines``, also where it ends with an error."""
+
+    def run(command, **options):
+        result = runner(command, **options)
+        failed = result.stderr if result.returncode else ""
+        for output in (result.stdout, failed):
+            lines.extend((output or "").splitlines(keepends=True))
+        return result
+
+    return run
+
+
+@contextmanager
+def _on_its_own(bdf: str, left_out: dict[str, str] | None):
+    """What fails in here is this GPU's failure alone where ``left_out`` is given, else the host's."""
+
+    try:
+        yield
+    except GpuAllocationFailure as exc:
+        if left_out is None:
+            raise
+        left_out[bdf] = f"{exc.code}: {exc}"
+
+
+def _leave_out(
+    sysfs: Path, gpu_bdfs: list[str], left_out: dict[str, str] | None
+) -> list[str]:
+    """``gpu_bdfs`` without the GPUs in ``left_out``, which no driver holds or gets from here on.
+
+    The host fails when no GPU remains, or when one can't be taken from its driver: the host driver
+    isn't loaded or asked beside a GPU that may block it.
+    """
+
+    from chutes.guest.vfio import _sysfs_write
+
+    if not left_out:
+        return gpu_bdfs
+    remaining = [bdf for bdf in gpu_bdfs if bdf not in left_out]
+    if not remaining:
+        raise GpuAllocationFailure(
+            "gpu_inventory_empty", f"no GPU of this host can serve: {left_out}"
+        )
+    for bdf in gpu_bdfs:
+        if bdf in remaining:
+            continue
+        driver, override = _driver(sysfs / bdf), sysfs / bdf / "driver_override"
+        unbind = f"/sys/bus/pci/drivers/{driver}/unbind"
+        done = _sysfs_write(str(override), "none", timeout=5) and (
+            driver == "none" or _sysfs_write(unbind, bdf, timeout=10)
+        )
+        if not done:
+            raise GpuAllocationFailure(
+                "gpu_inventory_transition_failed",
+                f"GPU {bdf} can't serve and can't be kept from its driver: {left_out[bdf]}",
+            )
+    return remaining
+
+
 def prepare_nvidia_inventory_runtime(
     *,
     sysfs_root: str | Path = "/sys/bus/pci/devices",
@@ -772,6 +848,10 @@ def prepare_nvidia_inventory_runtime(
     fabric_client: Any = None,
     flr_first_every_gpu: bool = False,
     kept_settings_path: str | Path | None = None,
+    restore_ecc: bool = False,
+    boot_id_path: str | Path = "/proc/sys/kernel/random/boot_id",
+    left_out: dict[str, str] | None = None,
+    gpus_at_start_path: str | Path = GPUS_AT_START,
 ) -> list[dict[str, Any]] | None:
     """Make idle GPUs host-readable for inventory, once per boot, before they are parked.
 
@@ -781,9 +861,26 @@ def prepare_nvidia_inventory_runtime(
     CC/PPCIe off and NVML discovery. The host RM cannot attach a CC-on GPU, so a failed first read
     switches every idle GPU CC-off with an FLR and retries. With ``kept_settings_path``, the settings
     Hopper GPUs and NVSwitches keep across resets must equal that baseline
-    (:mod:`~chutes.guest.gpu.kept_settings`), before any mode switch. Returns the confirmed
-    Shared-NVSwitch partition table for ``partitioned``, else ``None``.
+    (:mod:`~chutes.guest.gpu.kept_settings`), before any mode switch. ``restore_ecc`` names a host that
+    puts ECC back: here where a guest left it off, once per boot and before the host driver is loaded
+    (:func:`~chutes.guest.gpu.kept_settings.restore_ecc_at_start`), and in the reset after a lease. Of an
+    :data:`~chutes.guest.gpu.kept_settings.ECC_ONLY_DEVICE_IDS` GPU the baseline has only the ECC mode, and
+    each GPU is restored and checked on its own. Returns the confirmed Shared-NVSwitch partition table for
+    ``partitioned``, else ``None``.
+
+    ``left_out`` is for a host whose VMs have one GPU each and no NVSwitch. A GPU that fails NVIDIA's
+    tool, isn't seen by the host driver, is listed by it with an error in place of a value or doesn't have
+    ECC on gets its reason in there and no driver, and the inventory goes on with the others. Without it,
+    one such GPU fails the inventory. A tool that never ends costs its GPU only its time limit, unless it
+    still holds the GPU's kernel lock: then the GPU can't be kept from the host driver, whose start would
+    hang there, and the host fails. Every GPU of the boot, left out or not, is noted in
+    ``gpus_at_start_path`` (:func:`~chutes.guest.vfio.gpus_at_start`).
     """
+
+    from chutes.guest.gpu import kept_settings
+
+    if restore_ecc and kept_settings_path is None:
+        raise ValueError("restore_ecc needs the baseline of the kept settings")
 
     if fabric_tenancy not in (None, "spt", "partitioned"):
         raise ValueError(f"unknown fabric tenancy {fabric_tenancy!r}")
@@ -799,6 +896,9 @@ def prepare_nvidia_inventory_runtime(
         raise GpuAllocationFailure(
             "gpu_inventory_empty", "no NVIDIA display functions were found"
         )
+    if left_out is not None:
+        runner = _behind_sudo(runner)
+        note_gpus_at_start(gpu_bdfs, gpus_at_start_path)
     _require_flr_first(sysfs, gpu_bdfs, every_gpu=flr_first_every_gpu)
     try:
         switch_bdfs = _nvidia_nvswitch_bdfs(sysfs) if fabric_tenancy == "spt" else []
@@ -822,7 +922,75 @@ def prepare_nvidia_inventory_runtime(
     # The host RM cannot attach a CC-on function and NVML silently omits it, so switch CC off first
     # (FLR, never SBR).
     for bdf in gpu_bdfs:
-        if _cc_mode_is_on(bdf, runner=runner):
+        with _on_its_own(bdf, left_out):
+            if _cc_mode_is_on(bdf, runner=runner):
+                _run(
+                    [
+                        "nvidia-gpu-tools",
+                        "--set-cc-mode=off",
+                        "--reset-after-cc-mode-switch",
+                        f"--gpu-bdf={bdf}",
+                    ],
+                    timeout=180,
+                    runner=runner,
+                )
+            # Same for PPCIe mode (Hopper only), reset with the kernel's first listed method, never SBR.
+            if _ppcie_capable_device_id(
+                _sysfs_pci_hex(sysfs / bdf, "device", 4)
+            ) and _ppcie_mode_is_on(bdf, runner=runner):
+                _run(
+                    [
+                        "nvidia-gpu-tools",
+                        "--set-ppcie-mode=off",
+                        "--reset-after-ppcie-mode-switch",
+                        f"--gpu-bdf={bdf}",
+                    ],
+                    timeout=180,
+                    runner=runner,
+                )
+    if restore_ecc:
+        _restore_ecc_at_start(
+            sysfs, gpu_bdfs, kept, kept_settings_path, boot_id_path, runner=runner
+        )
+    # With the confidential mode off, and before the driver holds the GPU.
+    ecc = {}
+    for bdf in gpu_bdfs if restore_ecc else ():
+        if bdf in (left_out or {}) or not _ecc_only_device_id(
+            _sysfs_pci_hex(sysfs / bdf, "device", 4)
+        ):
+            continue
+        with _on_its_own(bdf, left_out):
+            ecc[bdf] = kept_settings.ecc_at_start(
+                bdf,
+                kept_settings_path,
+                boot_id=_kernel_boot_id(boot_id_path),
+                idle=_driver(sysfs / bdf) == "none",
+                runner=runner,
+            )
+    gpu_bdfs = _leave_out(sysfs, gpu_bdfs, left_out)
+    _run(["modprobe", "nvidia"], runner=runner)
+    _run(["udevadm", "settle", "--timeout=30"], runner=runner)
+    # NVML must cover every display function sysfs shows, or the fallback transition runs.
+    try:
+        observed_bdfs = (
+            _nvml_display_function_bdfs(runner=runner)
+            if left_out is None
+            else _seen_by_driver(gpu_bdfs, left_out, runner=runner)
+        )
+    except GpuAllocationFailure:
+        observed_bdfs = []
+    gpu_bdfs = _leave_out(sysfs, gpu_bdfs, left_out)
+    if observed_bdfs == gpu_bdfs:
+        _check_first_inventory_settings(
+            kept, kept_settings_path, ecc, left_out, runner=runner
+        )
+        _leave_out(sysfs, gpu_bdfs, left_out)
+        return table
+
+    for bdf in gpu_bdfs:
+        if left_out is not None and bdf in observed_bdfs:
+            continue
+        with _on_its_own(bdf, left_out):
             _run(
                 [
                     "nvidia-gpu-tools",
@@ -833,45 +1001,15 @@ def prepare_nvidia_inventory_runtime(
                 timeout=180,
                 runner=runner,
             )
-        # Same for PPCIe mode (Hopper only), reset with the kernel's first listed method, never SBR.
-        if _ppcie_capable_device_id(
-            _sysfs_pci_hex(sysfs / bdf, "device", 4)
-        ) and _ppcie_mode_is_on(bdf, runner=runner):
-            _run(
-                [
-                    "nvidia-gpu-tools",
-                    "--set-ppcie-mode=off",
-                    "--reset-after-ppcie-mode-switch",
-                    f"--gpu-bdf={bdf}",
-                ],
-                timeout=180,
-                runner=runner,
-            )
-    _run(["modprobe", "nvidia"], runner=runner)
-    _run(["udevadm", "settle", "--timeout=30"], runner=runner)
-    # NVML must cover every display function sysfs shows, or the fallback transition runs.
-    try:
-        visible = _nvml_display_function_bdfs(runner=runner) == gpu_bdfs
-    except GpuAllocationFailure:
-        visible = False
-    if visible:
-        _check_first_inventory_settings(kept, kept_settings_path, runner=runner)
-        return table
-
-    for bdf in gpu_bdfs:
-        _run(
-            [
-                "nvidia-gpu-tools",
-                "--set-cc-mode=off",
-                "--reset-after-cc-mode-switch",
-                f"--gpu-bdf={bdf}",
-            ],
-            timeout=180,
-            runner=runner,
-        )
+    gpu_bdfs = _leave_out(sysfs, gpu_bdfs, left_out)
     _run(["udevadm", "settle", "--timeout=30"], runner=runner)
     _run(["modprobe", "nvidia"], runner=runner)
     _run(["udevadm", "settle", "--timeout=30"], runner=runner)
+    if left_out is not None:
+        seen = _seen_by_driver(gpu_bdfs, left_out, runner=runner)
+        for bdf in sorted({*gpu_bdfs} - {*seen, *left_out}):
+            left_out[bdf] = "gpu_inventory_partial: the host driver doesn't see it"
+        gpu_bdfs = _leave_out(sysfs, gpu_bdfs, left_out)
     observed_bdfs = _nvml_display_function_bdfs(runner=runner)
     if observed_bdfs != gpu_bdfs:
         raise GpuAllocationFailure(
@@ -880,8 +1018,19 @@ def prepare_nvidia_inventory_runtime(
             "after CC-off recovery",
             evidence={"expected_bdfs": gpu_bdfs, "observed_bdfs": observed_bdfs},
         )
-    _check_first_inventory_settings(kept, kept_settings_path, runner=runner)
+    _check_first_inventory_settings(
+        kept, kept_settings_path, ecc, left_out, runner=runner
+    )
+    _leave_out(sysfs, gpu_bdfs, left_out)
     return table
+
+
+def _ecc_only_device_id(device_id: str | None) -> bool:
+    """Whether ECC is the only kept setting that the baseline has of this kind of GPU."""
+
+    from chutes.guest.gpu.kept_settings import ECC_ONLY_DEVICE_IDS
+
+    return (device_id or "").lower() in ECC_ONLY_DEVICE_IDS
 
 
 def _kept_settings(
@@ -907,21 +1056,74 @@ def _kept_settings(
     }
 
 
-def _check_first_inventory_settings(
+def _restore_ecc_at_start(
+    sysfs: Path,
+    gpu_bdfs: list[str],
     kept: dict[str, dict[str, str]],
-    path: str | Path | None,
+    path: str | Path,
+    boot_id_path: str | Path,
     *,
     runner: Callable[..., subprocess.CompletedProcess],
 ) -> None:
-    """Compare the settings read before the mode switches, with what the host driver shows now."""
+    """ECC back on before the host driver meets the GPUs; not once a driver holds one of them.
+
+    Fails for the rest of a boot in which ECC was written and did not read on.
+    """
 
     from chutes.guest.gpu import kept_settings
 
-    if not kept or path is None:
+    hopper = [bdf for bdf in gpu_bdfs if bdf in kept]
+    if not hopper:
         return
-    view = kept_settings.read_driver_view(runner=runner)
-    current = {bdf: {**knobs, **view.get(bdf, {})} for bdf, knobs in kept.items()}
-    kept_settings.check(current, path, first_inventory=True)
+    kept_settings.restore_ecc_at_start(
+        kept,
+        hopper,
+        path,
+        boot_id=_kernel_boot_id(boot_id_path),
+        idle=all(_driver(sysfs / bdf) == "none" for bdf in kept),
+        runner=runner,
+    )
+
+
+def _check_first_inventory_settings(
+    kept: dict[str, dict[str, str]],
+    path: str | Path | None,
+    ecc: dict[str, bool | None],
+    left_out: dict[str, str] | None,
+    *,
+    runner: Callable[..., subprocess.CompletedProcess],
+) -> None:
+    """Compare the settings read before the mode switches, with what the host driver shows now, and
+    ``ecc``, the mode NVIDIA's tool read of each GPU of which the baseline has only that: these each
+    on its own. Where ``left_out`` is given and the driver's answer for all fails, each is asked alone,
+    unless that answer already shows it with an error.
+    """
+
+    from chutes.guest.gpu import kept_settings
+
+    if not (kept or ecc) or path is None:
+        return
+    lines: list[str] = []
+    view = None
+    try:
+        view = kept_settings.read_driver_view(runner=_noting(runner, lines))
+    except GpuAllocationFailure as exc:
+        if kept or left_out is None:
+            raise
+        LOG.warning("each GPU is asked for its ECC alone: %s: %r", exc, lines)
+    if kept:
+        current = {bdf: {**knobs, **view.get(bdf, {})} for bdf, knobs in kept.items()}
+        kept_settings.check(current, path, first_inventory=True)
+    for bdf, on in ecc.items():
+        if bdf not in (left_out or {}):
+            with _on_its_own(bdf, left_out):
+                shown = view
+                if shown is None:
+                    if own := _lines_of(bdf, lines, ecc):
+                        listed = kept_settings.driver_view(own).get(bdf, {})
+                        kept_settings.check_ecc(bdf, None, listed, path)
+                    shown = kept_settings.read_driver_view(bdf, runner=runner)
+                kept_settings.check_ecc(bdf, on, shown.get(bdf, {}), path)
 
 
 def _nvml_display_function_bdfs(
@@ -931,6 +1133,71 @@ def _nvml_display_function_bdfs(
     """The sorted canonical BDFs NVML currently enumerates."""
 
     return sorted(item["bdf"] for item in _nvidia_inventory(runner=runner))
+
+
+def _listed_in_full(lines: list[str]) -> list[str]:
+    """The GPUs in ``nvidia-smi``'s rows; none unless each value of each row is one and no row is cut."""
+
+    try:
+        devices = [_inventory_row(line) for line in lines]
+        for device in devices:
+            _raw_gpu_identifier(device["model"])
+    except GpuAllocationFailure:
+        return []
+    cut = not "".join(lines).endswith("\n")
+    if cut or any(item["vram_mib"] < 1 for item in devices):
+        return []
+    return sorted(item["bdf"] for item in devices)
+
+
+def _lines_of(bdf: str, lines: list[str], gpu_bdfs: Iterable[str]) -> list[str]:
+    """What ``nvidia-smi`` says of one GPU: each line with its address, else each row without the address of
+    any GPU. No line where the driver doesn't list it."""
+
+    return [line for line in lines if bdf in line.lower()] or [
+        line
+        for line in lines
+        if line.count(",") > 3 and not any(gpu in line.lower() for gpu in gpu_bdfs)
+    ]
+
+
+def _seen_by_driver(
+    gpu_bdfs: list[str],
+    left_out: dict[str, str],
+    *,
+    runner: Callable[..., subprocess.CompletedProcess],
+) -> list[str]:
+    """The GPUs that the host driver answers for in full. Where the answer for all at once isn't whole,
+    each is asked alone: one that the driver can't open makes ``nvidia-smi`` fail for all of them. One that
+    an answer shows with an error gets what it shows as the reason in ``left_out``. The answer for all counts
+    in this too: a GPU with an error in it isn't asked again.
+    """
+
+    def ask(*options: str) -> tuple[list[str], bool]:
+        lines: list[str] = []
+        try:
+            _run([*_INVENTORY_QUERY, *options], runner=_noting(runner, lines))
+        except GpuAllocationFailure:
+            return lines, False
+        return lines, True
+
+    lines, ended = ask()
+    if ended and _listed_in_full(lines) == gpu_bdfs:
+        return gpu_bdfs
+    LOG.warning("each GPU is asked alone, the answer for all isn't whole: %r", lines)
+    seen = []
+    for bdf in gpu_bdfs:
+        own = _lines_of(bdf, lines, gpu_bdfs)
+        if not own or _listed_in_full(own) == [bdf]:
+            own, ended = ask(f"--id={bdf}")
+            if not _lines_of(bdf, own, gpu_bdfs):
+                continue
+            if ended and _listed_in_full(own) == [bdf]:
+                seen.append(bdf)
+                continue
+        listed = f"the host driver lists it as {''.join(own).strip()[:300]!r}"
+        left_out[bdf] = f"nvidia_inventory_invalid: {listed}"
+    return seen
 
 
 PARKED_GPU_DRIVER = "vfio-pci"
@@ -1104,12 +1371,17 @@ def verify_physical_snapshot_static(
     *,
     vfio_owned_bdfs: set[str] | None = None,
     sysfs_root: str | Path = "/sys/bus/pci/devices",
+    quarantined_bdfs: set[str] | None = None,
 ) -> dict[str, Any]:
     """Verify driverless PCI/domain facts against one durable GPU inventory snapshot.
 
     NVML cannot see a GPU bound to vfio-pci, so this re-reads only what sysfs shows (identity, NUMA,
     IOMMU/reset/upstream domains, NVSwitch placement, driver custody); UUID, VRAM, driver version
     and NVLink facts are refreshed only by :func:`discover_physical_snapshot`.
+
+    ``quarantined_bdfs`` is for a host whose VMs have one GPU each and no NVSwitch: these GPUs may be
+    gone or without their driver, and a GPU that the snapshot doesn't have was left out of it. Nobody
+    gets either kind, and the others are verified as always.
     """
 
     if not isinstance(snapshot, dict) or any(
@@ -1138,6 +1410,14 @@ def verify_physical_snapshot_static(
     expected_devices = sorted(
         snapshot["devices"], key=lambda item: str(item.get("physical_bdf"))
     )
+    if quarantined_bdfs is not None:
+        expected_devices = [
+            item
+            for item in expected_devices
+            if item.get("physical_bdf") not in quarantined_bdfs
+        ]
+        reported = {item.get("physical_bdf") for item in expected_devices}
+        observed_gpu_bdfs = [bdf for bdf in observed_gpu_bdfs if bdf in reported]
     expected_gpu_bdfs = [item.get("physical_bdf") for item in expected_devices]
     if observed_gpu_bdfs != expected_gpu_bdfs:
         raise GpuAllocationFailure(
@@ -2147,17 +2427,84 @@ def _named_catalog_units(
     return named
 
 
+def _whole_board_units(
+    snapshot: dict[str, Any],
+    named_units: list[dict[str, Any]],
+    profile: Any,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """The snapshot and units of a whole-board lease on a host that reports single GPUs.
+
+    An ``spt`` host reports every GPU as its own component and no switch in any. A
+    ``protected-pcie`` lease takes all of them and the board's NVSwitches: its one component is
+    the one the board has in a ``protected-pcie`` host's report
+    (:func:`_protected_pcie_components`), and its units are the single-GPU units plus the
+    switches' domains. Anything but the whole board as the profile states it is refused.
+    """
+
+    gpu_count, switch_count = _protected_pcie_plan(profile)
+    try:
+        devices = list(snapshot["devices"])
+        switches = sorted(snapshot["nvswitches"], key=lambda item: item["bdf"])
+        single = all(
+            len(component["gpu_uuids"]) == 1 and not component["nvswitch_bdfs"]
+            for component in snapshot["fabric_components"]
+        )
+        identifiers = {str(item["gpu_identifier"]) for item in devices}
+        host_profile = platform_host_profile(devices)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise _ppcie_fabric_failure(
+            "the snapshot's GPUs and NVSwitches are not one Protected-PCIe board"
+        ) from exc
+    if (
+        snapshot.get("fabric_tenancy") != "spt"
+        or not single
+        or not host_profile.supports_ppcie
+        or identifiers != {profile.gpu_identifier}
+        or len(devices) != gpu_count
+        or len(switches) != switch_count
+        or len(named_units) != gpu_count
+        or any(len(unit.get("gpu_bdfs") or []) != 1 for unit in named_units)
+    ):
+        raise _ppcie_fabric_failure(
+            f"a whole-board lease takes the {gpu_count} single {profile.gpu_identifier} GPUs of "
+            f"an spt host and its {switch_count} NVSwitches",
+            fabric_tenancy=snapshot.get("fabric_tenancy"),
+            gpu_count=len(devices),
+            nvswitch_count=len(switches),
+            named_unit_count=len(named_units),
+        )
+    identity = {
+        "gpu_uuids": sorted(item["gpu_uuid"] for item in devices),
+        "nvswitch_bdfs": [item["bdf"] for item in switches],
+    }
+    board = {"fabric_id": canonical_sha256(identity), **identity}
+    units = [{**unit, "fabric_ids": [board["fabric_id"]]} for unit in named_units]
+    units.append(
+        {
+            "gpu_bdfs": [],
+            "gpu_uuids": [],
+            "iommu_groups": [item["iommu_group"] for item in switches],
+            "reset_domains": [item["reset_domain"] for item in switches],
+            "upstream_bridges": [item["upstream_bridge"] for item in switches],
+            "fabric_ids": [board["fabric_id"]],
+        }
+    )
+    return {**snapshot, "fabric_components": [board]}, units
+
+
 def subset_assignment_from_snapshot(
     snapshot: dict[str, Any],
     gpu_bdfs: list[str],
     *,
     catalog_units: list[dict[str, Any]],
     isolation_unit_ids: list[str],
+    whole_board_profile: Any = None,
 ) -> dict[str, Any]:
     """Build one per-lease subset assignment from the physical snapshot.
 
     The lease BDFs plus their domain members and fabric components must equal exactly the union of
-    the named catalog units.
+    the named catalog units. ``whole_board_profile`` is the ``protected-pcie`` profile of a lease
+    that takes the whole board of an ``spt`` host (:func:`_whole_board_units`).
     """
 
     requested = sorted({canonical_bdf(item) for item in gpu_bdfs})
@@ -2166,6 +2513,10 @@ def subset_assignment_from_snapshot(
             "lease_subset_invalid", "lease subset requires at least one GPU BDF"
         )
     named_units = _named_catalog_units(catalog_units, isolation_unit_ids)
+    if whole_board_profile is not None:
+        snapshot, named_units = _whole_board_units(
+            snapshot, named_units, whole_board_profile
+        )
     try:
         union_bdfs = sorted(bdf for unit in named_units for bdf in unit["gpu_bdfs"])
         union_uuids = sorted(uuid for unit in named_units for uuid in unit["gpu_uuids"])
@@ -2536,8 +2887,9 @@ def reset_lease_subset(
     ``planned_reset_args``. A ``partitioned`` lease's partition is deactivated first; the unbind and
     reset run regardless and a deactivation failure is raised after them. With
     ``kept_settings_path``, a Hopper device whose kept settings differ from that baseline fails the
-    reset the same way, after the devices are back on their drivers. ``restore_ecc`` also puts a Hopper
-    GPU's ECC back on where a guest left it off (:func:`~chutes.guest.gpu.kept_settings.restore_ecc`).
+    reset the same way, after the devices are back on their drivers. ``restore_ecc`` also puts ECC back
+    on where a guest left it off (:func:`~chutes.guest.gpu.kept_settings.restore_ecc`), on Hopper GPUs
+    and :data:`~chutes.guest.gpu.kept_settings.ECC_ONLY_DEVICE_IDS`.
     """
 
     if restore_ecc and kept_settings_path is None:
@@ -2715,8 +3067,8 @@ def _kept_settings_failure(
     runner: Callable[..., subprocess.CompletedProcess],
     restore_ecc: bool = False,
 ) -> GpuAllocationFailure | None:
-    """The failure of a lease's Hopper devices against the kept-settings baseline, returned instead of
-    raised so that the devices go back to their drivers first."""
+    """The failure of a lease's devices against the kept-settings baseline, returned instead of raised
+    so that the devices go back to their drivers first."""
 
     if path is None:
         return None
@@ -2736,8 +3088,16 @@ def _kept_settings_failure(
                 first_inventory=False,
             )
         for item in devices if restore_ecc else ():
-            if _ppcie_capable_device_id(item.get("pci_device_id")):
+            device_id = item.get("pci_device_id")
+            # Of an ECC-only GPU the baseline has something only where NVIDIA's tool can read its ECC.
+            if _ppcie_capable_device_id(device_id):
                 kept_settings.restore_ecc(item["bdf"], path, runner=runner)
+            elif _ecc_only_device_id(device_id) and kept_settings.in_baseline(
+                item["bdf"], path
+            ):
+                kept_settings.restore_ecc(
+                    item["bdf"], path, runner=_behind_sudo(runner)
+                )
     except GpuAllocationFailure as exc:
         return exc
     return None
@@ -2808,7 +3168,7 @@ def _reset_planned_lease_subset(
         *ancillary_endpoints,
     ]
     bdfs = [item["bdf"] for item in assigned_devices]
-    if pci_operations_wedged():
+    if pci_operations_wedged(bdfs):
         raise GpuAllocationFailure(
             "pci_operations_wedged",
             "an unfinished vfio-pci unbind or D-state PCI operation prevents "
@@ -2825,11 +3185,11 @@ def _reset_planned_lease_subset(
         deadline = time.monotonic() + LEASE_UNBIND_LATE_GRACE_SECS
         while time.monotonic() < deadline and (
             any(_get_bound_driver(bdf) == "vfio-pci" for bdf in bdfs)
-            or pci_operations_wedged()
+            or pci_operations_wedged(bdfs)
         ):
             time.sleep(1)
         failed = sum(1 for bdf in bdfs if _get_bound_driver(bdf) == "vfio-pci")
-    if failed or not wait_pci_operations_idle(timeout_secs=90):
+    if failed or not wait_pci_operations_idle(timeout_secs=90, devices=bdfs):
         raise GpuAllocationFailure(
             "vfio_unbind_ambiguous",
             "lease-subset VFIO unbind did not complete exactly",
@@ -2847,7 +3207,7 @@ def _reset_planned_lease_subset(
             f"--gpu-bdf={representative}",
         ]
         _run(command, timeout=120, runner=runner)
-        if pci_operations_wedged():
+        if pci_operations_wedged(bdfs):
             raise GpuAllocationFailure(
                 "sbr_wedged",
                 f"reset domain {domain} wedged during SBR",
@@ -3735,14 +4095,14 @@ def reset_assigned_group(
         *expected["infiniband_devices"],
     ]
     bdfs = [item["bdf"] for item in assigned_devices]
-    if pci_operations_wedged():
+    if pci_operations_wedged(bdfs):
         raise GpuAllocationFailure(
             "pci_operations_wedged",
             "an unfinished vfio-pci unbind or D-state PCI operation prevents "
             "group-scoped reset",
         )
     failed = unbind_stale_vfio_devices(bdfs)
-    if failed or not wait_pci_operations_idle(timeout_secs=90):
+    if failed or not wait_pci_operations_idle(timeout_secs=90, devices=bdfs):
         raise GpuAllocationFailure(
             "vfio_unbind_ambiguous",
             "assigned-device VFIO unbind did not complete exactly",
@@ -3780,7 +4140,7 @@ def reset_assigned_group(
             f"--gpu-bdf={representative}",
         ]
         _run(command, timeout=120, runner=runner)
-        if pci_operations_wedged():
+        if pci_operations_wedged(bdfs):
             raise GpuAllocationFailure(
                 "sbr_wedged",
                 f"reset domain {domain} wedged during SBR",

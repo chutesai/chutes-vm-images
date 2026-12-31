@@ -221,68 +221,70 @@
         path: /usr/bin/vim
         priority: 1
 
-# A CPU owner image runs a newer kernel than the apt snapshot has (owner_kernel in vars/cpu-release.yml): its packages
-# are installed here from their pinned files, and the install below then finds the exact version in place.
-- name: Install the kernel packages of an owner image
-  when:
-    - chutes_byovm | default(false) | bool
-    - owner_kernel is defined
+# A class whose kernel is newer than the apt snapshot (native_kernel_packages) installs its packages from their
+# pinned files here; the install below then finds the exact version in place. A class with a kernel of its own
+# (guest_packaged_kernel) has it already, from run-vm.
+- name: Install the pinned native kernel packages the apt snapshot lacks
+  when: >-
+    (native_kernel_packages | default({})).version | default('') == guest_native_kernel_version
+    and (guest_packaged_kernel | default({})) | length == 0
   vars:
-    owner_kernel_directory: /var/tmp/chutes-owner-kernel
+    native_kernel_directory: /var/tmp/chutes-native-kernel
   block:
-    - name: Create the owner kernel's download directory
+    - name: Create the kernel packages' download directory
       ansible.builtin.file:
-        path: "{{ owner_kernel_directory }}"
+        path: "{{ native_kernel_directory }}"
         state: directory
         owner: root
         group: root
         mode: "0755"
 
     # The snapshot host fails transiently: a failed attempt is retried, as for the Podman package.
-    - name: Download the owner kernel's packages
+    - name: Download the kernel packages
       ansible.builtin.get_url:
-        url: "{{ owner_kernel.package_base_url }}/{{ item.path }}"
-        dest: "{{ owner_kernel_directory }}/{{ item.path | basename }}"
+        url: "{{ native_kernel_packages.package_base_url }}/{{ item.path }}"
+        dest: "{{ native_kernel_directory }}/{{ item.path | basename }}"
         checksum: "sha256:{{ item.sha256 }}"
         mode: "0644"
         timeout: 60
-      loop: "{{ owner_kernel.packages }}"
+      loop: "{{ native_kernel_packages.packages }}"
       loop_control:
         label: "{{ item.path | basename }}"
-      register: owner_kernel_download
-      until: owner_kernel_download is succeeded
+      register: native_kernel_download
+      until: native_kernel_download is succeeded
       retries: 8
       delay: 15
 
     # One transaction: the packages depend on each other.
-    - name: Install the owner kernel's packages
+    - name: Install the kernel packages
       ansible.builtin.command:
         argv: >-
           {{ ['apt-get', '-q', '-y', 'install']
-             + (owner_kernel.packages | map(attribute='path') | map('basename')
-                | map('regex_replace', '^', owner_kernel_directory ~ '/') | list) }}
+             + (native_kernel_packages.packages | map(attribute='path') | map('basename')
+                | map('regex_replace', '^', native_kernel_directory ~ '/') | list) }}
       environment:
         DEBIAN_FRONTEND: noninteractive
       changed_when: true
 
-    - name: Read the installed owner kernel's digest
+    - name: Read the installed kernel's digest
       ansible.builtin.stat:
-        path: "/boot/vmlinuz-{{ owner_kernel.release }}"
+        path: "/boot/vmlinuz-{{ native_kernel_packages.release }}"
         checksum_algorithm: sha256
         get_checksum: true
-      register: owner_kernel_installed
+      register: native_kernel_installed
 
-    - name: Require the declared owner kernel
+    - name: Require the declared kernel
       ansible.builtin.assert:
         that:
-          - owner_kernel_installed.stat.exists
-          - owner_kernel_installed.stat.checksum == owner_kernel.vmlinuz_sha256
+          - native_kernel_installed.stat.exists
+          - native_kernel_installed.stat.checksum == native_kernel_packages.vmlinuz_sha256
         fail_msg: >-
-          /boot/vmlinuz-{{ owner_kernel.release }} is not the kernel owner_kernel.vmlinuz_sha256 declares.
+          /boot/vmlinuz-{{ native_kernel_packages.release }} is not the kernel
+          native_kernel_packages.vmlinuz_sha256 declares.
 
-    - name: Remove the owner kernel's downloads
+    - name: Remove the kernel packages' downloads
       ansible.builtin.file:
-        path: "{{ owner_kernel_directory }}"
+        path: "{{ native_kernel_directory }}"
         state: absent
 
 # Every class installs the exact native kernel of its 26.04 line.

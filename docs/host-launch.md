@@ -7,23 +7,35 @@ The [README's Terms](../README.md#terms) define the L0 and the host launcher.
 
 ## QEMU confinement
 
-Every CPU guest launch (chute, storage, metadata and owner VM; TDX and SEV-SNP) runs QEMU with
-`-sandbox on,obsolete=deny,resourcecontrol=deny`: QEMU's seccomp filter for its default and obsolete
-system-call sets and its scheduler/affinity (resource-control) calls. NUMA placement uses `numactl`
-and bound memory backends, not those calls.
+Every guest's QEMU starts the same way: chute, storage and metadata guests and owner VMs, CPU and GPU,
+on TDX and SEV-SNP.
 
-- `spawn=deny` and `elevateprivileges=deny` are withheld because QEMU installs the filter before
-  `-daemonize` forks and every CPU launch daemonizes.
-- Before it starts QEMU, the host launcher runs the exact binary the argv execs (the role-scoped
-  `--qemu-binary` on TDX, `qemu-system-x86_64` on SEV-SNP) with
-  `-sandbox on,obsolete=deny,resourcecontrol=deny -version` and refuses the launch if that fails;
-  there is no unsandboxed fallback.
-- The sandbox is defence in depth: it denies a small set of kernel-administration and obsolete
-  system calls and answers QEMU's scheduler/affinity calls with an error. It does not restrict file
-  access (`open`/`openat`), process creation or privilege changes, and QEMU runs as root. For the
-  references a tenant's qcow2 header can carry, the root-image policy
+- **User.** QEMU opens its disks, TAP, sockets and devices as root and then changes to a numeric user
+  of its own, one per running guest (`-run-with user=`), with no capability and with `no_new_privs`. A
+  TDX guest's QEMU has the quote service's group, because it opens that service's socket at every quote.
+- **System calls.** `-sandbox on,obsolete=deny,resourcecontrol=deny` is QEMU's seccomp filter for its
+  default and obsolete system-call sets and its scheduler/affinity (resource-control) calls. NUMA
+  placement uses `numactl` and bound memory backends, not those calls. `spawn=deny` and
+  `elevateprivileges=deny` are withheld because QEMU installs the filter before `-daemonize` forks and
+  before it changes its user. A second filter, from the launcher, leaves UNIX sockets as the only socket
+  family and refuses io_uring, System V IPC and POSIX message queues.
+- **Files.** QEMU starts in a mount namespace of its own whose `/run` holds only the guests' folder, the
+  quote service's and, while a measurement capture is made, the capture's. The rest of the file system is the host's, under the guest user's permissions.
+  For the references a tenant's qcow2 header can carry, the root-image policy
   ([cpu-byovm.md](cpu-byovm.md#the-root-image)) is the control.
-- GPU guests, GPU owner VMs included, keep their pinned GPU argv without `-sandbox`.
+- **Limits.** With `--systemd-scope`, QEMU runs in a systemd scope that limits its memory and tasks and
+  lists the device files it may open. A host that runs the host agent starts guests in no other way.
+- **Virtual devices.** QEMU serves all virtual devices itself.
+- **Network.** A guest's TAP has one form: frames go through QEMU itself.
+  The launcher refuses a TAP that does not belong to root or that a process still holds.
+- **Checks.** Before the start, the launcher runs the exact binary the argv execs (`--qemu-binary`,
+  otherwise `qemu-system-x86_64`) with the `-sandbox` option above and `-version`, and refuses the launch
+  if that fails. After the start, it reads each QEMU thread's user,
+  groups, capabilities and filters, the TAP's form and the scope's limits back from the kernel, and
+  stops the guest when one is not as launched.
+
+`--foreground`, for development, keeps the caller's user and skips the checks after the start. A host
+that runs the host agent refuses it.
 
 ## The emulated board
 
@@ -54,13 +66,13 @@ controller, ICH9 SMBus (with its SPD EEPROMs), TCO watchdog or kvmvapic, and wit
   RTC, the IOAPIC (and on SEV-SNP the i8259 PIC), fw_cfg with its DMA, COM1 (the firmware's banner
   and refusal line), the CPU, memory and ACPI PCI hot-plug blocks (the last one's presence keeps
   native PCIe hot-plug withheld in the root bus's `_OSC`), the PCIe root ports and expanders the
-  GPUs sit behind, and the argv's own disks, network, vsock and GPUs.
+  GPUs sit behind, and the argv's own disks, network and GPUs.
 - **Pins.** The removals change the platform tables, so the TDX measurements (RTMR0) and the
   SEV-SNP table transcripts are derived from the record's builder and pinned at the build step; an
   owner re-measures its artifact against the rebuilt platform contract.
 
 ## QEMU on SEV-SNP hosts
 
-SEV-SNP hosts run Ubuntu 26.04 with its pinned kernel and the distribution's
-`qemu-system-x86=1:10.2.1+ds-1ubuntu3.2`, checked by package version and binary digest; the sandbox
-probe runs against that binary.
+SEV-SNP hosts run Ubuntu 26.04 with its pinned kernel and Chutes' own package
+`qemu-system-x86=1:10.2.1+ds-1ubuntu3.4+chutes2`, checked by package version and binary digest; the
+sandbox probe runs against that binary.

@@ -86,6 +86,26 @@ def test_the_tdx_gpu_image_runs_official_chutes_for_the_production_validator_onl
     assert "chutes_prod_compat_validator_ss58s" not in inventory("snp-vms-gpu")
 
 
+def test_the_prod_compat_api_is_a_setting_that_production_leaves_alone():
+    """Only a test installation of the API names its own address, and then with its validator and its hosts."""
+
+    role = ROOT / "ansible/guest/roles/chutes-agent"
+    names = ("chutes_prod_compat_api_url", "chutes_prod_compat_egress_hosts")
+    defaults = yaml.safe_load((role / "defaults/main.yml").read_text())
+    assert [defaults[name] for name in names] == ["", ""]
+    for path in (ROOT / "ansible/guest").glob("inventory*.yml"):
+        assert not any(name in path.read_text() for name in names), path
+    tasks = {
+        task["name"]: task for task in yaml.safe_load((role / "tasks/main.yml").read_text())
+    }
+    checked = tasks["Require the prod-compat API and its hosts together"]
+    assert len(checked["ansible.builtin.assert"]["that"]) == 3
+    written = tasks["Name the prod-compat API and its hosts in the measured agent env"]
+    env = (role / "files/agent.env").read_text()
+    for item in written["loop"]:
+        assert env.count(f"\n{item['name']}=") == 1
+
+
 def test_gpu_playbook_is_platform_only_with_measured_miner_absence():
     playbook = yaml.safe_load(GPU_PLAYBOOK.read_text(encoding="utf-8"))
     inventory = (ROOT / "ansible/guest/inventory.tdx-vms-gpu.yml").read_text()
@@ -155,8 +175,8 @@ def test_guest_native_kernel_is_the_exact_image_and_headers_of_every_class():
     variables_text = GUEST_GROUP_VARS.read_text()
     tasks_text = COMMON_SYSTEM_TASKS.read_text()
 
-    assert variables["guest_native_kernel_version"] == "7.0.0-30.30"
-    assert variables["guest_native_kernel_release"] == "7.0.0-30-generic"
+    assert variables["guest_native_kernel_version"] == "7.0.0-56.56"
+    assert variables["guest_native_kernel_release"] == "7.0.0-56-generic"
     (install,) = [
         task
         for task in yaml.safe_load(tasks_text)
@@ -224,7 +244,7 @@ def test_gpu_role_always_converges_and_verifies_complete_pinned_package_matrix()
         matrix_cleanup,
     )
     dkms_verify = source.index(
-        "- name: Verify DKMS module is built for running kernel", retention
+        "- name: Read the kernels DKMS built the driver for"
     )
     setup_start = source.index("- name: GPU Setup Tasks", dkms_verify)
     setup_block = source.index("      block:", setup_start)
@@ -262,7 +282,7 @@ def test_gpu_role_always_converges_and_verifies_complete_pinned_package_matrix()
         == NVIDIA_CONTAINER_REQUIRED_PACKAGES
     )
     # The support packages (the four EGL bridges, dkms, libxnvctrl0) are the current lock's
-    # (gpu-1.14.0.json) ubuntu2604 entries, each at its exact version, file name and digest.
+    # (gpu-1.15.0.json) ubuntu2604 entries, each at its exact version, file name and digest.
     assert (
         tuple(
             (item["name"], item["version"])
@@ -301,7 +321,7 @@ LIVE_SUPPORT_PACKAGES = (
 
 def _live_nvidia_lock_entries() -> dict:
     build_inputs = json.loads(
-        (ROOT / "guest-tools/build-inputs/gpu-1.14.0.json").read_text()
+        (ROOT / "guest-tools/build-inputs/gpu-1.15.0.json").read_text()
     )
     return {item["name"]: item for item in build_inputs["inputs"]}
 
@@ -407,6 +427,54 @@ def test_acpi_script_writes_only_to_a_diagnostic_path():
     assert 'OUT_DIR="${OUT_DIR:-diagnostics/acpi}"' in source
     assert "measure/acpi" not in source
     assert "same QEMU topology as the real" not in source
+
+
+def test_every_image_refuses_the_sctp_and_smc_modules():
+    """The two protocols and their socket-diagnosis modules are refused by name and by alias, on
+    every image class; the file is a measured modprobe.d file."""
+    role = ROOT / "ansible/guest/roles/security"
+    tasks = yaml.safe_load(
+        (role / "tasks/boot-hardening.yml").read_text(encoding="utf-8")
+    )
+    refusal = next(
+        task
+        for task in tasks
+        if task["name"] == "Refuse the SCTP and SMC protocol modules"
+    )
+    copy = refusal["ansible.builtin.copy"]
+    assert copy["dest"] == "/etc/modprobe.d/chutes-no-sctp-smc.conf"
+    assert copy["mode"] == "0644"
+    assert "when" not in refusal
+    directives = [
+        line
+        for line in (role / "files" / copy["src"]).read_text().splitlines()
+        if line and not line.startswith("#")
+    ]
+    assert directives == [
+        directive
+        for module in ("sctp", "sctp_diag", "smc", "smc_diag")
+        for directive in (f"install {module} /bin/false", f"blacklist {module}")
+    ]
+
+
+def test_every_image_refuses_the_vm_generation_id_driver():
+    role = ROOT / "ansible/guest/roles/security"
+    refusal = next(
+        task
+        for task in yaml.safe_load(
+            (role / "tasks/boot-hardening.yml").read_text(encoding="utf-8")
+        )
+        if task["name"] == "Refuse the VM Generation ID driver"
+    )
+    copy = refusal["ansible.builtin.copy"]
+    assert copy["dest"] == "/etc/modprobe.d/chutes-no-vmgenid.conf"
+    assert copy["mode"] == "0644"
+    assert "when" not in refusal
+    assert [
+        line
+        for line in (role / "files" / copy["src"]).read_text().splitlines()
+        if line and not line.startswith("#")
+    ] == ["install vmgenid /bin/false", "blacklist vmgenid"]
 
 
 def test_gpu_guest_blacklists_the_in_tree_gpu_drivers_that_race_the_nvidia_driver():

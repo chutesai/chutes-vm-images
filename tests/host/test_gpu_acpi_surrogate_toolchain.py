@@ -237,6 +237,8 @@ def test_the_python_tables_use_only_the_patched_modes():
         "b300-8gpu": "x-rtxpro6000se",
         "h200-8gpu": "x-h200",
         "rtxpro6000se-8gpu-008": "x-rtxpro6000se",
+        # The same GPU on a board of another maker.
+        "rtxpro6000-8gpu": "x-rtxpro6000se",
         # The SEV-SNP RTX PRO 6000 profile.
         "rtxpro6000-snp-8gpu": "x-rtxpro6000se",
         # The five inactive tenancy profiles' tiles.
@@ -280,5 +282,5 @@ def test_each_table_entry_comments_its_captured_layout_and_source():
                 "# source: "
             ), key.value
             checked += 1
-    # Ten GPU entries and one NVSwitch entry.
-    assert checked == 11
+    # Eleven GPU entries and one NVSwitch entry.
+    assert checked == 12

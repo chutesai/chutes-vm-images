@@ -7,10 +7,10 @@
     "gpu": "9788c5933fdc7d9881ab13f66d7ee8aa1a1f0773ea1003553fd62971e6cfbc60"
   },
   "qemu": {
-    "package_version": "1:10.2.1+ds-1ubuntu3.2",
-    "binary_sha256": "0cd4112a8f0cb891eb7c10e8df38c9dfeec8c7389bb22db6aa425f0d6fe733dc"
+    "package_version": "1:10.2.1+ds-1ubuntu3.4+chutes2",
+    "binary_sha256": "6136264dbcdab882eb0cc04862507f1ffafb19853a9ce332ac6a9825c56f22d1"
   },
-  "contract_sha256": "c1ed3ee51063941d57746b0638076b92523582ffaf94a4e5e522306f00940216",
+  "contract_sha256": "106ad59e087727115fdccc67024d6860a9df842bac8bb1cace1034e53f7ce956",
   "roles": {
     "chute": {
       "transcripts": [
@@ -218,17 +218,17 @@
   "records": [
     {
       "artifact": "snp-platform-tables",
-      "builder_public_key_sha256": "a04f61eb77fa9fc08094f869a1261a36f98e32c3b842f73ab72988c30458c879",
-      "inputs_sha256": "bfa419411d2a1b1f2c1d857f9753653baa29017df64aede6df5f91994c9b2a75",
-      "output_sha256": "deb7234ae9b01f07d7bbe4a29e8cf53404f038bb2b5642bbcb16461ac291d74a",
-      "signature": "MEUCID8dVa8hO8myB0wRFT0ZMuK5gWX6FNLGHOacn/hgKfo2AiEAhUQPtPlj2jIE11FwfFx/B/lT5crnYAmDhMfPl+taPMA="
+      "inputs_sha256": "be63c82240264629981ab5f3f86c32c954ca6cbe335287abc85a97bbab9b2e89",
+      "output_sha256": "a8061cf9bf6f7183d89337883a76d9f30602308b8d0c08075e8f55302bfa13ad",
+      "builder_public_key_sha256": "32f01d602f173b79825c12bbe26b019a9a9000360b036256bff478b492a3cf07",
+      "signature": "MEQCIBwjuqMbOsQz5QlGW+bsVTyeHgN3IFQe+nOdf1LLMly/AiAkezJuCe3wF6NV7vY1jVGgdQYSTkNZfxlpR1SYH6VacA=="
     },
     {
       "artifact": "snp-platform-tables",
-      "builder_public_key_sha256": "be39e6664c6668c05a00c63a7ecea760edb87e99cb33ccdbcd02302dbf5f7b9f",
-      "inputs_sha256": "bfa419411d2a1b1f2c1d857f9753653baa29017df64aede6df5f91994c9b2a75",
-      "output_sha256": "deb7234ae9b01f07d7bbe4a29e8cf53404f038bb2b5642bbcb16461ac291d74a",
-      "signature": "MEQCIHo74D7AQxGAaw2+EFo1BsnlY+OXP/bwr51CH41htq6mAiAE3Ar3ZexDZ02JBOLroNYRrqAQz/4pHKX/1xUeEnoOpw=="
+      "inputs_sha256": "be63c82240264629981ab5f3f86c32c954ca6cbe335287abc85a97bbab9b2e89",
+      "output_sha256": "a8061cf9bf6f7183d89337883a76d9f30602308b8d0c08075e8f55302bfa13ad",
+      "builder_public_key_sha256": "862a2e557266ffd1713bfcb29e0c0cc0f2ed60cbe254f11b5ce8fb369a29391f",
+      "signature": "MEYCIQDxKo9CsPPs5fUuhd3wpcfmlVXGwG1W9kIRA8cVbCUpXgIhAK4H2rEUhi5ilhxQ01JM4luCCZlwWJVeWhhLAaXKNnCS"
     }
   ]
 }

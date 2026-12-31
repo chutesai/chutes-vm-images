@@ -42,6 +42,7 @@ from chutes.guest.gpu_tdx_profiles import (
     platform_profile_contract_path,
     platform_shape_plan_form,
 )
+from chutes.guest.isolation import NO_NEW_PRIVILEGES, PRIVATE_RUN
 from chutes.guest.machine import live_machine_options, machine_option
 from chutes.guest.tdx_profiles import load_tdx_launch_contract
 
@@ -53,6 +54,10 @@ from tests.host.test_gpu_platform_profiles import (
     SHIPPED_CONTRACT_SHA256,
 )
 from tests.host.test_guest_main import _platform_gpu_args, _platform_launch
+
+# What every launch puts before QEMU's own command.
+PREFIX = [*NO_NEW_PRIVILEGES, *PRIVATE_RUN]
+N = len(PREFIX)
 
 ROOT = Path(__file__).resolve().parents[2]
 GOLDEN = ROOT / "tests/host/golden/gpu_snp_platform_argv_v1.json"
@@ -95,100 +100,100 @@ RTXPRO_TDX = "rtxpro6000se-8gpu-008"
 # two 1-GPU entries, the test-local multi-GPU contract all 24.
 SNAPSHOT_TDX_SHAPES = {
     "rtxpro6000se-8gpu-008-1gpu-n0": (
-        "16b71fddb7f727c08e657f6d01cc6c86e277c58ba5ea568182a983961e912a95",
-        "646c055b35cb255a21a367b7042d59d68243c49ec7474dac7bfd7516df4b4a1a",
+        "ee4f5e9e929e03c231a7694e60f0f5543826d238d8f400e181856fb7362cebc2",
+        "1b3e7d8342e906413519cc31fe2ba0bd4b042a966a97ebbe2100553a471434f4",
     ),
     "rtxpro6000se-8gpu-008-1gpu-n1": (
-        "410274385cdb3bd22f316cedb77087f6701ac3c2a482d9d2b0501c01a14910a1",
-        "4e01722567c48295191d5aeb00b542431380880414d4823a135748c97a63ea82",
+        "2e2d74415c4456bb1764491e4406d9c3d11ac6fabaddcb3bd2967be4f1ab8358",
+        "416a6a64c2e5c480b072444d63da9ee39b13ee76ecb4ad88c42f05ffa8f2c159",
     ),
     "rtxpro6000se-8gpu-008-2gpu-n00": (
-        "9eb619042dc9473a9c15c980701ea2c07716f90867853734b1f5b7ad60995973",
-        "5bf1f86a1fdce5ac3fda251e3a19fc0f7164a8cfa4d668fb86092fa08040e913",
+        "a42d821bed10fd6ca74f453b7e91995378dc08017efceda78882a3efeb678adc",
+        "909af7a902da7c6f749019c6fe643411c169ad173c19b44c52b04c8eefd0d80e",
     ),
     "rtxpro6000se-8gpu-008-2gpu-n01": (
-        "de3bbd634ffc4e32dc7509c9aa63f40bc74a310b791f813130d71fa0380243d1",
-        "49f6fece192f461d8390072198f239ce88e7124012c318def3324cc6e14bddf4",
+        "c4c52e1d4d4544dd778961ceb9708baf837e8f748cb209400cd86f9e60275c29",
+        "bcbc8477a4292897d8a326bb660efe6003f4ae387eb8cd47cb98719642d4395d",
     ),
     "rtxpro6000se-8gpu-008-2gpu-n11": (
-        "74044f11e3463d50b5d5ae1cc5ccec8e795925be7c0ca91b43460585226c6c1c",
-        "9f08e2407e36104035abb34ebb0b3ca80f889b1c8ab55ccd2545347f6cf71c73",
+        "7c07dcb8121aee8c784431509cf8f1b42712b6922466ec527eb4a6b8946c9216",
+        "0fd60c569e7552df110038c1e09ae6a6e09e4d19fc3334e6965bfc40c941b6a1",
     ),
     "rtxpro6000se-8gpu-008-3gpu-n000": (
-        "cf60e8e6ca3617ddcb253d84fcb0920f833e1d26534a0aed8b3ea7f43f5e5b99",
-        "274dfc0c9efc0144205c6b4597e15b7e634b4064de7dfed086ae4f869188759a",
+        "77d1121798479528bbaf41626e213598489006ed4149518fb4c0b66017513a90",
+        "435e613bca896acf46d1c144dc7b543d1dcb15915b10fa74a35d46f8386f9398",
     ),
     "rtxpro6000se-8gpu-008-3gpu-n001": (
-        "f13b85eeae0b6853d8ab7f1e6eebbe1a3c3d9bbf6c8bdd90623ca027bbbad5c6",
-        "2a8302da2b854a63d81d74eb3e6432be2b91f12d2c92cd5f60c285df885ed854",
+        "51fd6f1f4382c256a7f88dc6ee484f13fb7f7f0120fdbafad12b9ff57d7cdc6d",
+        "6ab42fc2d3a5c459be766eb4764f2dbb994c10f9577112ea406d4a5a88633b16",
     ),
     "rtxpro6000se-8gpu-008-3gpu-n011": (
-        "6b2f64deee23c6ddb974ebbbf96da5190a79a1a426704d35bdbdc97ebb8c510d",
-        "02bbdd7db1c2ecbf10560dd711ccca22473915e66a47c5172520f98501b35d70",
+        "3f7414100d31332b27293fade9134bcd89a5dc74283865ec399d0c0fcd2cf9ea",
+        "035474177b28c9609597e301622df0c4b4b0955ebd0e65227e80c03333ca8c3e",
     ),
     "rtxpro6000se-8gpu-008-3gpu-n111": (
-        "0105e6e143202cf1f400d86a988d6b9df7e8424cadfcc17ccd51831333cdd42c",
-        "db9d774890479a102e93acffb1e8faf9388e42383f5521979a8d1040d22bb36c",
+        "394572355c6b508782f375afebf43a812875dba8b8d36811485bd8610bf90a59",
+        "3a089dd1e1f0fc59f035df319585c3d38b92bf807445d700c8fb1a70ecc162e9",
     ),
     "rtxpro6000se-8gpu-008-4gpu-n0000": (
-        "278f00d38ba200e77fd2f725efef004cba25a0fb81b186aedb7bdeba14af0191",
-        "d583137b54f12371942aa39d0c1ff8c124fbd5543274c031c81c749d05f2a7c7",
+        "2fb7631ddb465a9fc3199685eca10e6b38b5063571e7b4edc982240b809c9a81",
+        "1de689014a4c520b7aab3a1e4c272e2771e4d1b9a8e37625b3c1e65556bc69b9",
     ),
     "rtxpro6000se-8gpu-008-4gpu-n0001": (
-        "d4a133711c9a78a53dfc03c9b1d1fbda9988d142173e7febe944ade1d1633233",
-        "e04dd83d944c15589b7ab9a2efd0b89827bfa0e71daff20446d1f8b5f72efc44",
+        "cb00df120c2c3ff0a9e1a3495edbada72b81151c987685874aa58baf97c3746e",
+        "9c48ce3014d23ad459ed533c13faaf30b508f8b3851d627b8549148f10521a64",
     ),
     "rtxpro6000se-8gpu-008-4gpu-n0011": (
-        "999aeadc5165e6e473f10c1299b3e1bc191d5a44193505cdd72eedfab83cf905",
-        "28f509b9947ee6a17d870cc3fb26b56c0594936e7a7feed75b717a6a38ac4cf9",
+        "142896df73ef6e11cfa9bfd8efaa387d0c7a182932d1738e851b27d650d15c2b",
+        "20fdf40a767d94f6924d1a1eac635916890a05a645a0461103f80ad31287cc19",
     ),
     "rtxpro6000se-8gpu-008-4gpu-n0111": (
-        "8708eba3245349ea540b65ba3a65e9404e3a7db4001fe0ca0a959a3df2260392",
-        "0a60b72c08510442d957bdb219978549ace29ffba536ff6f5edcf7210a482ff1",
+        "21e049c345fb594350845bdd415fca9f1fb192623c2fd8cf528eae66ed64e478",
+        "331135f0a12bc8d5ac80bbf5cc2bd78a71553625c70da6ad639557f9385f7d12",
     ),
     "rtxpro6000se-8gpu-008-4gpu-n1111": (
-        "3d7c1aa09eee59597942d617140d5b6b3ac9c82f0c3ce42da91b465ebad104ca",
-        "76c7ec4b3e791a76b5d09162086141246442d30ac75e29fd5460b2b546390816",
+        "edaa00263df212579ae8d1309168f3b105e58a98a8675f5983f5926322094654",
+        "e57a1b6e57ffa76661b0b9d0e4f847f05d8880d1a86609c8fb6fa65662d79fa9",
     ),
     "rtxpro6000se-8gpu-008-5gpu-n00001": (
-        "2fe68aaf374b75dbf66acb185d792c220d089916496b9f6705efb003d6a2cc3a",
-        "81339ba075a21c790fc7409d640616af11ba7c3ee879fa045d87effb226e3a33",
+        "820c5ddc3afd8430217b6c318c2c95c48a11241876d860cec6949540131e4171",
+        "9eca1a9e7840ea1f1f186d3c0ed63a9f633ca55adbe9c046646d99ffeda9be17",
     ),
     "rtxpro6000se-8gpu-008-5gpu-n00011": (
-        "fceb77a3e5b291570d91648ea1fe80747b914d47b8b0b94b1946de84ec6a6b3c",
-        "7554921b645093c313c5a36965ad4a3a14dff84bd0cfeadc89c5cab9de389bfc",
+        "ef0ece102a46c09224cdaae7030af8cb379c7e898024a2416d74e2b9cd540f95",
+        "8711203e145400851db7bc57dbf3b5abd7f7b3ef81569c9efe5d7d668f9eb435",
     ),
     "rtxpro6000se-8gpu-008-5gpu-n00111": (
-        "87f1bf76a8a8c500924b25ae246e9898f18c9aba3c2e63781d4bc6dce5945e12",
-        "17e025a4eb7d1f0e1bd72ad7c7d9638f171c6d9d45730a942a8891bf8d72a5e7",
+        "e9ce5de2eae31db09ffb3eb6c5278fabb917b215e080d46cab3a443a00594745",
+        "e7b76caac4030e2db075bb1aeb7636f43b81ff0865ca81e60de01af3876b87d9",
     ),
     "rtxpro6000se-8gpu-008-5gpu-n01111": (
-        "e390ef5caba2671cddfd3f99de37d501d181d22eef3eb9ef21d6a8067cb2bb38",
-        "4319751b2d40e38fe98c8725b81168bcb06811811642666b6a26fdaf102b0fec",
+        "f742ccd90cbaf343842a44388a458536a9dede89a2ca2cb5c07e8d15b37e8010",
+        "9696d2496ab9b318895542a31f1dfab52fc64c242a04ef12e6652cbf3fa8b7f0",
     ),
     "rtxpro6000se-8gpu-008-6gpu-n000011": (
-        "6254ae8685ef1d5b45d0e6dd413a2f91e4af9afe09463ce304d70ea560b99f2d",
-        "e7c562a918a969528deb1084f73c6aa6a119f73d35f9b33624d63bcbdde94c85",
+        "a53f142837d98618541ba0c96dd7762f3f239b5c5da6c4ef6e56596ca5ee2158",
+        "7c6b21c01c5ef2761da28a3244a2b3837668f73c8b3afddaef8fc3f1b81e1f2d",
     ),
     "rtxpro6000se-8gpu-008-6gpu-n000111": (
-        "05624de0afadffd1d1e305044fb58fb48dc1967d15fd9b2b3aef88c173fa5e5a",
-        "db52697e624af7fc04ccc18fd1611caf512efb950cc13f7862a4e3feea0ea72c",
+        "9ed5fab93d4665ce4ae3c85c64873fe46d000e3b3d07a2e54a00050f5e07c41e",
+        "77c79d0212cf41d35e1574d9b0e24bc60f5b2b327a47109041218645c9a39917",
     ),
     "rtxpro6000se-8gpu-008-6gpu-n001111": (
-        "62ac4244ea1727cea48b2cc0f9edfbed6ef7c2870bde94d7d47110c5099ed002",
-        "6ad8e0dba4c4c46956049a786e78ce79d58fda0d52d5bde2eedfa7cea583edae",
+        "a938b1260d758ab6168d705fb6160fde884dad3a5d643f0f811a00b03e421d57",
+        "738a967603eb39614118e4aa54dc0b4c9e53289a91e62422948c0a10dafdf9dc",
     ),
     "rtxpro6000se-8gpu-008-7gpu-n0000111": (
-        "4c413df7e4bd5a99a92100e9f416bd3c352ebaa1c8cdb15e06319f6d71e2eca1",
-        "876fcafe5dec6cf9348b4e6b929b598bf43e6c98c522a32dea6a83a6ed0ad9c4",
+        "f42bba3219b257ffd6d0fedadcb451ad9c547ab8ec0aea061700fc8483df1bc2",
+        "85927cf7a82c110741fa13c76aaa19e2ec0a451ec557a0dde9e01f4246f5d94b",
     ),
     "rtxpro6000se-8gpu-008-7gpu-n0001111": (
-        "c1fee1e4a5557f4011f4555ef7a725910b86e4512e8f9602c2b40af5f2807057",
-        "cdea07fb48df59529c8126a1ff338b0594ed4e475d6dddf3a47dc8ee26d7e466",
+        "1d7ad6d1bbea7f68e154ee0dd80c6d66514dd9722e7f96b1e6212f72b75d54ca",
+        "0a8c5fe4cdb113c8f3a28a316602bb4e228d68020a867486fd9888b916daa1fa",
     ),
     "rtxpro6000se-8gpu-008-8gpu-n00001111": (
-        "1121058104a8add711030135d6592d091fa1c24ac37bf75af17136afde678d59",
-        "067da3edd402e03db22b5dcf680fef1fc801b82db3430693d6e64ee3a0c2de44",
+        "ad0f14b8a2b306cfea00f17f83a2d135cc920fd75771468ddad3ae91f7f35150",
+        "827ac3dd632fc2d9da4f2e5eb6ff37d83d7898733b823a3c2a4be79cec58877f",
     ),
 }
 NODE0_BDFS = ["0000:17:00.0", "0000:2a:00.0", "0000:3d:00.0", "0000:50:00.0"]
@@ -215,6 +220,7 @@ IDENTITY = GpuLaunchIdentity(
 # The contract-less CPU SNP launch argv of chutes.guest.__main__.launch_vm, with the repository
 # root replaced by <REPO>.
 SNAPSHOT_CPU_SNP_ARGV = [
+    *PREFIX,
     "numactl",
     "--interleave=all",
     "qemu-system-x86_64",
@@ -237,6 +243,7 @@ SNAPSHOT_CPU_SNP_ARGV = [
     "-bios",
     "<REPO>/host-tools/scripts/../../firmware/OVMF.amdsev.fd",
     "-nodefaults",
+    "-no-user-config",
     "-vga",
     "none",
     "-no-reboot",
@@ -254,13 +261,15 @@ SNAPSHOT_CPU_SNP_ARGV = [
     "-daemonize",
     "-pidfile",
     "/run/chutes/tds/tdx-td-storage-host.pid",
+    "-run-with",
+    "user=1879048236:1879048236",
     "-drive",
     "file=/run/chutes/storage.qcow2,if=none,id=virtio-disk0,cache=none,aio=threads,"
     "format=qcow2,readonly=on,file.locking=off",
     "-device",
     "virtio-blk-pci,drive=virtio-disk0",
     "-netdev",
-    "tap,id=n0,ifname=vmtap7,script=no,downscript=no,vhost=on,queues=4",
+    "tap,id=n0,ifname=vmtap7,script=no,downscript=no,vhost=off,vnet_hdr=off,queues=4",
     "-device",
     "virtio-net-pci,netdev=n0,mac=52:54:00:e5:ac:db,mq=on,vectors=10,mrg_rxbuf=on,romfile=",
     "-drive",
@@ -560,8 +569,9 @@ def test_the_snp_argv_carries_exactly_the_contract_tokens(tmp_path, count):
     assert devices[4:] == expected_ports
     # The iommufd object precedes the first VFIO endpoint (the TDX assembly order).
     assert argv.index("iommufd,id=iommufd0") < argv.index(expected_ports[1])
-    for flag in ("-numa", "-smbios", "-fw_cfg", "-sandbox"):
+    for flag in ("-numa", "-smbios", "-fw_cfg"):
         assert flag not in argv, flag
+    assert argv[argv.index("-sandbox") + 1] == ("on,obsolete=deny,resourcecontrol=deny")
     joined = "\n".join(argv)
     for token in ("tdx-guest", "vhost-vsock-pci", "kernel_irqchip", "pxb-pcie"):
         assert token not in joined, token
@@ -778,6 +788,7 @@ def _snp_gpu_launch(args, contract, *, count: int = 1, digests=None):
     run = MagicMock(return_value=MagicMock(returncode=0))
     pin = MagicMock()
     with (
+        patch("chutes.guest.__main__.require_qemu_sandbox_support"),
         patch(
             "chutes.guest.__main__.load_lease_subset_assignment",
             return_value={"group": group},
@@ -843,9 +854,10 @@ def test_an_snp_platform_launch_loads_the_snp_document_and_runs_its_contract(
     assert loaded == [SNP_PLATFORM_PROFILE_PATH]
     launched = run.call_args.args[0]
     # Flat guest: the numactl interleave over the GPUs' node, no guest NUMA pinning.
-    assert launched[:2] == ["numactl", "--interleave=2"]
-    assert launched[2:] == expected
-    assert launched[2] == SNP_QEMU
+    assert launched[:N] == PREFIX
+    assert launched[N : N + 2] == ["numactl", "--interleave=2"]
+    assert launched[N + 2 :] == expected
+    assert launched[N + 2] == SNP_QEMU
     assert _values(launched, "-bios") == [SNP_FIRMWARE]
     assert _values(launched, "-machine") == [SNP_MACHINE]
     pin.assert_not_called()

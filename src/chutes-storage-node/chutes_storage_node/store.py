@@ -2,7 +2,7 @@
 
 Layout under data_dir (e.g. /var/lib/chutefs):
     models/                         HF cache (hub/models--<repo>/snapshots/<rev>/...) for distribution
-    models/.chutefs-model-images/<manifest_sha256>/{image.erofs,image.verity,entry.json}
+    models/models--chutefs-model-images/<manifest_sha256>/{image.erofs,image.verity,entry.json}
                                     opaque dm-verity model images (never trusted for content)
     objects/<volume_id>/<object_id> object ciphertext (node-sealed CFS6 or client-sealed CFS7)
 
@@ -43,7 +43,8 @@ def chutefs_id(value: object) -> str:
 _AT_FDCWD = -100
 _RENAME_EXCHANGE = 2
 
-MODEL_IMAGES_DIRNAME = ".chutefs-model-images"
+# Named like a repository of the cache: a release without model images counts and evicts the folder as one.
+MODEL_IMAGES_DIRNAME = "models--chutefs-model-images"
 MODEL_IMAGE_STAGING = ".staging"
 MODEL_IMAGE_ENTRY = "entry.json"
 MODEL_IMAGE_ENTRY_SCHEMA = "chutefs-model-image-entry-v1"
@@ -503,6 +504,8 @@ class ContentStore:
             if not root.exists():
                 continue
             for repo_dir in root.glob("models--*"):
+                if repo_dir.name == MODEL_IMAGES_DIRNAME:
+                    continue
                 try:
                     resolved_repo = repo_dir.resolve()
                 except OSError:
@@ -593,6 +596,8 @@ class ContentStore:
             if not root.exists():
                 continue
             for repo_dir in root.glob("models--*"):
+                if repo_dir.name == MODEL_IMAGES_DIRNAME:
+                    continue
                 try:
                     resolved = repo_dir.resolve()
                     if (
@@ -627,7 +632,7 @@ class ContentStore:
                     MODEL_IMAGE_PROTECT_PREFIX + manifest in (exclude_repo_ids or set()),
                 )
             )
-        total = sum(entry[2] for entry in entries) + self._model_image_staging_bytes()
+        total = sum(entry[2] for entry in entries) + self.model_image_staging_bytes()
         evicted: List[str] = []
         for _lru_time, repo_dir, repo_bytes, excluded in sorted(
             entries, key=lambda entry: (entry[0], str(entry[1]))
@@ -647,7 +652,7 @@ class ContentStore:
                 continue
         return evicted
 
-    def _model_image_staging_bytes(self) -> int:
+    def model_image_staging_bytes(self) -> int:
         staging = self.model_images_root() / MODEL_IMAGE_STAGING
         if not staging.is_dir() or staging.is_symlink():
             return 0
@@ -679,6 +684,8 @@ class ContentStore:
             if not root.exists():
                 continue
             for repo_dir in root.glob("models--*"):
+                if repo_dir.name == MODEL_IMAGES_DIRNAME:
+                    continue
                 try:
                     resolved = repo_dir.resolve()
                     if (

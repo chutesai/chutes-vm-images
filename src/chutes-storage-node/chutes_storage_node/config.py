@@ -104,8 +104,8 @@ class StorageNodeConfig(BaseSettings):
         default=100 * 1024**3, ge=0, alias="CHUTEFS_MODEL_CACHE_MAX_BYTES"
     )
     # The model cache's share of the data volume. Set: the cap is this percent of the volume's total
-    # size instead of the byte cap above, so one image serves hosts of any disk size, and the rest
-    # of the volume stays for objects. Measured-only.
+    # size instead of the byte cap above, so one image serves hosts of any disk size, and models give
+    # way to objects when less than a tenth of the volume is free. Measured-only.
     model_cache_max_percent: Optional[int] = Field(
         default=None, ge=1, le=100, alias="CHUTEFS_MODEL_CACHE_MAX_PERCENT"
     )

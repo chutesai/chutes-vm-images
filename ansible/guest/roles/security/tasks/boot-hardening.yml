@@ -26,16 +26,31 @@
     - systemd-debug-generator
     - systemd-ssh-generator
 
-# --- 2. Vsock refusal (every image with no AF_VSOCK consumer) ---
-# The complement of the vsock-QGS client condition in roles/attestation-service.
-- name: Refuse the vsock transports on images with no AF_VSOCK consumer
+# --- 2. Refused kernel modules (every image) ---
+# No image has an AF_VSOCK consumer: quotes go through configfs-tsm.
+- name: Refuse the vsock transports
   ansible.builtin.copy:
     src: chutes-no-vsock.conf
     dest: /etc/modprobe.d/chutes-no-vsock.conf
     owner: root
     group: root
     mode: '0644'
-  when: (cpu_only | default(false) | bool) or ((tee_type | default('tdx')) == 'sev-snp')
+
+- name: Refuse the VM Generation ID driver
+  ansible.builtin.copy:
+    src: chutes-no-vmgenid.conf
+    dest: /etc/modprobe.d/chutes-no-vmgenid.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Refuse the SCTP and SMC protocol modules
+  ansible.builtin.copy:
+    src: chutes-no-sctp-smc.conf
+    dest: /etc/modprobe.d/chutes-no-sctp-smc.conf
+    owner: root
+    group: root
+    mode: '0644'
 
 # --- 3. Measured boot gate (every image) ---
 # chutes-boot-hardening-gate.service powers off on any check in its header; Requires= drop-ins on the

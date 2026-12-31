@@ -11,6 +11,17 @@
 #
 # One nft -f transaction (destroy table + table): no policy-absent window on reload. A reload empties
 # the sets, so the unit refuses manual stop/restart.
+#
+# TCP over IPv4 whose IP header carries options is dropped, for the guest and for what it forwards: nothing here
+# or at a peer sends such packets. A table of its own: the checks of chutes_ingress know its one prerouting hook.
+destroy table inet chutes_ip_options
+table inet chutes_ip_options {
+    chain prerouting {
+        # After fragments are put together (-400), before everything else.
+        type filter hook prerouting priority -310; policy accept;
+        ip protocol tcp ip hdrlength > 5 counter drop
+    }
+}
 destroy table inet chutes_ingress
 table inet chutes_ingress {
     comment "{{ chutes_ingress_marker }}"

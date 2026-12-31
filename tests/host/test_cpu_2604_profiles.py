@@ -14,46 +14,45 @@ from chutes.host.setup import _install_snp_tools, _verify_packaged_snp_qemu
 
 
 @pytest.mark.parametrize(
-    ("tee_type", "kernel", "snapshot"),
-    [
-        ("tdx", "7.0.0-30-generic", "20260901T000000Z"),
-        ("sev-snp", "7.0.0-38-generic", "20261020T200000Z"),
-    ],
+    "tee_type",
+    ["tdx", "sev-snp"],
 )
-def test_cpu_host_uses_native_2604_stack(tee_type, kernel, snapshot):
+def test_cpu_host_uses_native_2604_stack(tee_type):
     profile = resolve_profile("26.04", tee_type, compute_type="cpu")
-    assert profile.kernel_package == f"linux-image-{kernel}"
-    assert "qemu-system-x86=1:10.2.1+ds-1ubuntu3.2" in profile.packages
+    assert profile.kernel_package == "linux-image-7.0.0-56-generic"
+    assert "qemu-system-x86=1:10.2.1+ds-1ubuntu3.4+chutes2" in profile.packages
     assert profile.kernel_apt_source.suites == "resolute resolute-updates"
-    assert profile.kernel_apt_source.uri.endswith(f"/{snapshot}")
+    assert profile.kernel_apt_source.uri.endswith("/20261225T000000Z")
     assert profile.kernel_package in profile.kernel_apt_source.packages
+    # QEMU's packages and the kernel's have a source each; neither serves the other's.
+    qemu = profile.qemu_apt_source
+    assert qemu.uri.endswith("/20260901T000000Z")
+    assert {"qemu-system-x86", "qemu-utils", "ovmf-amdsev", "ovmf-inteltdx"} <= set(qemu.packages)
+    assert qemu.name != profile.kernel_apt_source.name
+    assert not set(qemu.packages) & set(profile.kernel_apt_source.packages)
 
 
-def test_snp_host_kernel_carries_the_sb3016_iommu_erratum():
-    """AMD-SB-3016's OS update: the 512 KiB IOMMU logs of Ubuntu 7.0.0-38 (7.0.0-30 lacks them).
-
-    Only the SEV-SNP host runs 7.0.0-38; the TDX CPU host runs 7.0.0-30, and the SNP kernel's
-    pinned source serves the pinned QEMU and names no 7.0.0-30 package.
-    """
+def test_every_2604_host_runs_the_same_kernel():
+    """AMD-SB-3016's OS update, the 512 KiB IOMMU logs, is in Ubuntu 7.0.0-38 and later."""
+    kernels = {
+        host_profiles.UBUNTU_2604_SNP_KERNEL,
+        host_profiles.UBUNTU_2604_CPU_KERNEL,
+        host_profiles.UBUNTU_2604_GPU_KERNEL,
+    }
+    assert kernels == {"7.0.0-56-generic"}
     snp = Ubuntu2604SnpProfile()
-    cpu = Ubuntu2604CpuProfile()
-    assert host_profiles.UBUNTU_2604_SNP_KERNEL == "7.0.0-38-generic"
-    assert host_profiles.UBUNTU_2604_CPU_KERNEL == "7.0.0-30-generic"
-    assert cpu.kernel_package == "linux-image-7.0.0-30-generic"
-    source = snp.kernel_apt_source
-    assert source.name != cpu.kernel_apt_source.name
-    assert source.uri == "https://snapshot.ubuntu.com/ubuntu/20261020T200000Z"
-    assert "linux-headers-7.0.0-38" in source.packages
-    assert "linux-modules-7.0.0-38-generic" in source.packages
-    assert not any("7.0.0-30" in package for package in source.packages)
-    assert {"qemu-system-x86", "qemu-utils", "ovmf-amdsev"} <= set(source.packages)
     assert SNP_HOST_PROFILES["26.04"].kernel_package == snp.kernel_package
+    assert snp.kernel_apt_source == Ubuntu2604CpuProfile().kernel_apt_source
 
 
-def test_gpu_host_keeps_the_characterized_kernel():
+def test_gpu_host_pins_one_kernel_of_the_release():
     profile = resolve_profile("26.04", "tdx", compute_type="gpu")
-    assert profile.kernel_package == "linux-image-6.17.0-35-generic"
-    assert profile.kernel_apt_source.suites == "questing questing-updates"
+    source = profile.kernel_apt_source
+    assert profile.kernel_package == "linux-image-7.0.0-56-generic"
+    assert source.uri == "https://snapshot.ubuntu.com/ubuntu/20261225T000000Z"
+    assert source.suites == "resolute resolute-updates"
+    assert all("7.0.0-56" in package for package in source.packages)
+    assert "linux-headers-7.0.0-56" in source.packages
     assert not isinstance(profile, Ubuntu2604CpuProfile)
 
 

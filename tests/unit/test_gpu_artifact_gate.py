@@ -894,7 +894,7 @@ def _verify_workload(cmdline, config, public_key, source, absence):
     )
 
 
-@pytest.mark.parametrize("image_version", ["1.12.0", "1.13.0"])
+@pytest.mark.parametrize("image_version", ["1.12.0", "1.13.0", "1.15.0"])
 def test_workload_gpu_gate_accepts_the_exact_lease_lineage(tmp_path, image_version):
     claims, cmdline, config, public_key, source, absence = _workload_fixture(
         tmp_path, image_version=image_version
@@ -923,7 +923,8 @@ def test_workload_gpu_gate_accepts_the_exact_lease_lineage(tmp_path, image_versi
 
 
 @pytest.mark.parametrize(
-    "identity", ["1.12.0", "01.13.0", "1.13", "1.13.0\n", 113, None]
+    "identity",
+    ["1.12.0", "01.13.0", "1.13", "1.13.0\n", "1.13.0+vms14", "1.13.0+", 113, None],
 )
 def test_workload_gpu_gate_rejects_mismatched_or_malformed_release_identity(
     tmp_path, identity
@@ -1286,7 +1287,7 @@ def test_owner_path_reads_the_roothash_through_the_measured_record(tmp_path):
     assert claims["verity_root_hash"] == roothash
 
 
-@pytest.mark.parametrize("platform_version", ["1.12.0", "1.13.0"])
+@pytest.mark.parametrize("platform_version", ["1.12.0", "1.13.0", "1.15.0"])
 def test_owner_gpu_boot_claims_keep_owner_artifact_separate_from_platform(
     tmp_path, platform_version
 ):

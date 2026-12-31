@@ -24,7 +24,8 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-CURRENT_GPU_VERSION = "1.14.0"
+# The release label of the GPU guest: the image, its two build-input locks and every measurement name it.
+CURRENT_GPU_VERSION = "1.15.0"
 SNP_PREDICTION_ENVIRONMENTS_SCHEMA = "chutes.gpu-snp-prediction-environments"
 # Every variable ``build_stage`` passes itself; later extra-vars win, so an overlay may not set one.
 PIPELINE_ARGUMENT_KEYS = frozenset(
@@ -101,7 +102,7 @@ def _tee_type(args: argparse.Namespace) -> str:
 
 
 def _build_input_lock_name(tee_type: str) -> str:
-    """The TEE-scoped committed build-input lock (SEV-SNP: no Intel quote library)."""
+    """The committed build-input lock of the TEE's image (both name the same inputs)."""
 
     prefix = "gpu-snp" if tee_type == "sev-snp" else "gpu"
     return f"{prefix}-{CURRENT_GPU_VERSION}.json"

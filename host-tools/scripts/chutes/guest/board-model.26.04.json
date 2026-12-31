@@ -3,7 +3,7 @@
   "version": 1,
   "qemu": {
     "package": "qemu-system-x86",
-    "package_version": "1:10.2.1+ds-1ubuntu3.2",
+    "package_version": "1:10.2.1+ds-1ubuntu3.4+chutes2",
     "machine_family": "pc-q35"
   },
   "machine_options": [

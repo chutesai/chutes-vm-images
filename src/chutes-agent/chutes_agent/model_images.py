@@ -1133,7 +1133,11 @@ async def fill(
             f"model {_label(model)}: the downloaded files are not the declared model ({exc.code})"
         ) from None
     image, tree = directory / IMAGE_NAME, directory / TREE_NAME
-    rc, _out, _err = await run(["mkfs.erofs", "-T0", "--all-root", str(image), str(source)])
+    # A random UUID would give each machine another root hash for the same files.
+    image_uuid = str(uuid.UUID(manifest[:32]))
+    rc, _out, _err = await run(
+        ["mkfs.erofs", "-T0", "--all-root", "-U", image_uuid, str(image), str(source)]
+    )
     if rc != 0:
         raise ModelImageError(f"model {_label(model)}: mkfs.erofs failed")
     image_bytes = await asyncio.to_thread(_pad, image)

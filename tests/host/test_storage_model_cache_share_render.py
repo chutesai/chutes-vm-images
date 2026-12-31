@@ -93,3 +93,11 @@ def test_a_set_share_is_rendered_as_an_integer(tmp_path):
 def test_a_share_outside_1_to_100_stops_the_build(tmp_path, value):
     with pytest.raises(ValueError, match="must be an integer from 1 to 100"):
         _render(tmp_path, value)
+
+
+def test_the_sites_storage_image_for_gpu_hosts_keeps_a_model_for_eight_gpus(tmp_path):
+    inventory = yaml.safe_load((ROOT / "ansible/guest/inventory.storage-vms.yml").read_text())
+    share = inventory["all"]["vars"]["chutefs_model_cache_max_percent"]
+    assert _render(tmp_path, share)[NAME] == "75"
+    # A model of 756 GB, in a volume of 1,000 GiB.
+    assert 1000 * 1024**3 * share // 100 > 756 * 10**9
